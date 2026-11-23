@@ -223,3 +223,13 @@ def test_haps_total_no_aplica_escala(hacer_filas, cat):
                 parametro="Hidrocarburo aromático policíclico (HAPs)", unidad="ug/L")
     out = corregir_escala(df, cat, R())
     assert out[out.id_fila == 30].valor.iloc[0] == 0.5 and (out.escala == "ok").all()
+
+
+def test_coliformes_exacto_igual_ld_no_se_reclasifica(hacer_filas, cat):
+    v = ["<2"] * 5 + ["2"] * 5 + ["4.5"] * 5
+    df = _serie(hacer_filas, cat, v, parametro="Coliformes Fecales", unidad="NMP/100 ml")
+    reg = R()
+    out = reclasificar_exacto_igual_ld(df, reg)
+    dos = out[out.id_fila.between(6, 10)]
+    assert (dos.censura == "ninguna").all() and (dos.valor == 2.0).all()
+    assert not out.reclasificado_ld.any() and _n(reg, "reclasificado_ld") == 0

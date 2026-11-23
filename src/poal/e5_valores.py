@@ -10,7 +10,8 @@ Un valor anulado queda como NaN, conserva su fila y lleva su bandera.
   (`invalida`). Las filas de grupos chicos se cuentan en `escala_sin_mediana`.
 - Exacto = LD censurado: para cada LD distinto L de los censurados 'izq' del mismo grupo, si los
   exactos iguales a L son ≥ 20 % de los exactos originales del grupo, pasan a censura 'izq' con
-  ld = L (el denominador no cambia al reclasificar otro L).
+  ld = L (el denominador no cambia al reclasificar otro L). No aplica a la familia
+  microbiológica: las tablas NMP dan valores discretos reales que coinciden con el LD.
 - Imposibles: valor fuera de [min_fisico, max_fisico] del catálogo.
 - Ceros: valor exacto 0 fuera de granulometría.
 - Redundancia: fosfato_p y fosforo_total exactos e iguales en la misma muestra
@@ -30,6 +31,7 @@ UMBRAL_LOG_ESCALA = 3.0
 TOLERANCIA_LOG_ESCALA = 1.0
 FRACCION_LD = 0.20
 FAMILIA_SIN_CEROS = "granulometria"
+FAMILIA_SIN_RECLASIFICAR = "microbiologica"  # NMP: valores discretos legítimos (1.8, 2…)
 VARIABLES_REDUNDANTES = ("fosfato_p", "fosforo_total")
 REGLAS = ["escala_corregida", "escala_invalida", "escala_sin_mediana", "reclasificado_ld",
           "imposible", "cero_relleno", "redundante"]
@@ -85,7 +87,7 @@ def _clave_ld(x: float) -> float:
 def reclasificar_exacto_igual_ld(df: pd.DataFrame, reg: Registro) -> pd.DataFrame:
     out = df.copy()
     out["reclasificado_ld"] = False
-    exactas = _exactas(out)
+    exactas = _exactas(out) & (out["familia"] != FAMILIA_SIN_RECLASIFICAR)
     izq = _activas(out) & (out["censura"] == "izq") & out["ld"].notna()
 
     lds = (out.loc[izq].assign(_l=out.loc[izq, "ld"].map(_clave_ld))
