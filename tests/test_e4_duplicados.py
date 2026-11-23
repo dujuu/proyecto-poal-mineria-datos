@@ -83,10 +83,26 @@ def test_entradas_no_mutadas_y_cero_registrado(hacer_filas, cat):
     assert df.replicas.dtype.kind == "i" and df.ids_fusionados.iloc[0] == ""
     log = reg.a_dataframe()
     assert set(log.regla) == {"duplicados_exactos", "conflicto_exacto_vs_censurado",
-                              "conflicto_censurados", "replicas_mediana", "conflicto_der"}
+                              "conflicto_censurados", "replicas_mediana", "conflicto_der",
+                              "formas_equivalentes_fusionadas"}
     assert log.n_filas.sum() == 0
 
 
 def test_claves_distintas_no_se_fusionan(hacer_filas, cat):
     df, _ = _e4(hacer_filas(profundidad=["0.0", "5.0"], cod_informe=["a", "b"]), cat)
     assert len(df) == 2
+
+
+def test_formas_equivalentes_no_son_replicas(hacer_filas, cat):
+    df, reg = _e4(hacer_filas(parametro=["Nitrato", "Nitrógeno Nitrato", "Nitrato"],
+                              valor_lab=["4.427", "1.0", "4.5"], valor_criterio=["4.427", "1.0", "4.5"],
+                              unidad="mg/L", cod_informe=["a", "b", "c"]), cat)
+    assert len(df) == 1 and df.fusion_formas.iloc[0] and df.replicas.iloc[0] == 3
+    assert _n(reg, "formas_equivalentes_fusionadas") == 1 and _n(reg, "replicas_mediana") == 1
+
+
+def test_replicas_mismo_parametro_sin_fusion_formas(hacer_filas, cat):
+    df, reg = _e4(hacer_filas(valor_lab=["0.05", "0.06"], valor_criterio=["0.05", "0.06"],
+                              cod_informe=["a", "b"]), cat)
+    assert not df.fusion_formas.iloc[0]
+    assert _n(reg, "formas_equivalentes_fusionadas") == 0

@@ -5,7 +5,9 @@
 2. Conflictos: solo sobre filas no excluidas, clave (id_estacion, fecha, profundidad, matriz, variable).
    - censura 'der' presente: se conserva esa fila (la de mayor LD) y se descarta el resto (`conflicto_der`).
    - exactos y censurados 'izq': se descartan los censurados (`conflicto_exacto_vs_censurado`).
-   - varios exactos: una fila con valor = mediana (`replicas_mediana`); `replicas` = nº de exactos.
+   - varios exactos: una fila con valor = mediana; `replicas` = nº de exactos. Las filas quitadas se
+     registran en `replicas_mediana` (mismo `parametro` original) o `formas_equivalentes_fusionadas`
+     (otro `parametro`, p. ej. Nitrato vs Nitrógeno Nitrato); `fusion_formas` marca la fila resultante.
    - solo censurados 'izq': se conserva el menor LD (`conflicto_censurados`).
 Las filas excluidas pasan sin tocar. Cada fila final tiene `replicas` (int >= 1) e `ids_fusionados`
 (id_fila de todas las demás filas absorbidas, incluidos duplicados exactos; "" si ninguna).
@@ -23,7 +25,7 @@ COLUMNAS_ORIGINALES = [
 ]
 CLAVE = ["id_estacion", "fecha", "profundidad", "matriz", "variable"]
 REGLAS = ["duplicados_exactos", "conflicto_exacto_vs_censurado", "conflicto_censurados",
-          "replicas_mediana", "conflicto_der"]
+          "replicas_mediana", "conflicto_der", "formas_equivalentes_fusionadas"]
 _EJ = ["id_fila", "id_estacion", "fecha", "profundidad", "matriz", "variable", "operador", "valor", "ld"]
 
 
@@ -31,29 +33,35 @@ def _ids(filas: pd.DataFrame) -> str:
     return ",".join(str(i) for i in sorted(filas["id_fila"]))
 
 
-def _resolver_grupo(g: pd.DataFrame) -> tuple[pd.Series, str]:
-    """Devuelve (fila sobreviviente, regla) para un grupo de >1 filas."""
+def _resolver_grupo(g: pd.DataFrame) -> tuple[pd.Series, dict[str, int]]:
+    """Devuelve (fila sobreviviente, filas quitadas por regla) para un grupo de >1 filas."""
     g = g.sort_values("id_fila", kind="stable")
     der = g[g["censura"] == "der"]
     exa = g[g["censura"] == "ninguna"]
     izq = g[g["censura"] == "izq"]
+    quitadas: dict[str, int] = {}
+    replicas = 1
     if len(der):
         base = der.sort_values("ld", ascending=False, kind="stable").iloc[0].copy()
-        regla, replicas = "conflicto_der", 1
-    elif len(exa) and len(izq):
-        base = exa.iloc[0].copy()
-        regla, replicas = "conflicto_exacto_vs_censurado", len(exa)
-        base["valor"] = exa["valor"].median()
+        quitadas["conflicto_der"] = len(g) - 1
     elif len(exa):
         base = exa.iloc[0].copy()
-        regla, replicas = "replicas_mediana", len(exa)
+        replicas = len(exa)
         base["valor"] = exa["valor"].median()
+        if len(izq):
+            quitadas["conflicto_exacto_vs_censurado"] = len(izq)
+        formas = exa["parametro"].nunique() - 1  # filas que son otra expresión de la misma magnitud
+        if formas:
+            quitadas["formas_equivalentes_fusionadas"] = formas
+        if replicas - 1 - formas:
+            quitadas["replicas_mediana"] = replicas - 1 - formas
     else:
         base = izq.sort_values("ld", kind="stable").iloc[0].copy()
-        regla, replicas = "conflicto_censurados", 1
+        quitadas["conflicto_censurados"] = len(g) - 1
     base["replicas"] = replicas
+    base["fusion_formas"] = g["parametro"].nunique() > 1
     base["ids_fusionados"] = _ids(g[g["id_fila"] != base["id_fila"]])
-    return base, regla
+    return base, quitadas
 
 
 def resolver_duplicados(df: pd.DataFrame, reg: Registro) -> pd.DataFrame:
@@ -72,6 +80,7 @@ def resolver_duplicados(df: pd.DataFrame, reg: Registro) -> pd.DataFrame:
     out = out.loc[~out["id_fila"].isin(ordenado.loc[dup, "id_fila"])]
 
     out["replicas"] = 1
+    out["fusion_formas"] = False
     out["ids_fusionados"] = out["id_fila"].map(lambda i: ",".join(map(str, sorted(ids_dup.get(i, [])))))
 
     # 2. conflictos (solo filas no excluidas)
@@ -82,12 +91,13 @@ def resolver_duplicados(df: pd.DataFrame, reg: Registro) -> pd.DataFrame:
     ejemplos: dict[str, list] = {r: [] for r in REGLAS[1:]}
     nuevas, quitar = [], []
     for _, g in out[multi].groupby(CLAVE, dropna=False, sort=False):
-        fila, regla = _resolver_grupo(g)
+        fila, q = _resolver_grupo(g)
         # ids de filas absorbidas ahora + duplicados exactos ya absorbidos antes
         absorbidas = set(fila["ids_fusionados"].split(",")) | {i for x in g["ids_fusionados"] for i in x.split(",")}
         fila["ids_fusionados"] = ",".join(sorted(filter(None, absorbidas), key=int))
-        quitadas[regla] += len(g) - 1
-        ejemplos[regla].append(g.head(2))
+        for regla, n in q.items():
+            quitadas[regla] += n
+            ejemplos[regla].append(g.head(2))
         nuevas.append(fila)
         quitar.extend(g.index)
     out = out.drop(index=quitar)
@@ -95,6 +105,7 @@ def resolver_duplicados(df: pd.DataFrame, reg: Registro) -> pd.DataFrame:
         out = pd.concat([out, pd.DataFrame(nuevas)], ignore_index=False)
     out = out.sort_values("id_fila", kind="stable").reset_index(drop=True)
     out["replicas"] = out["replicas"].astype(int)
+    out["fusion_formas"] = out["fusion_formas"].astype(bool)
 
     for regla in REGLAS[1:]:
         ej = pd.concat(ejemplos[regla])[_EJ] if ejemplos[regla] else None
