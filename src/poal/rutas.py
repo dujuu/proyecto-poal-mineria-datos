@@ -1,0 +1,7 @@
+"""Rutas del proyecto, relativas a la raíz del repositorio."""
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[2]
+CRUDO = RAIZ / "data" / "raw" / "calidad-de-aguas_-sedimentos-y-biota.csv"
+CATALOGOS = RAIZ / "catalogos"
+PROCESADOS = RAIZ / "data" / "processed"
