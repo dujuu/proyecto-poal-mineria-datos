@@ -1,0 +1,399 @@
+cod_estacion,id_estacion,id_sitio,letra,tipo_sitio,tipo_sitio_origen,macrozona,tipo_cuerpo,grupo_validacion,zona_sacrificio,coord_dudosa,precision_coord
+001-A-An,001-A-An,antofagasta__estacion-control-la-rinconada,A,control,palabra_clave,norte,puerto_bahia,ANTOFAGASTA,False,False,5
+001-A-Sr,001-A-Sr,seno-de-reloncavi__caleta-gutierrez,A,playa_caleta,palabra_clave,sur,seno,SENO DE RELONCAVI,False,False,5
+005-A-Chn,005-A-Chn,chaiten__bahia-corcovado,A,abierto,por_defecto,sur,puerto_bahia,CHAITEN,False,False,5
+005-A-Pg,005-A-Pg,pargua__canal-de-chacao,A,abierto,por_defecto,sur,puerto_bahia,PARGUA,False,False,4
+005-A-Sr,005-A-Sr,seno-de-reloncavi__yerbas-buenas,A,abierto,por_defecto,sur,seno,SENO DE RELONCAVI,False,False,5
+005-S-Sr,005-S-Sr,seno-de-reloncavi__yerbas-buenas,S,abierto,por_defecto,sur,seno,SENO DE RELONCAVI,False,False,5
+006-A-Chn,006-A-Chn,chaiten__punta-garcia,A,abierto,por_defecto,sur,puerto_bahia,CHAITEN,False,False,5
+007-A-Ta,007-A-Ta,taltal__playa-norte-caleta-hueso,A,playa_caleta,palabra_clave,norte,puerto_bahia,TALTAL,False,False,4
+007-A-To,007-A-To,tocopilla__playa-punta-paraguas,A,playa_caleta,palabra_clave,norte,puerto_bahia,TOCOPILLA,True,False,5
+008-A-Qu,008-A-Qu,quintero__control-norte-pta-ventanilla,A,control,palabra_clave,centro,puerto_bahia,QUINTERO,True,False,5
+010-A-Ad,010-A-Ad,ancud__canal-de-chacao,A,abierto,por_defecto,sur,puerto_bahia,ANCUD,False,False,5
+010-A-Al,010-A-Al,algarrobo__algarrobo-norte,A,abierto,por_defecto,centro,puerto_bahia,ALGARROBO,False,False,5
+010-A-Ao,010-A-Ao,arauco__golfo-norte-sector-laraquete,A,abierto,por_defecto,centro_sur,puerto_bahia,ARAUCO,False,False,6
+010-A-Ar,010-A-Ar,arica__desembocadura-rio-lluta,A,desembocadura,palabra_clave,norte,puerto_bahia,ARICA,False,False,6
+010-A-Ba,010-A-Ba,bahia-inglesa__punta-caldereta,A,abierto,por_defecto,norte_chico,puerto_bahia,BAHIA INGLESA,False,False,6
+010-A-Bf,010-A-Bf,bahia-fildes__cuadra-base-uruguaya-punta-suffield,A,abierto,por_defecto,antartica,puerto_bahia,BAHIA FILDES,False,False,6
+010-A-Cam,010-A-Cam,arica__caleta-camarones,A,playa_caleta,palabra_clave,norte,puerto_bahia,ARICA,False,False,4
+010-A-Cau,010-A-Cau,canal-caucahue__canal-caucahue,A,abierto,por_defecto,sur,canal,CANAL CAUCAHUE,False,False,5
+010-A-Cd,010-A-Cd,canal-dalcahue__punta-quiquel,A,abierto,por_defecto,sur,canal,CANAL DALCAHUE,False,False,5
+010-A-Chn,010-A-Chn,chaiten__auchemo,A,abierto,por_defecto,sur,puerto_bahia,CHAITEN,False,False,5
+010-A-Co,010-A-Co,coquimbo__faro-la-serena,A,abierto,por_defecto,norte_chico,puerto_bahia,COQUIMBO,False,False,3
+010-A-Cp,010-A-Cp,cucao__playa-cucao,A,playa_caleta,palabra_clave,sur,puerto_bahia,CUCAO,False,False,5
+010-A-Cr,010-A-Cr,coronel__sector-escuadron-frente-a-oxiquim,A,industrial,manual,centro_sur,puerto_bahia,CORONEL,True,False,4
+010-A-Cu,010-A-Cu,canal-hudson__chullec,A,abierto,por_defecto,sur,canal,CANAL HUDSON,False,False,5
+010-A-Cy,010-A-Cy,canal-yal__chonchi,A,abierto,por_defecto,sur,canal,CANAL YAL,False,False,5
+010-A-Ec,010-A-Ec,ensenada-chapaco__ensenada-chapaco,A,abierto,por_defecto,norte_chico,puerto_bahia,ENSENADA CHAPACO,True,False,4
+010-A-Hu,010-A-Hu,huasco__playa-grande-control,A,control,palabra_clave,norte_chico,puerto_bahia,HUASCO,True,False,5
+010-A-Iq,010-A-Iq,iquique__sector-corbeta-esmeralda,A,abierto,por_defecto,norte,puerto_bahia,IQUIQUE,False,False,6
+010-A-It,010-A-It,itata__punta-mela,A,abierto,por_defecto,centro_sur,puerto_bahia,ITATA,False,False,6
+010-A-La,010-A-Lo,rio-loa__rivera-norte-rio-loa,A,abierto,por_defecto,norte,rio,RIO LOA,False,False,5
+010-A-Lgc,010-A-Lgc,lago-general-carrera__puerto-ibanez,A,abierto,manual,austral,lago,LAGO GENERAL CARRERA,False,False,5
+010-A-Ll,010-A-Ll,lago-llanquihue__puerto-octay,A,abierto,manual,sur,lago,LAGO LLANQUIHUE,False,False,3
+010-A-Ln,010-A-Ln,lago-natri__lago-natri,A,abierto,por_defecto,sur,lago,LAGO NATRI,False,False,3
+010-A-Lo,010-A-Lo,rio-loa__rivera-norte-rio-loa,A,abierto,por_defecto,norte,rio,RIO LOA,False,False,5
+010-A-Lp,010-A-Lp,lago-rapel__el-muro,A,abierto,por_defecto,centro,lago,LAGO RAPEL,False,False,5
+010-A-Lpg,010-A-Lpg,lago-panguipulli__bahia-panguipulli-litoral,A,abierto,por_defecto,sur,lago,LAGO PANGUIPULLI,False,False,5
+010-A-Lr,010-A-Lr,lago-ranco__bahia-quiman,A,abierto,por_defecto,sur,lago,LAGO RANCO,False,False,6
+010-A-Lv,010-A-Lv,los-vilos__frente-laguna-conchali,A,abierto,por_defecto,norte_chico,puerto_bahia,LOS VILOS,False,False,6
+010-A-Me,010-A-Me,mejillones__punta-chacaya,A,abierto,por_defecto,norte,puerto_bahia,MEJILLONES,True,False,6
+010-A-Pa,010-A-Pa,playa-ancha__caleta-torpederas,A,playa_caleta,palabra_clave,centro,puerto_bahia,VALPARAISO-PLAYA ANCHA,False,False,6
+010-A-Pc,010-A-Pc,puerto-cisnes__ne-isla-magdalena-paso-sibbald,A,abierto,por_defecto,austral,puerto_bahia,PUERTO CISNES,False,False,5
+010-A-Pg,010-A-Pg,pargua__bahia-pargua,A,abierto,por_defecto,sur,puerto_bahia,PARGUA,False,False,3
+010-A-Pi,010-A-Pi,pisagua__caleta-chica,A,playa_caleta,palabra_clave,norte,puerto_bahia,PISAGUA,False,True,2
+010-A-Pm,010-A-Pm,puerto-montt__sector-estacion-trenes,A,abierto,manual,sur,puerto_bahia,PUERTO MONTT,False,False,3
+010-A-Pn,010-A-Pn,puerto-natales__puerto-bories,A,abierto,por_defecto,austral,puerto_bahia,PUERTO NATALES,False,False,3
+010-A-Pt,010-A-Pt,caleta-chucumata__aeropuerto-diego-aracena,A,abierto,manual,norte,puerto_bahia,CALETA CHUCUMATA,False,False,13
+010-A-Pv,010-A-Pv,bahia-porvenir__pta-sierralta,A,abierto,por_defecto,austral,puerto_bahia,BAHIA PORVENIR,False,False,6
+010-A-Pw,010-A-Pw,puerto-williams__frente-puerto-navarino,A,abierto,manual,austral,puerto_bahia,PUERTO WILLIAMS,False,False,6
+010-A-Ql,010-A-Ql,quellon__san-antonio,A,abierto,por_defecto,sur,puerto_bahia,QUELLÓN,False,False,5
+010-A-Que,010-A-Que,queilen__estero-compu,A,desembocadura,palabra_clave,sur,puerto_bahia,QUEILEN,False,False,5
+010-A-Rc,010-A-Rc,rio-cruces__curva-plaza-de-armas,A,abierto,por_defecto,sur,rio,RIO CRUCES,False,False,6
+010-A-Rn,010-A-Rn,isla-de-pascua__hanga-roa-otai,A,abierto,por_defecto,insular,isla,ISLA DE PASCUA,False,False,6
+010-A-Rv,010-A-Rv,rio-valdivia__a-la-cuadra-cuesta-soto,A,abierto,por_defecto,sur,rio,RIO VALDIVIA,False,False,6
+010-A-Sr,010-A-Sr,seno-de-reloncavi__caleta-la-arena,A,playa_caleta,palabra_clave,sur,seno,SENO DE RELONCAVI,False,False,5
+010-A-Sv,010-A-Sv,san-vicente__puerto-san-vicente,A,portuario,manual,centro_sur,puerto_bahia,SAN VICENTE,False,False,6
+010-A-Th,010-A-Th,talcahuano__essbio-tome,A,emisario,manual,centro_sur,puerto_bahia,TALCAHUANO,False,False,5
+010-A-Tr,010-A-Tr,tubul-raqui__descarga-p-t-a-s,A,emisario,palabra_clave,centro_sur,rio,TUBUL RAQUI,False,False,6
+010-A-Vit,010-A-Vit,arica__caleta-vitor,A,playa_caleta,palabra_clave,norte,puerto_bahia,ARICA,False,False,5
+010-A-Vp,010-A-Vp,valparaiso__montemar,A,abierto,por_defecto,centro,puerto_bahia,VALPARAISO-PLAYA ANCHA,False,False,6
+010-B-Cau,010-B-Cau,canal-caucahue__canal-caucahue,B,abierto,por_defecto,sur,canal,CANAL CAUCAHUE,False,True,2
+010-B-Ch,010-B-Ch,chanaral__caleta-coquimbo,B,playa_caleta,palabra_clave,norte_chico,puerto_bahia,CHAÑARAL,False,False,6
+010-B-Chn,010-B-Chn,chaiten__auchemo,B,abierto,por_defecto,sur,puerto_bahia,CHAITEN,False,False,5
+010-B-Cp,010-B-Cp,cucao__playa-cucao-sector-palihue,B,playa_caleta,palabra_clave,sur,puerto_bahia,CUCAO,False,False,5
+010-B-Que,010-B-Que,queilen__estero-compu,B,desembocadura,palabra_clave,sur,puerto_bahia,QUEILEN,False,False,5
+010-S-Ad,010-S-Ad,ancud__bahia-punihuil,S,abierto,por_defecto,sur,puerto_bahia,ANCUD,False,False,5
+010-S-Cau,010-S-Cau,canal-caucahue__canal-caucahue,S,abierto,por_defecto,sur,canal,CANAL CAUCAHUE,False,False,5
+010-S-Cd,010-S-Cd,canal-dalcahue__punta-quiquel,S,abierto,por_defecto,sur,canal,CANAL DALCAHUE,False,False,5
+010-S-Cp,010-S-Cp,cucao__playa-cucao,S,playa_caleta,palabra_clave,sur,puerto_bahia,CUCAO,False,False,5
+010-S-Cu,010-S-Cu,canal-hudson__chullec,S,abierto,por_defecto,sur,canal,CANAL HUDSON,False,False,6
+010-S-Lgc,010-S-Lgc,lago-general-carrera__puerto-ibanez,S,abierto,manual,austral,lago,LAGO GENERAL CARRERA,False,False,5
+010-S-Ln,010-S-Ln,lago-natri__lago-natri,S,abierto,por_defecto,sur,lago,LAGO NATRI,False,False,3
+010-S-Lo,010-S-Lo,lota__punta-muelle-carbon-ex-enacar,S,portuario,palabra_clave,centro_sur,puerto_bahia,LOTA,False,False,5
+010-S-Que,010-S-Que,queilen__estero-compu,S,desembocadura,palabra_clave,sur,puerto_bahia,QUEILEN,False,False,5
+010-S-Sr,010-S-Sr,seno-de-reloncavi__caleta-la-arena,S,playa_caleta,palabra_clave,sur,seno,SENO DE RELONCAVI,False,False,5
+011-A-Pg,011-A-Pg,pargua__sector-roca-remolinos,A,abierto,por_defecto,sur,puerto_bahia,PARGUA,False,False,3
+011-A-Pt,011-A-Pt,caleta-chucumata__chanavayita,A,abierto,por_defecto,norte,puerto_bahia,CALETA CHUCUMATA,False,True,1
+011-A-Qu,011-A-Qu,quintero__pesquera-quintero,A,industrial,palabra_clave,centro,puerto_bahia,QUINTERO,True,False,4
+011-A-Sa,011-A-Sa,san-antonio__punta-panul-control,A,control,palabra_clave,centro,puerto_bahia,SAN ANTONIO,False,False,3
+012-A-Qu,012-A-Qu,quintero__playa-las-conchitas,A,playa_caleta,palabra_clave,centro,puerto_bahia,QUINTERO,True,False,5
+013-A-To,013-A-To,tocopilla__estacion-control-punta-duendes,A,control,palabra_clave,norte,puerto_bahia,TOCOPILLA,True,False,5
+015-A-Lr,015-A-Lr,lago-ranco__desembocadura-rio-quiman,A,desembocadura,palabra_clave,sur,lago,LAGO RANCO,False,False,5
+015-A-Sr,015-A-Sr,seno-de-reloncavi__morro-hornos,A,abierto,por_defecto,sur,seno,SENO DE RELONCAVI,False,False,5
+015-A-Th,015-A-Th,talcahuano__octopus,A,abierto,por_defecto,centro_sur,puerto_bahia,TALCAHUANO,False,False,5
+020-A-Ad,020-A-Ad,ancud__bahia-playa-mutrico,A,playa_caleta,palabra_clave,sur,puerto_bahia,ANCUD,False,False,5
+020-A-Al,020-A-Al,algarrobo__algarrobo-sur,A,abierto,por_defecto,centro,puerto_bahia,ALGARROBO,False,False,5
+020-A-Ao,020-A-Ao,arauco__boca-emisario,A,emisario,palabra_clave,centro_sur,puerto_bahia,ARAUCO,False,False,6
+020-A-Bf,020-A-Bf,bahia-fildes__cuadra-terminal-pesquero-ruso,A,portuario,manual,antartica,puerto_bahia,BAHIA FILDES,False,False,6
+020-A-Ca,020-A-Ca,caldera__boca-bahia-caldera,A,abierto,por_defecto,norte_chico,puerto_bahia,CALDERA,False,False,4
+020-A-Cc,020-A-Cc,concon__frente-playa-concon,A,playa_caleta,palabra_clave,centro,puerto_bahia,CONCON,True,True,2
+020-A-Cd,020-A-Cd,canal-dalcahue__punta-quiquel,A,abierto,por_defecto,sur,canal,CANAL DALCAHUE,False,False,6
+020-A-Cn,020-A-Cn,cabo-negro__app-a-420-m-al-este-nord-este-de-la-punta-cabo-porpesse,A,abierto,por_defecto,austral,puerto_bahia,CABO NEGRO,False,False,4
+020-A-Cp,020-A-Cp,cucao__playa-cucao,A,playa_caleta,palabra_clave,sur,puerto_bahia,CUCAO,False,False,5
+020-A-Cy,020-A-Cy,canal-yal__canal-yal-huicha-interior-estero-ichuac,A,desembocadura,palabra_clave,sur,canal,CANAL YAL,False,False,5
+020-A-Ec,020-A-Ec,ensenada-chapaco__ensenada-chapaco,A,abierto,por_defecto,norte_chico,puerto_bahia,ENSENADA CHAPACO,True,False,5
+020-A-Hu,020-A-Hu,huasco__desembocadura-rio-huasco,A,desembocadura,palabra_clave,norte_chico,puerto_bahia,HUASCO,True,False,6
+020-A-It,020-A-It,itata__boca-norte-rio-itata,A,abierto,por_defecto,centro_sur,puerto_bahia,ITATA,False,False,6
+020-A-La,020-A-Lo,rio-loa__desembocadura-rio-loa,A,desembocadura,palabra_clave,norte,rio,RIO LOA,False,False,5
+020-A-Lh,020-A-Lh,bahia-la-herradura__frente-caleta-guayacan,A,playa_caleta,palabra_clave,norte_chico,puerto_bahia,BAHIA LA HERRADURA,False,False,3
+020-A-Ll,020-A-Ll,lago-llanquihue__puerto-fonck,A,abierto,manual,sur,lago,LAGO LLANQUIHUE,False,False,3
+020-A-Lo,020-A-Lo,rio-loa__desembocadura-rio-loa,A,desembocadura,palabra_clave,norte,rio,RIO LOA,False,False,5
+020-A-Lpg,020-A-Lpg,lago-panguipulli__bahia-choshuenco-litoral,A,abierto,palabra_clave,sur,lago,LAGO PANGUIPULLI,False,True,5
+020-A-Lr,020-A-Lr,lago-ranco__futrono,A,abierto,por_defecto,sur,lago,LAGO RANCO,False,True,1
+020-A-Lv,020-A-Lv,los-vilos__terminal-pelambres,A,portuario,palabra_clave,norte_chico,puerto_bahia,LOS VILOS,False,False,5
+020-A-Pa,020-A-Pa,playa-ancha__caleta-el-membrillo,A,playa_caleta,palabra_clave,centro,puerto_bahia,VALPARAISO-PLAYA ANCHA,False,False,6
+020-A-Pb,020-A-Pb,puerto-chacabuco__frente-terminal-copec,A,portuario,palabra_clave,austral,puerto_bahia,PUERTO CHACABUCO,False,False,3
+020-A-Pc,020-A-Pc,puerto-cisnes__punta-bennet,A,abierto,por_defecto,austral,puerto_bahia,PUERTO CISNES,False,False,5
+020-A-Pg,020-A-Pg,pargua__challahue,A,abierto,por_defecto,sur,puerto_bahia,PARGUA,False,True,1
+020-A-Pi,020-A-Pi,pisagua__frente-caleta-pekin,A,playa_caleta,palabra_clave,norte,puerto_bahia,PISAGUA,False,False,4
+020-A-Pm,020-A-Pm,puerto-montt__boca-norte-canal-tenglo,A,abierto,por_defecto,sur,puerto_bahia,PUERTO MONTT,False,True,2
+020-A-Pn,020-A-Pn,puerto-natales__norte-angostura,A,abierto,por_defecto,austral,puerto_bahia,PUERTO NATALES,False,False,6
+020-A-Pv,020-A-Pv,bahia-porvenir__bahia-chilota,A,abierto,por_defecto,austral,puerto_bahia,BAHIA PORVENIR,False,True,2
+020-A-Pw,020-A-Pw,puerto-williams__frente-pesqueras,A,industrial,palabra_clave,austral,puerto_bahia,PUERTO WILLIAMS,False,False,6
+020-A-Ql,020-A-Ql,quellon__bahia-quellon-puerto,A,abierto,por_defecto,sur,puerto_bahia,QUELLÓN,False,False,6
+020-A-Qu,020-A-Qu,quintero__caleta-ventana,A,playa_caleta,palabra_clave,centro,puerto_bahia,QUINTERO,True,False,6
+020-A-Rc,020-A-Rc,rio-cruces__punta-covadonga-tres-bocas,A,abierto,por_defecto,sur,rio,RIO CRUCES,False,False,6
+020-A-Rn,020-A-Rn,isla-de-pascua__frente-hotel-hanga-roa,A,abierto,por_defecto,insular,isla,ISLA DE PASCUA,False,False,6
+020-A-Rv,020-A-Rv,rio-valdivia__sector-chumpullo,A,abierto,por_defecto,sur,rio,RIO VALDIVIA,False,True,2
+020-A-Sr,020-A-Sr,seno-de-reloncavi__boca-estero-reloncavi,A,desembocadura,palabra_clave,sur,seno,SENO DE RELONCAVI,False,False,6
+020-A-Sv,020-A-Sv,san-vicente__puerto-san-vicente,A,portuario,manual,centro_sur,puerto_bahia,SAN VICENTE,False,False,5
+020-A-Ta,020-A-Ta,taltal__nne-ex-muelle-salitrero,A,portuario,palabra_clave,norte,puerto_bahia,TALTAL,False,False,6
+020-A-Th,020-A-Th,talcahuano__centro-bahia,A,abierto,palabra_clave,centro_sur,puerto_bahia,TALCAHUANO,False,False,6
+020-A-Tr,020-A-Tr,tubul-raqui__desembocadura,A,desembocadura,palabra_clave,centro_sur,rio,TUBUL RAQUI,False,False,6
+020-A-Ty,020-A-Ty,tongoy__sur-oeste-peninsula-tongoy,A,abierto,por_defecto,norte_chico,puerto_bahia,TONGOY,False,False,6
+020-B-Cd,020-B-Cd,canal-dalcahue__huenocoihue,B,abierto,por_defecto,sur,canal,CANAL DALCAHUE,False,False,4
+020-B-Cp,020-B-Cp,cucao__playa-cucao,B,playa_caleta,palabra_clave,sur,puerto_bahia,CUCAO,False,False,5
+020-S- Cd,020-S-Cd,canal-dalcahue__punta-quiquel,S,abierto,por_defecto,sur,canal,CANAL DALCAHUE,False,False,6
+020-S-Cau,020-S-Cau,canal-caucahue__canal-caucahue,S,abierto,por_defecto,sur,canal,CANAL CAUCAHUE,False,False,5
+020-S-Cd,020-S-Cd,canal-dalcahue__punta-quiquel,S,abierto,por_defecto,sur,canal,CANAL DALCAHUE,False,False,5
+020-S-Cp,020-S-Cp,cucao__playa-cucao,S,playa_caleta,palabra_clave,sur,puerto_bahia,CUCAO,False,False,5
+025-A-Sr,025-A-Sr,seno-de-reloncavi__morro-chico,A,abierto,por_defecto,sur,seno,SENO DE RELONCAVI,False,False,5
+028-A-An,028-A-An,antofagasta__estacion-control-la-rinconada,A,control,palabra_clave,norte,puerto_bahia,ANTOFAGASTA,False,False,6
+029-A-An,029-A-An,antofagasta__awt-desaladora-antofagasta,A,industrial,palabra_clave,norte,puerto_bahia,ANTOFAGASTA,False,False,5
+030-A-Ad,030-A-Ad,ancud__bahia-punihuil,A,abierto,por_defecto,sur,puerto_bahia,ANCUD,False,False,5
+030-A-An,030-A-An,antofagasta__cuadra-calle-calama,A,abierto,por_defecto,norte,puerto_bahia,ANTOFAGASTA,False,False,6
+030-A-Ao,030-A-Ao,arauco__emisario-costa,A,emisario,palabra_clave,centro_sur,puerto_bahia,ARAUCO,False,False,5
+030-A-Ar,030-A-Ar,arica__emisario,A,emisario,palabra_clave,norte,puerto_bahia,ARICA,False,False,6
+030-A-Bf,030-A-Bf,bahia-fildes__area-base-presidente-frei,A,abierto,por_defecto,antartica,puerto_bahia,BAHIA FILDES,False,False,6
+030-A-Cd,030-A-Cd,canal-dalcahue__curaco-de-velez,A,abierto,por_defecto,sur,canal,CANAL DALCAHUE,False,False,5
+030-A-Cn,030-A-Cn,cabo-negro__app-a-1-080-m-al-este-de-la-punta-cabo-negro,A,abierto,por_defecto,austral,puerto_bahia,CABO NEGRO,False,False,6
+030-A-Co,030-A-Co,coquimbo__faro-tortuga,A,abierto,por_defecto,norte_chico,puerto_bahia,COQUIMBO,False,False,6
+030-A-Cs,030-A-Cs,castro__punta-pullao,A,abierto,por_defecto,sur,puerto_bahia,CASTRO,False,False,6
+030-A-Cy,030-A-Cy,canal-yal__canal-yal-detif,A,abierto,por_defecto,sur,canal,CANAL YAL,False,False,5
+030-A-Ec,030-A-Ec,ensenada-chapaco__este-ensenada-chapaco,A,abierto,por_defecto,norte_chico,puerto_bahia,ENSENADA CHAPACO,True,False,4
+030-A-Iq,030-A-Iq,iquique__boya-esmeralda,A,abierto,por_defecto,norte,puerto_bahia,IQUIQUE,False,False,6
+030-A-It,030-A-It,itata__boca-itata,A,abierto,por_defecto,centro_sur,puerto_bahia,ITATA,False,False,6
+030-A-Lgc,030-A-Lgc,lago-general-carrera__rio-jeinimeni,A,abierto,por_defecto,austral,lago,LAGO GENERAL CARRERA,False,False,5
+030-A-Ll,030-A-Ll,lago-llanquihue__frente-puerto-klocker,A,abierto,manual,sur,lago,LAGO LLANQUIHUE,False,False,6
+030-A-Lo,030-A-Lo,lota__centro-bahia-frente-punta-astorga,A,abierto,palabra_clave,centro_sur,puerto_bahia,LOTA,False,False,6
+030-A-Lpg,030-A-Lpg,lago-panguipulli__bahia-choshuenco-litoral,A,abierto,por_defecto,sur,lago,LAGO PANGUIPULLI,False,True,5
+030-A-Lr,030-A-Lr,lago-ranco__desembocadura-rio-caicurrupe,A,desembocadura,palabra_clave,sur,lago,LAGO RANCO,False,False,6
+030-A-Lv,030-A-Lv,lago-villarrica__frente-hotel-pucon,A,abierto,por_defecto,centro_sur,lago,LAGO VILLARRICA,False,False,6
+030-A-Pc,030-A-Pc,puerto-cisnes__frente-punta-bennet,A,abierto,por_defecto,austral,puerto_bahia,PUERTO CISNES,False,False,6
+030-A-Pg,030-A-Pg,pargua__chacao,A,abierto,por_defecto,sur,puerto_bahia,PARGUA,False,False,3
+030-A-Pi,030-A-Pi,pisagua__frente-carbonera,A,abierto,por_defecto,norte,puerto_bahia,PISAGUA,False,False,3
+030-A-Pm,030-A-Pm,puerto-montt__centro-bahia,A,abierto,palabra_clave,sur,puerto_bahia,PUERTO MONTT,False,False,6
+030-A-Pr,030-A-Pr,punta-arenas__punta-arenosa,A,abierto,por_defecto,austral,puerto_bahia,PUNTA ARENAS,False,False,6
+030-A-Pt,030-A-Pt,patache__punta-patillos,A,abierto,por_defecto,norte,puerto_bahia,PATACHE,False,False,6
+030-A-Pw,030-A-Pw,puerto-williams__frente-muelle-boyas,A,portuario,palabra_clave,austral,puerto_bahia,PUERTO WILLIAMS,False,False,6
+030-A-Ql,030-A-Ql,quellon__bahia-quellon-punta-lapa,A,abierto,por_defecto,sur,puerto_bahia,QUELLÓN,False,False,4
+030-A-Qu,030-A-Qu,quintero__punta-ventanilla,A,abierto,por_defecto,centro,puerto_bahia,QUINTERO,True,False,6
+030-A-Rc,030-A-Rc,rio-cruces__punucapa,A,abierto,por_defecto,sur,rio,RIO CRUCES,False,False,6
+030-A-Rn,030-A-Rn,isla-de-pascua__punta-roa,A,abierto,por_defecto,insular,isla,ISLA DE PASCUA,False,True,2
+030-A-Rv,030-A-Rv,rio-valdivia__desembocadura-rio-cau-cau,A,desembocadura,palabra_clave,sur,rio,RIO VALDIVIA,False,False,6
+030-A-Sr,030-A-Sr,seno-de-reloncavi__punta-alerce,A,abierto,por_defecto,sur,seno,SENO DE RELONCAVI,False,False,5
+030-A-Sv,030-A-Sv,san-vicente__weste-rompeolas,A,portuario,manual,centro_sur,puerto_bahia,SAN VICENTE,False,False,6
+030-A-Tr,030-A-Tr,tubul-raqui__las-penas,A,abierto,por_defecto,centro_sur,rio,TUBUL RAQUI,False,False,6
+030-A-Ty,030-A-Ty,tongoy__playa-grande,A,playa_caleta,palabra_clave,norte_chico,puerto_bahia,TONGOY,False,False,5
+030-S-Lgc,030-S-Lgc,lago-general-carrera__rio-jeinimeni,S,abierto,por_defecto,austral,lago,LAGO GENERAL CARRERA,False,False,5
+030-S-Lo,030-S-Lo,lota__entre-punta-lota-e-islote-lobos,S,abierto,por_defecto,centro_sur,puerto_bahia,LOTA,False,False,5
+030-S-Sr,030-S-Sr,seno-de-reloncavi__punta-alerce,S,abierto,por_defecto,sur,seno,SENO DE RELONCAVI,False,False,5
+037-A-Ta,037-A-Ta,taltal__estacion-control-sector-la-virgen,A,control,palabra_clave,norte,puerto_bahia,TALTAL,False,False,5
+040-A-Ao,040-A-Ao,arauco__golfo-sur-sector-raqui,A,abierto,por_defecto,centro_sur,puerto_bahia,ARAUCO,False,True,2
+040-A-Ba,040-A-Ba,bahia-inglesa__punta-pescadores,A,abierto,por_defecto,norte_chico,puerto_bahia,BAHIA INGLESA,False,False,6
+040-A-Bf,040-A-Bf,bahia-fildes__area-base-presidente-frei,A,abierto,por_defecto,antartica,puerto_bahia,BAHIA FILDES,False,False,6
+040-A-Ca,040-A-Ca,caldera__punta-padrones,A,abierto,por_defecto,norte_chico,puerto_bahia,CALDERA,False,False,4
+040-A-Cc,040-A-Cc,concon__exterior-punta-blanca,A,abierto,por_defecto,centro,puerto_bahia,CONCON,True,False,6
+040-A-Ch,040-A-Ch,chanaral__falso-pan-de-azucar,A,abierto,por_defecto,norte_chico,puerto_bahia,CHAÑARAL,False,False,6
+040-A-Cs,040-A-Cs,castro__boya-castro,A,abierto,por_defecto,sur,puerto_bahia,CASTRO,False,False,6
+040-A-Iq,040-A-Iq,iquique__marinero-desconocido,A,abierto,por_defecto,norte,puerto_bahia,IQUIQUE,False,False,6
+040-A-It,040-A-It,itata__burca,A,abierto,por_defecto,centro_sur,puerto_bahia,ITATA,False,False,6
+040-A-Lgc,040-A-Lgc,lago-general-carrera__chile-chico,A,abierto,por_defecto,austral,lago,LAGO GENERAL CARRERA,False,False,5
+040-A-Lh,040-A-Lh,bahia-la-herradura__boca-bahia-herradura,A,abierto,por_defecto,norte_chico,puerto_bahia,BAHIA LA HERRADURA,False,False,6
+040-A-Ll,040-A-Ll,lago-llanquihue__frutillar,A,abierto,por_defecto,sur,lago,LAGO LLANQUIHUE,False,False,6
+040-A-Lp,040-A-Lp,lago-rapel__alhue,A,abierto,por_defecto,centro,lago,LAGO RAPEL,False,True,2
+040-A-Lr,040-A-Lr,lago-ranco__desembocadura-rio-bueno,A,desembocadura,palabra_clave,sur,lago,LAGO RANCO,False,True,2
+040-A-Lv,040-A-Lv,los-vilos__sector-caleta-pescadores,A,playa_caleta,palabra_clave,norte_chico,puerto_bahia,LOS VILOS,False,False,6
+040-A-Pb,040-A-Pb,puerto-chacabuco__centro-bahia,A,abierto,palabra_clave,austral,puerto_bahia,PUERTO CHACABUCO,False,False,6
+040-A-Pc,040-A-Pc,puerto-cisnes__frente-punta-redonda,A,abierto,por_defecto,austral,puerto_bahia,PUERTO CISNES,False,False,4
+040-A-Pi,040-A-Pi,pisagua__frente-playa-pisagua,A,playa_caleta,palabra_clave,norte,puerto_bahia,PISAGUA,False,False,5
+040-A-Pm,040-A-Pm,puerto-montt__frente-sitio-1,A,portuario,palabra_clave,sur,puerto_bahia,PUERTO MONTT,False,False,3
+040-A-Pt,040-A-Pt,patache__central-patache,A,abierto,por_defecto,norte,puerto_bahia,PATACHE,False,False,6
+040-A-Pw,040-A-Pw,puerto-williams__frente-ba-wulaia,A,abierto,por_defecto,austral,puerto_bahia,PUERTO WILLIAMS,False,False,6
+040-A-Qu,040-A-Qu,quintero__sur-muelle-ventanas,A,portuario,palabra_clave,centro,puerto_bahia,QUINTERO,True,False,4
+040-A-Rc,040-A-Rc,rio-cruces__boca-caucau,A,abierto,por_defecto,sur,rio,RIO CRUCES,False,False,3
+040-A-Rn,040-A-Rn,isla-de-pascua__hanga-piko,A,abierto,por_defecto,insular,isla,ISLA DE PASCUA,False,False,6
+040-A-Rv,040-A-Rv,rio-valdivia__al-norte-club-de-yates,A,abierto,por_defecto,sur,rio,RIO VALDIVIA,False,False,4
+040-A-Sr,040-A-Sr,seno-de-reloncavi__punta-barquillo,A,abierto,por_defecto,sur,seno,SENO DE RELONCAVI,False,False,5
+040-A-Sv,040-A-Sv,san-vicente__poza-san-vicente,A,portuario,palabra_clave,centro_sur,puerto_bahia,SAN VICENTE,False,False,6
+040-A-Ta,040-A-Ta,taltal__calle-j-a-moreno,A,abierto,por_defecto,norte,puerto_bahia,TALTAL,False,False,6
+040-A-Th,040-A-Th,talcahuano__molo-marinao,A,portuario,palabra_clave,centro_sur,puerto_bahia,TALCAHUANO,False,False,6
+040-A-To,040-A-To,tocopilla__playa-el-panteon,A,playa_caleta,palabra_clave,norte,puerto_bahia,TOCOPILLA,True,False,4
+040-A-Tr,040-A-Tr,tubul-raqui__puente-raqui,A,abierto,por_defecto,centro_sur,rio,TUBUL RAQUI,False,False,6
+040-S-Lgc,040-S-Lgc,lago-general-carrera__chile-chico,S,abierto,por_defecto,austral,lago,LAGO GENERAL CARRERA,False,False,5
+040-S-Lo,040-S-Lo,lota__50-m-frente-cabezo-muelle-artesanal,S,portuario,palabra_clave,centro_sur,puerto_bahia,LOTA,False,False,5
+040-S-Sr,040-S-Sr,seno-de-reloncavi__punta-barquillo,S,abierto,por_defecto,sur,seno,SENO DE RELONCAVI,False,False,5
+043-A-Me,043-A-Me,mejillones__estacion-control-punta-angamos,A,control,palabra_clave,norte,puerto_bahia,MEJILLONES,True,False,4
+050-A-Ba,050-A-Ba,bahia-inglesa__centro-bahia-inglesa,A,abierto,palabra_clave,norte_chico,puerto_bahia,BAHIA INGLESA,False,True,2
+050-A-Bf,050-A-Bf,bahia-fildes__area-base-presidente-frei,A,abierto,por_defecto,antartica,puerto_bahia,BAHIA FILDES,False,False,6
+050-A-Ca,050-A-Ca,caldera__centro-bahia-caldera,A,abierto,palabra_clave,norte_chico,puerto_bahia,CALDERA,False,False,6
+050-A-Cb,050-A-Cb,calbuco__canal-calbuco,A,abierto,por_defecto,sur,puerto_bahia,CALBUCO,False,False,6
+050-A-Cc,050-A-Cc,concon__desembocadura-rio-aconcagua,A,desembocadura,palabra_clave,centro,puerto_bahia,CONCON,False,False,3
+050-A-Cs,050-A-Cs,castro__puente-ten-ten,A,abierto,por_defecto,sur,puerto_bahia,CASTRO,False,False,5
+050-A-Ec,050-A-Ec,ensenada-chapaco__ne-punta-huasco-sur-control,A,control,palabra_clave,norte_chico,puerto_bahia,ENSENADA CHAPACO,True,False,4
+050-A-Hu,050-A-Hu,huasco__descarga-guacolda,A,emisario,palabra_clave,norte_chico,puerto_bahia,HUASCO,True,False,6
+050-A-Iq,050-A-Iq,iquique__playa-el-colorado,A,playa_caleta,palabra_clave,norte,puerto_bahia,IQUIQUE,False,False,6
+050-A-Lgc,050-A-Lgc,lago-general-carrera__puerto-cristal,A,abierto,manual,austral,lago,LAGO GENERAL CARRERA,False,False,5
+050-A-Ll,050-A-Ll,lago-llanquihue__ensenada,A,abierto,por_defecto,sur,lago,LAGO LLANQUIHUE,False,False,4
+050-A-Lr,050-A-Lr,lago-ranco__puerto-las-vertientes,A,abierto,manual,sur,lago,LAGO RANCO,False,False,6
+050-A-Pa,050-A-Pa,playa-ancha__torpederas,A,abierto,por_defecto,centro,puerto_bahia,VALPARAISO-PLAYA ANCHA,False,False,6
+050-A-Pc,050-A-Pc,puerto-cisnes__desembocadura-rio-cisnes,A,desembocadura,palabra_clave,austral,puerto_bahia,PUERTO CISNES,False,False,6
+050-A-Pi,050-A-Pi,pisagua__punta-pichalo,A,abierto,por_defecto,norte,puerto_bahia,PISAGUA,False,False,5
+050-A-Pm,050-A-Pm,puerto-montt__interior-canal-tenglo,A,abierto,por_defecto,sur,puerto_bahia,PUERTO MONTT,False,False,3
+050-A-Pn,050-A-Pn,puerto-natales__frente-pto-laforest,A,abierto,manual,austral,puerto_bahia,PUERTO NATALES,False,True,2
+050-A-Pr,050-A-Pr,punta-arenas__frente-club-hipico,A,abierto,por_defecto,austral,puerto_bahia,PUNTA ARENAS,False,False,3
+050-A-Pt,050-A-Pt,patache__central-pacifico,A,abierto,por_defecto,norte,puerto_bahia,PATACHE,False,False,5
+050-A-Pw,050-A-Pw,puerto-williams__frente-pto-toro-cerca-de-faro,A,abierto,manual,austral,puerto_bahia,PUERTO WILLIAMS,False,False,6
+050-A-Rn,050-A-Rn,isla-de-pascua__entre-punta-hanga-piko-y-punta-te-pu,A,abierto,por_defecto,insular,isla,ISLA DE PASCUA,False,False,6
+050-A-Rv,050-A-Rv,rio-valdivia__frente-estacion-trenes,A,abierto,manual,sur,rio,RIO VALDIVIA,False,False,6
+050-A-Sa,050-A-Sa,san-antonio__rada-el-toro,A,abierto,por_defecto,centro,puerto_bahia,SAN ANTONIO,False,False,6
+050-A-Sv,050-A-Sv,san-vicente__muelle-enap,A,industrial,palabra_clave,centro_sur,puerto_bahia,SAN VICENTE,False,False,5
+050-A-To,050-A-To,tocopilla__altura-calle-washington,A,abierto,por_defecto,norte,puerto_bahia,TOCOPILLA,True,False,4
+050-A-Vp,050-A-Vp,valparaiso__punta-osas,A,abierto,por_defecto,centro,puerto_bahia,VALPARAISO-PLAYA ANCHA,False,False,6
+050-S-Lgc,050-S-Lgc,lago-general-carrera__puerto-cristal,S,abierto,manual,austral,lago,LAGO GENERAL CARRERA,False,False,5
+050-S-Lo,050-S-Lo,lota__frente-islote-redondo,S,abierto,por_defecto,centro_sur,puerto_bahia,LOTA,False,False,3
+051-A-Cb,051-A-Cb,calbuco__pureo,A,abierto,por_defecto,sur,puerto_bahia,CALBUCO,False,False,5
+055-A-Cb,055-A-Cb,calbuco__norte-calbuco,A,abierto,por_defecto,sur,puerto_bahia,CALBUCO,False,False,5
+056-A-Cb,056-A-Cb,calbuco__centro-calbuco,A,abierto,palabra_clave,sur,puerto_bahia,CALBUCO,False,False,4
+058-A-Cb,058-A-Cb,calbuco__sur-calbuco,A,abierto,por_defecto,sur,puerto_bahia,CALBUCO,False,False,5
+058-S-Cb,058-S-Cb,calbuco__sur-calbuco,S,abierto,por_defecto,sur,puerto_bahia,CALBUCO,False,False,5
+060-A-An,060-A-An,antofagasta__frente-cerveceria,A,abierto,por_defecto,norte,puerto_bahia,ANTOFAGASTA,False,False,6
+060-A-Ar,060-A-Ar,arica__poza-puerto,A,portuario,palabra_clave,norte,puerto_bahia,ARICA,False,False,3
+060-A-Ba,060-A-Ba,bahia-inglesa__punta-morro,A,abierto,por_defecto,norte_chico,puerto_bahia,BAHIA INGLESA,False,False,6
+060-A-Bf,060-A-Bf,bahia-fildes__peninsula-ardley,A,abierto,por_defecto,antartica,puerto_bahia,BAHIA FILDES,False,False,4
+060-A-Cb,060-A-Cb,calbuco__boca-canal-caicaen,A,abierto,por_defecto,sur,puerto_bahia,CALBUCO,False,False,6
+060-A-Cc,060-A-Cc,concon__punta-blanca,A,abierto,por_defecto,centro,puerto_bahia,CONCON,False,False,6
+060-A-Cs,060-A-Cs,castro__rauco,A,abierto,por_defecto,sur,puerto_bahia,CASTRO,False,False,6
+060-A-Lgc,060-A-Lgc,lago-general-carrera__puerto-rio-tranquilo,A,abierto,manual,austral,lago,LAGO GENERAL CARRERA,False,False,5
+060-A-Ll,060-A-Ll,lago-llanquihue__llanquihue-norte,A,abierto,por_defecto,sur,lago,LAGO LLANQUIHUE,False,True,0
+060-A-Lp,060-A-Lp,lago-rapel__las-balsas,A,abierto,por_defecto,centro,lago,LAGO RAPEL,False,False,5
+060-A-Lr,060-A-Lr,lago-ranco__norte-muelle-ranco,A,portuario,palabra_clave,sur,lago,LAGO RANCO,False,False,6
+060-A-Lv,060-A-Lv,lago-villarrica__pucon,A,abierto,por_defecto,centro_sur,lago,LAGO VILLARRICA,False,True,2
+060-A-Me,060-A-Me,mejillones__frente-a-capitania,A,playa_caleta,palabra_clave,norte,puerto_bahia,MEJILLONES,True,True,2
+060-A-Pa,060-A-Pa,playa-ancha__weste-torpederas,A,abierto,por_defecto,centro,puerto_bahia,VALPARAISO-PLAYA ANCHA,False,False,6
+060-A-Pb,060-A-Pb,puerto-chacabuco__caleta-bluff,A,playa_caleta,palabra_clave,austral,puerto_bahia,PUERTO CHACABUCO,False,False,6
+060-A-Pc,060-A-Pc,puerto-cisnes__sw-caleta-mendez,A,playa_caleta,palabra_clave,austral,puerto_bahia,PUERTO CISNES,False,False,6
+060-A-Pm,060-A-Pm,puerto-montt__playa-vega-isla-tenglo,A,playa_caleta,palabra_clave,sur,puerto_bahia,PUERTO MONTT,False,False,5
+060-A-Pt,060-A-Pt,patache__al-norte-terminal-patache,A,portuario,palabra_clave,norte,puerto_bahia,PATACHE,False,False,5
+060-A-Rn,060-A-Rn,isla-de-pascua__cerca-boya-descarga-terminal-petrolero,A,portuario,manual,insular,isla,ISLA DE PASCUA,False,False,6
+060-A-Sa,060-A-Sa,san-antonio__muelle-pescadores,A,portuario,palabra_clave,centro,puerto_bahia,SAN ANTONIO,False,False,4
+060-A-Th,060-A-Th,talcahuano__punta-muelle-emporchi,A,portuario,palabra_clave,centro_sur,puerto_bahia,TALCAHUANO,False,False,6
+060-B-Pr,060-B-Pr,punta-arenas__sector-gobernacion-maritima,B,abierto,por_defecto,austral,puerto_bahia,PUNTA ARENAS,False,True,1
+060-S-Lgc,060-S-Lgc,lago-general-carrera__puerto-rio-tranquilo,S,abierto,manual,austral,lago,LAGO GENERAL CARRERA,False,False,5
+061-A-Pm,061-A-Pm,puerto-montt__san-jose,A,abierto,por_defecto,sur,puerto_bahia,PUERTO MONTT,False,False,5
+062-A-Pm,062-A-Pm,puerto-montt__centro-isla-tenglo,A,abierto,palabra_clave,sur,puerto_bahia,PUERTO MONTT,False,False,5
+063-A-Pm,063-A-Pm,puerto-montt__punta-piedra-canal-tenglo,A,abierto,por_defecto,sur,puerto_bahia,PUERTO MONTT,False,False,4
+064-A-Pm,064-A-Pm,puerto-montt__lado-sur-isla-tenglo,A,abierto,por_defecto,sur,puerto_bahia,PUERTO MONTT,False,False,5
+065-A-Hu,065-A-Hu,huasco__norte-muelle-guacolda-ii,A,portuario,manual,norte_chico,puerto_bahia,HUASCO,True,False,5
+070-A-Ar,070-A-Ar,arica__norte-peninsula-alacan,A,abierto,por_defecto,norte,puerto_bahia,ARICA,False,False,4
+070-A-Bf,070-A-Bf,bahia-fildes__sur-peninsula-ardley,A,abierto,por_defecto,antartica,puerto_bahia,BAHIA FILDES,False,False,3
+070-A-Cc,070-A-Cc,concon__cuadra-club-de-yates-higuerillas,A,abierto,por_defecto,centro,puerto_bahia,CONCON,False,False,6
+070-A-Cs,070-A-Cs,castro__palafitos-pedro-montt,A,abierto,por_defecto,sur,puerto_bahia,CASTRO,False,False,5
+070-A-Hu,070-A-Hu,huasco__muelle-guacolda-2,A,portuario,manual,norte_chico,puerto_bahia,HUASCO,True,False,6
+070-A-Iq,070-A-Iq,iquique__molo-abrigo,A,portuario,palabra_clave,norte,puerto_bahia,IQUIQUE,False,False,6
+070-A-Lr,070-A-Lr,lago-ranco__desembocadura-rio-rininahue,A,desembocadura,palabra_clave,sur,lago,LAGO RANCO,False,False,6
+070-A-Lv,070-A-Lv,lago-villarrica__villarrica,A,abierto,por_defecto,centro_sur,lago,LAGO VILLARRICA,False,False,4
+070-A-Pm,070-A-Pm,puerto-montt__isla-los-curas,A,abierto,por_defecto,sur,puerto_bahia,PUERTO MONTT,False,False,5
+070-A-Qu,070-A-Qu,quintero__superboya-rpc,A,industrial,manual,centro,puerto_bahia,QUINTERO,True,False,6
+070-A-Rn,070-A-Rn,isla-de-pascua__frente-islote-motu-tapu,A,abierto,por_defecto,insular,isla,ISLA DE PASCUA,False,False,6
+070-A-Rv,070-A-Rv,rio-valdivia__frente-club-de-yates,A,abierto,por_defecto,sur,rio,RIO VALDIVIA,False,False,4
+070-A-Sv,070-A-Sv,san-vicente__este-poza,A,portuario,palabra_clave,centro_sur,puerto_bahia,SAN VICENTE,False,False,6
+070-A-Th,070-A-Th,talcahuano__puerto-lirquen,A,portuario,manual,centro_sur,puerto_bahia,TALCAHUANO,False,False,6
+070-A-To,070-A-To,tocopilla__muelle-soquimich,A,industrial,manual,norte,puerto_bahia,TOCOPILLA,True,False,6
+071-A-Cb,071-A-Cb,calbuco__isla-quenu,A,abierto,por_defecto,sur,puerto_bahia,CALBUCO,False,False,5
+072-A-Cb,072-A-Cb,calbuco__punta-rumen,A,abierto,por_defecto,sur,puerto_bahia,CALBUCO,False,False,5
+073-A-Cb,073-A-Cb,calbuco__isla-abtao,A,abierto,por_defecto,sur,puerto_bahia,CALBUCO,False,False,5
+080-A-Ba,080-A-Ba,bahia-inglesa__frente-a-playa-rocas-negras,A,playa_caleta,palabra_clave,norte_chico,puerto_bahia,BAHIA INGLESA,False,False,6
+080-A-Bf,080-A-Bf,bahia-fildes__cuadra-base-china,A,abierto,por_defecto,antartica,puerto_bahia,BAHIA FILDES,False,False,4
+080-A-Cb,080-A-Cb,calbuco__isla-chidhuapi,A,abierto,por_defecto,sur,puerto_bahia,CALBUCO,False,False,5
+080-A-Ch,080-A-Ch,chanaral__desembocadura-rio-salado,A,desembocadura,palabra_clave,norte_chico,puerto_bahia,CHAÑARAL,False,False,6
+080-A-Co,080-A-Co,coquimbo__sector-emporchi,A,portuario,manual,norte_chico,puerto_bahia,COQUIMBO,False,False,6
+080-A-Cs,080-A-Cs,castro__boya-castro,A,abierto,por_defecto,sur,puerto_bahia,CASTRO,False,False,5
+080-A-Iq,080-A-Iq,iquique__pesquera-camanchaca,A,industrial,palabra_clave,norte,puerto_bahia,IQUIQUE,False,False,6
+080-A-Lgc,080-A-Lgc,lago-general-carrera__puerto-guadal,A,abierto,manual,austral,lago,LAGO GENERAL CARRERA,False,False,5
+080-A-Ll,080-A-Ll,lago-llanquihue__emisario-puerto-varas,A,emisario,manual,sur,lago,LAGO LLANQUIHUE,False,False,6
+080-A-Lv,080-A-Lv,lago-villarrica__punta-tunquelen,A,abierto,por_defecto,centro_sur,lago,LAGO VILLARRICA,False,False,6
+080-A-Me,080-A-Me,mejillones__frente-a-capitania,A,abierto,por_defecto,norte,puerto_bahia,MEJILLONES,True,True,2
+080-A-Pm,080-A-Pm,puerto-montt__pesquera-eicomar,A,industrial,palabra_clave,sur,puerto_bahia,PUERTO MONTT,False,False,6
+080-A-Pr,080-A-Pr,punta-arenas__frente-muelle-loreto,A,portuario,palabra_clave,austral,puerto_bahia,PUNTA ARENAS,False,False,6
+080-A-Qu,080-A-Qu,quintero__cueva-del-pirata,A,abierto,por_defecto,centro,puerto_bahia,QUINTERO,True,False,6
+080-A-Rn,080-A-Rn,isla-de-pascua__mar-afuera,A,abierto,palabra_clave,insular,isla,ISLA DE PASCUA,False,False,6
+080-A-Rv,080-A-Rv,rio-valdivia__desembocadura-rio-guacamayo,A,desembocadura,palabra_clave,sur,rio,RIO VALDIVIA,False,False,6
+080-A-Sa,080-A-Sa,san-antonio__sitio-5,A,portuario,palabra_clave,centro,puerto_bahia,SAN ANTONIO,False,False,6
+080-A-Th,080-A-Th,talcahuano__boya,A,abierto,por_defecto,centro_sur,puerto_bahia,TALCAHUANO,False,False,4
+080-A-To,080-A-To,tocopilla__weste-muelle-codelco,A,industrial,palabra_clave,norte,puerto_bahia,TOCOPILLA,True,False,6
+080-A-Vp,080-A-Vp,valparaiso__playa-los-marineros,A,playa_caleta,palabra_clave,centro,puerto_bahia,VALPARAISO-PLAYA ANCHA,False,False,4
+081-A-Cb,081-A-Cb,calbuco__sur-punta-machil,A,abierto,por_defecto,sur,puerto_bahia,CALBUCO,False,False,5
+081-A-Pm,081-A-Pm,puerto-montt__quillaipe,A,abierto,por_defecto,sur,puerto_bahia,PUERTO MONTT,False,False,5
+082-A-Cb,082-A-Cb,calbuco__punta-chope,A,abierto,por_defecto,sur,puerto_bahia,CALBUCO,False,False,5
+082-A-Pm,082-A-Pm,puerto-montt__detroy,A,abierto,por_defecto,sur,puerto_bahia,PUERTO MONTT,False,False,5
+090-A-Ar,090-A-Ar,arica__caleta-arica,A,playa_caleta,palabra_clave,norte,puerto_bahia,ARICA,False,False,5
+090-A-Ch,090-A-Ch,chanaral__centro-bahia,A,abierto,palabra_clave,norte_chico,puerto_bahia,CHAÑARAL,False,False,6
+090-A-Co,090-A-Co,coquimbo__playa-la-changa,A,playa_caleta,palabra_clave,norte_chico,puerto_bahia,COQUIMBO,False,False,6
+090-A-Cr,090-A-Cr,coronel__zona-espera-practico,A,portuario,manual,centro_sur,puerto_bahia,CORONEL,True,False,6
+090-A-Iq,090-A-Iq,iquique__muelle-naval,A,portuario,palabra_clave,norte,puerto_bahia,IQUIQUE,False,False,6
+090-A-Ll,090-A-Ll,lago-llanquihue__frente-punta-pimentel,A,abierto,por_defecto,sur,lago,LAGO LLANQUIHUE,False,False,3
+090-A-Me,090-A-Me,mejillones__frente-a-muelle-fertilizante,A,portuario,palabra_clave,norte,puerto_bahia,MEJILLONES,True,False,6
+090-A-Pm,090-A-Pm,puerto-montt__sector-panitao,A,abierto,por_defecto,sur,puerto_bahia,PUERTO MONTT,False,False,3
+090-A-Pn,090-A-Pn,puerto-natales__sur-angostura,A,abierto,por_defecto,austral,puerto_bahia,PUERTO NATALES,False,False,6
+090-A-Pt,090-A-Pt,patache__estacion-control-playa-chauca,A,control,palabra_clave,norte,puerto_bahia,PATACHE,False,False,6
+090-A-Qu,090-A-Qu,quintero__muelle-enap-rpc,A,industrial,palabra_clave,centro,puerto_bahia,QUINTERO,True,False,6
+090-A-Rv,090-A-Rv,rio-valdivia__desembocadura-rio-cantera,A,desembocadura,palabra_clave,sur,rio,RIO VALDIVIA,False,False,6
+090-A-To,090-A-To,tocopilla__lado-norte-brazo-mecanico,A,portuario,manual,norte,puerto_bahia,TOCOPILLA,True,False,4
+090-A-Vp,090-A-Vp,valparaiso__muelle-vergara,A,portuario,palabra_clave,centro,puerto_bahia,VALPARAISO-PLAYA ANCHA,False,False,4
+095-A-Rv,095-A-Rv,rio-valdivia__anga-chilla,A,abierto,por_defecto,sur,rio,RIO VALDIVIA,False,False,5
+100-A-An,100-A-An,antofagasta__antepuerto,A,portuario,manual,norte,puerto_bahia,ANTOFAGASTA,False,False,6
+100-A-Ar,100-A-Ar,arica__sur-peninsula-alacran,A,abierto,por_defecto,norte,puerto_bahia,ARICA,False,False,6
+100-A-Cc,100-A-Cc,concon__playa-amarilla,A,playa_caleta,palabra_clave,centro,puerto_bahia,CONCON,False,False,6
+100-A-Ch,100-A-Ch,chanaral__entre-muelles,A,portuario,palabra_clave,norte_chico,puerto_bahia,CHAÑARAL,False,False,6
+100-A-Co,100-A-Co,coquimbo__sector-puerto-coquimbo,A,portuario,manual,norte_chico,puerto_bahia,COQUIMBO,False,True,2
+100-A-Iq,100-A-Iq,iquique__sector-norte-ex-muelle-corfo,A,portuario,palabra_clave,norte,puerto_bahia,IQUIQUE,False,False,6
+100-A-Ll,100-A-Ll,lago-llanquihue__puerto-varas,A,abierto,manual,sur,lago,LAGO LLANQUIHUE,False,False,3
+100-A-Pm,100-A-Pm,puerto-montt__bahia-huenquillahue,A,abierto,por_defecto,sur,puerto_bahia,PUERTO MONTT,False,False,4
+100-A-Pr,100-A-Pr,punta-arenas__frente-muelle-prat,A,portuario,palabra_clave,austral,puerto_bahia,PUNTA ARENAS,False,False,6
+100-A-Pt,100-A-Pt,patache__guanillos,A,abierto,por_defecto,norte,puerto_bahia,PATACHE,False,False,5
+100-A-Qu,100-A-Qu,quintero__sector-rocas-estrella,A,abierto,por_defecto,centro,puerto_bahia,QUINTERO,True,True,2
+100-A-Rv,100-A-Rv,rio-valdivia__punta-postigo-corral,A,abierto,por_defecto,sur,rio,RIO VALDIVIA,False,False,6
+100-A-Sv,100-A-Sv,san-vicente__frente-huachipato,A,industrial,palabra_clave,centro_sur,puerto_bahia,SAN VICENTE,False,False,6
+105-A-An,105-A-An,antofagasta__sitio-1-epa,A,portuario,palabra_clave,norte,puerto_bahia,ANTOFAGASTA,False,False,3
+106-A-Ca,106-A-Ca,caldera__estacion-control-ensenada-los-burros,A,control,palabra_clave,norte_chico,puerto_bahia,CALDERA,False,False,5
+110-A-An,110-A-An,antofagasta__poza-puerto,A,portuario,palabra_clave,norte,puerto_bahia,ANTOFAGASTA,False,False,5
+110-A-Ar,110-A-Ar,arica__golden-omega,A,industrial,palabra_clave,norte,puerto_bahia,ARICA,False,False,5
+110-A-Pa,110-A-Pa,playa-ancha__punta-cardones,A,abierto,por_defecto,centro,puerto_bahia,VALPARAISO-PLAYA ANCHA,False,False,6
+110-A-Pm,110-A-Pm,puerto-montt__bahia-ilque,A,abierto,por_defecto,sur,puerto_bahia,PUERTO MONTT,False,False,3
+110-A-Rv,110-A-Rv,rio-valdivia__rio-valdivia-5,A,abierto,por_defecto,sur,rio,RIO VALDIVIA,False,False,6
+110-A-Sa,110-A-Sa,san-antonio__poza,A,portuario,palabra_clave,centro,puerto_bahia,SAN ANTONIO,False,False,6
+110-A-Th,110-A-Th,talcahuano__bajo-isla-los-reyes,A,abierto,por_defecto,centro_sur,puerto_bahia,TALCAHUANO,False,False,4
+110-A-Vp,110-A-Vp,valparaiso__centro-norte-bahia-valparaiso,A,abierto,palabra_clave,centro,puerto_bahia,VALPARAISO-PLAYA ANCHA,False,False,5
+115-A-An,115-A-An,antofagasta__sitio-5-ati,A,portuario,palabra_clave,norte,puerto_bahia,ANTOFAGASTA,False,False,5
+120-A-An,120-A-An,antofagasta__frente-puerto-antiguo-de-antofagasta,A,portuario,manual,norte,puerto_bahia,ANTOFAGASTA,False,False,6
+120-A-Ar,120-A-Ar,arica__playa-la-lisera,A,playa_caleta,palabra_clave,norte,puerto_bahia,ARICA,False,False,6
+120-A-Ca,120-A-Ca,caldera__boca-bahia-calderilla,A,abierto,por_defecto,norte_chico,puerto_bahia,CALDERA,False,False,6
+120-A-Ch,120-A-Ch,chanaral__punta-bryson,A,abierto,por_defecto,norte_chico,puerto_bahia,CHAÑARAL,False,False,6
+120-A-Cr,120-A-Cr,coronel__playa-blanca,A,playa_caleta,palabra_clave,centro_sur,puerto_bahia,CORONEL,False,False,6
+120-A-Iq,120-A-Iq,iquique__la-puntilla,A,abierto,por_defecto,norte,puerto_bahia,IQUIQUE,False,False,4
+120-A-Pa,120-A-Pa,playa-ancha__cuadra-punta-cardones,A,abierto,por_defecto,centro,puerto_bahia,VALPARAISO-PLAYA ANCHA,False,False,4
+120-A-Pr,120-A-Pr,punta-arenas__parque-maria-behety,A,abierto,por_defecto,austral,puerto_bahia,PUNTA ARENAS,False,False,3
+120-A-Rv,120-A-Rv,rio-valdivia__punta-piojo,A,abierto,por_defecto,sur,rio,RIO VALDIVIA,False,False,6
+120-A-Sa,120-A-Sa,san-antonio__playa-llolleo,A,playa_caleta,palabra_clave,centro,puerto_bahia,SAN ANTONIO,False,False,6
+120-A-Th,120-A-Th,talcahuano__yomas-pesqueras,A,industrial,palabra_clave,centro_sur,puerto_bahia,TALCAHUANO,False,False,6
+121-A-Ch,121-A-Ch,chanaral__sector-sur-de-barquito-control,A,control,palabra_clave,norte_chico,puerto_bahia,CHAÑARAL,False,False,4
+130-A-Qu,130-A-Qu,quintero__rocas-de-loncura,A,abierto,por_defecto,centro,puerto_bahia,QUINTERO,True,False,6
+130-A-Rv,130-A-Rv,rio-valdivia__frente-muelle-corral,A,portuario,palabra_clave,sur,rio,RIO VALDIVIA,False,False,6
+130-A-Sv,130-A-Sv,san-vicente__playa-blanca,A,playa_caleta,palabra_clave,centro_sur,puerto_bahia,SAN VICENTE,False,False,4
+130-A-Vp,130-A-Vp,valparaiso__caleta-torpederas,A,playa_caleta,palabra_clave,centro,puerto_bahia,VALPARAISO-PLAYA ANCHA,False,False,8
+130-B-Pr,130-B-Pr,punta-arenas__sector-norte-rio-los-ciervos,B,abierto,por_defecto,austral,puerto_bahia,PUNTA ARENAS,False,False,3
+135-A-Sa,135-A-Sa,san-antonio__sector-pge,A,abierto,por_defecto,centro,puerto_bahia,SAN ANTONIO,False,False,3
+140-A-Cr,140-A-Cr,coronel__lotilla,A,abierto,por_defecto,centro_sur,puerto_bahia,CORONEL,False,False,5
+140-A-Pr,140-A-Pr,punta-arenas__punta-de-los-ciervos,A,abierto,por_defecto,austral,puerto_bahia,PUNTA ARENAS,False,False,6
+140-A-Qu,140-A-Qu,quintero__el-bato,A,abierto,por_defecto,centro,puerto_bahia,QUINTERO,True,False,3
+140-A-Rv,140-A-Rv,rio-valdivia__isla-mancera,A,abierto,por_defecto,sur,rio,RIO VALDIVIA,False,False,4
+140-A-Sa,140-A-Sa,san-antonio__punta-santo-domingo,A,abierto,por_defecto,centro,puerto_bahia,SAN ANTONIO,False,False,6
+140-A-Th,140-A-Th,talcahuano__desembocadura-rio-andalien,A,desembocadura,palabra_clave,centro_sur,puerto_bahia,TALCAHUANO,False,False,6
+140-A-Vp,140-A-Vp,valparaiso__desembocadura-marga-marga,A,desembocadura,palabra_clave,centro,puerto_bahia,VALPARAISO-PLAYA ANCHA,False,False,6
+145-A-Rv,145-A-Rv,rio-valdivia__bahia-corral,A,abierto,por_defecto,sur,rio,RIO VALDIVIA,False,False,5
+150-A-Ar,150-A-Ar,arica__pesquera-coloso-ttmm-comap,A,industrial,palabra_clave,norte,puerto_bahia,ARICA,False,True,2
+150-A-Ca,150-A-Ca,caldera__centro-bahia-calderilla,A,abierto,palabra_clave,norte_chico,puerto_bahia,CALDERA,False,False,5
+150-A-Iq,150-A-Iq,iquique__playa-cavancha,A,playa_caleta,palabra_clave,norte,puerto_bahia,IQUIQUE,False,False,6
+150-A-Pa,150-A-Pa,playa-ancha__sur-tunel-bustamante,A,abierto,por_defecto,centro,puerto_bahia,VALPARAISO-PLAYA ANCHA,False,False,4
+150-A-Sv,150-A-Sv,san-vicente__playa-lenga-emisario,A,emisario,palabra_clave,centro_sur,puerto_bahia,SAN VICENTE,False,False,6
+150-A-Vp,150-A-Vp,valparaiso__caleta-el-membrillo,A,playa_caleta,palabra_clave,centro,puerto_bahia,VALPARAISO-PLAYA ANCHA,False,False,8
+160-A-An,160-A-An,antofagasta__balneario-municipal,A,playa_caleta,manual,norte,puerto_bahia,ANTOFAGASTA,False,False,6
+160-A-Ar,160-A-Ar,arica__caleta-quiane,A,playa_caleta,palabra_clave,norte,puerto_bahia,ARICA,False,False,5
+160-A-Pr,160-A-Pr,punta-arenas__desembocadura-rio-lenadura,A,desembocadura,palabra_clave,austral,puerto_bahia,PUNTA ARENAS,False,False,6
+160-A-Sv,160-A-Sv,san-vicente__frente-caleta-lenga,A,playa_caleta,palabra_clave,centro_sur,puerto_bahia,SAN VICENTE,False,False,6
+160-A-Th,160-A-Th,talcahuano__puerto-penco,A,portuario,manual,centro_sur,puerto_bahia,TALCAHUANO,False,False,6
+170-A-Ar,170-A-Ar,arica__corazones-control,A,control,palabra_clave,norte,puerto_bahia,ARICA,False,False,5
+170-A-Ca,170-A-Ca,caldera__ex-muelle-mecanizado,A,portuario,palabra_clave,norte_chico,puerto_bahia,CALDERA,False,False,5
+180-A-Iq,180-A-Iq,iquique__ex-ballenera,A,abierto,por_defecto,norte,puerto_bahia,IQUIQUE,False,False,3
+180-A-Qu,180-A-Qu,quintero__caleta-quintero,A,playa_caleta,palabra_clave,centro,puerto_bahia,QUINTERO,True,False,6
+190-A-Iq,190-A-Iq,iquique__punta-gruesa,A,abierto,por_defecto,norte,puerto_bahia,IQUIQUE,False,False,5
+190-A-Vp,190-A-Vp,valparaiso__escuela-industrial,A,abierto,manual,centro,puerto_bahia,VALPARAISO-PLAYA ANCHA,False,False,6
+210-A-Vp,210-A-Vp,valparaiso__poza-de-abrigo,A,portuario,palabra_clave,centro,puerto_bahia,VALPARAISO-PLAYA ANCHA,False,False,6
+220-A-An,220-A-An,antofagasta__playa-amarilla,A,playa_caleta,palabra_clave,norte,puerto_bahia,ANTOFAGASTA,False,False,6
+225-A-An,225-A-An,antofagasta__muelle-coloso,A,portuario,palabra_clave,norte,puerto_bahia,ANTOFAGASTA,False,False,5
+230-A-An,230-A-An,antofagasta__ews-desaladora-mel,A,industrial,palabra_clave,norte,puerto_bahia,ANTOFAGASTA,False,False,5
+230-A-Vp,230-A-Vp,valparaiso__punta-espigon,A,portuario,manual,centro,puerto_bahia,VALPARAISO-PLAYA ANCHA,False,False,6
+250-A-Vp,250-A-Vp,valparaiso__bellavista,A,abierto,por_defecto,centro,puerto_bahia,VALPARAISO-PLAYA ANCHA,False,False,6
+A10-A-Lo,010-A-Lo,rio-loa__rivera-norte-rio-loa,A,abierto,por_defecto,norte,rio,RIO LOA,False,False,5
