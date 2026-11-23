@@ -33,7 +33,7 @@ def test_leer_original_conserva_vacios_y_texto(tmp_path):
     df = leer_original(f)
     assert list(df.columns) == ["a", "b", "id_fila"]
     assert df.a.tolist() == ["NA", "1,5"]      # "NA" no se convierte en NaN
-    assert df.b.isna().tolist() == [True, False]
+    assert df.b.tolist() == ["", "x"]      # vacío queda como "", no NaN
     assert df.id_fila.tolist() == [1, 2]
 
 

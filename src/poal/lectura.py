@@ -6,14 +6,13 @@ import pandas as pd
 
 
 def leer_original(ruta: Path) -> pd.DataFrame:
-    """Lee el CSV original: todo como str, sin inferir NA, con `id_fila` desde 1."""
+    """Lee el CSV original: todo como str, sin convertir vacíos a NaN (quedan como ""), con `id_fila` desde 1."""
     df = pd.read_csv(
         ruta,
         sep=";",
         encoding="utf-8-sig",
         dtype=str,
         keep_default_na=False,
-        na_values=[""],
     )
     df["id_fila"] = range(1, len(df) + 1)
     return df
