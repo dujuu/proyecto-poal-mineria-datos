@@ -157,3 +157,85 @@ def test_sedimento_ppm_es_mg_kg(hacer_filas, cat):
     df = _pipe(hacer_filas(cod_estacion="010-S-Ad", matriz="Sedimento Marino", parametro="Nitrógeno Total",
                            unidad="ppm", valor_lab="350", valor_criterio="350"), cat)
     assert df.unidad_canonica.iloc[0] == "mg/kg" and df.valor.iloc[0] == pytest.approx(350.0)
+
+
+# --- rulings: referencia degenerada, clorofila, herencia, fuera de ventana ---
+
+def _log(reg, regla):
+    log = reg.a_dataframe()
+    return log[(log.etapa == "E3") & (log.regla == regla) & (log.n_filas > 0)]
+
+
+@pytest.mark.parametrize("valores_sgs", [["10"] * 30, ["10", "20"] * 15, _valores(9, 10.0)])
+def test_referencia_degenerada_no_corrige(hacer_filas, cat, valores_sgs):
+    # SGS constante (=LD), con 2 valores distintos, o con < 10 exactos: referencia inválida
+    sgs = hacer_filas(parametro="Cobre Disuelto", valor_lab=valores_sgs, valor_criterio="0")
+    anam = hacer_filas(parametro="Cobre Disuelto", laboratorio="ANAM", fecha="2020-10-15",
+                       valor_lab=_valores(30, 0.01), valor_criterio="0")
+    reg = Registro()
+    df = _pipe(pd.concat([sgs, anam], ignore_index=True), cat, reg)
+    assert not df.unidad_corregida.any()
+    assert np.allclose(df.valor, df.valor_original_parseado)
+    assert _n(reg, "unidad_grupo_x1000") == 0
+    assert _n(reg, "referencia_degenerada") >= 30
+    assert "ANAM" in " ".join(_log(reg, "referencia_degenerada").ejemplos)
+
+
+def test_clorofila_no_aplica_regla_escala_ni_correccion(hacer_filas, cat):
+    p = cat.parametros.set_index("parametro")
+    assert not p.loc["Clorofila a", "aplicar_regla_escala"]
+    assert "no usar en análisis" in p.loc["Clorofila a", "nota"]
+    crudo = _sgs_y_anam(hacer_filas, "Clorofila a", "ug/L", 1000.0, 1.0)
+    reg = Registro()
+    df = _pipe(crudo, cat, reg)
+    assert not df.unidad_corregida.any()
+    assert _n(reg, "unidad_grupo_x1000") == 0
+
+
+def _anam_metales(hacer_filas, chico_n, chico_param="Cadmio Disuelto", corregidos=("Cobre Disuelto", "Plomo Disuelto")):
+    partes = []
+    for p in list(corregidos) + [chico_param]:
+        partes.append(hacer_filas(parametro=p, valor_lab=_valores(30, 1.0), valor_criterio="0"))
+    for p in corregidos:
+        partes.append(hacer_filas(parametro=p, laboratorio="ANAM", fecha="2020-10-15",
+                                  valor_lab=_valores(30, 0.001), valor_criterio="0"))
+    partes.append(hacer_filas(parametro=chico_param, laboratorio="ANAM", fecha="2020-10-15",
+                              valor_lab=_valores(chico_n, 0.001) + ["<0.0002"], valor_criterio="0"))
+    return pd.concat(partes, ignore_index=True)
+
+
+def test_grupo_chico_hereda_factor(hacer_filas, cat):
+    reg = Registro()
+    df = _pipe(_anam_metales(hacer_filas, chico_n=3), cat, reg)
+    cad = df[(df.laboratorio_norm == "ANAM") & (df.variable == "cadmio_disuelto")]
+    assert len(cad) == 4
+    assert cad.unidad_corregida.all() and cad.unidad_corregida_heredada.all()
+    assert cad.valor.median() == pytest.approx(1.0, rel=0.5)
+    assert cad.ld.dropna().iloc[0] == pytest.approx(0.2)
+    directos = df[(df.laboratorio_norm == "ANAM") & (df.variable != "cadmio_disuelto")]
+    assert directos.unidad_corregida.all() and not directos.unidad_corregida_heredada.any()
+    assert _n(reg, "unidad_grupo_heredada") == 4
+
+
+def test_no_hereda_con_un_solo_grupo_corregido(hacer_filas, cat):
+    df = _pipe(_anam_metales(hacer_filas, chico_n=3, corregidos=("Cobre Disuelto",)), cat)
+    cad = df[(df.laboratorio_norm == "ANAM") & (df.variable == "cadmio_disuelto")]
+    assert not cad.unidad_corregida.any() and not cad.unidad_corregida_heredada.any()
+
+
+def test_no_hereda_otra_familia(hacer_filas, cat):
+    # Nitrógeno Amonio (nutrientes, mg/L canónica) no hereda de metales ANAM ug/L
+    df = _pipe(_anam_metales(hacer_filas, chico_n=3, chico_param="Nitrógeno Amonio"), cat)
+    amo = df[(df.laboratorio_norm == "ANAM") & (df.variable == "n_amonio")]
+    assert not amo.unidad_corregida.any()
+
+
+def test_fuera_de_ventana_se_registra(hacer_filas, cat):
+    crudo = _sgs_y_anam(hacer_filas, "Cobre Disuelto", "ug/L", 1.0, 0.0085)  # d ≈ -2.07
+    reg = Registro()
+    df = _pipe(crudo, cat, reg)
+    assert not df.unidad_corregida.any()
+    fila = _log(reg, "fuera_de_ventana")
+    assert int(fila.n_filas.sum()) == 30
+    ej = fila.ejemplos.iloc[0]
+    assert "laboratorio_norm=ANAM" in ej and "variable=cobre_disuelto" in ej and "d=-2.0" in ej

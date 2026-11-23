@@ -21,7 +21,7 @@ Benzo(k)fluoranteno,benzo_k_fluoranteno,benzo_k_fluoranteno,,,organicos,ug/L,mg/
 Cadmio Disuelto,cadmio_disuelto,cadmio,disuelto,,metales,ug/L,,,1.0,True,0,,
 Cadmio Total,cadmio_total,cadmio,total,,metales,ug/L,mg/kg,mg/kg,1.0,True,0,,sedimento/biota en mg/kg (se resuelve por matriz en E3)
 Carbono Orgánico Total,carbono_organico_total,carbono_organico,total,C,organicos,mg/L,%,,1.0,True,0,,agua en mg/L; sedimento en % (se resuelve por matriz en E3)
-Clorofila a,clorofila_a,clorofila_a,,,biologica,ug/L,,,1.0,True,0,,origen mezcla mg/L y ug/L; revisar unidad por grupo en E3
+Clorofila a,clorofila_a,clorofila_a,,,biologica,ug/L,,,1.0,False,0,,unidades no confiables entre laboratorios; no usar en análisis
 Cobre Disuelto,cobre_disuelto,cobre,disuelto,,metales,ug/L,,,1.0,True,0,,
 Cobre Total,cobre_total,cobre,total,,metales,ug/L,mg/kg,mg/kg,1.0,True,0,,sedimento/biota en mg/kg (se resuelve por matriz en E3)
 Coliformes Fecales,coliformes_fecales,coliformes_fecales,,,microbiologica,NMP/100 ml,,NMP/100 g,1.0,False,0,,biota en NMP/100 g; sin regla de escala
