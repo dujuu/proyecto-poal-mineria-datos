@@ -18,8 +18,8 @@ def leer_original(ruta: Path) -> pd.DataFrame:
     return df
 
 
-def verificar_hash(ruta: Path, esperado: str) -> None:
-    """Lanza ValueError si el sha256 del archivo no coincide con `esperado`."""
+def verificar_hash(ruta: Path, esperado: str) -> str:
+    """Devuelve el sha256 del archivo; lanza ValueError si no coincide con `esperado`."""
     h = hashlib.sha256()
     with open(ruta, "rb") as f:
         for bloque in iter(lambda: f.read(1 << 20), b""):
@@ -29,3 +29,4 @@ def verificar_hash(ruta: Path, esperado: str) -> None:
         raise ValueError(
             f"hash sha256 no coincide para {ruta}: esperado {esperado}, obtenido {obtenido}"
         )
+    return obtenido

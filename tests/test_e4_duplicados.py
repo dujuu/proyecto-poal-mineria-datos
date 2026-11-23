@@ -106,3 +106,11 @@ def test_replicas_mismo_parametro_sin_fusion_formas(hacer_filas, cat):
                               cod_informe=["a", "b"]), cat)
     assert not df.fusion_formas.iloc[0]
     assert _n(reg, "formas_equivalentes_fusionadas") == 0
+
+
+def test_dos_der_gana_la_mayor_cota(hacer_filas, cat):
+    df, reg = _e4(hacer_filas(valor_lab=[">900", ">1600"], valor_criterio=["900", "1600"],
+                              parametro="Coliformes Fecales", unidad="NMP/100 ml",
+                              cod_informe=["a", "b"]), cat)
+    assert len(df) == 1 and df.censura.iloc[0] == "der" and df.valor.iloc[0] == 1600
+    assert _n(reg, "conflicto_der") == 1

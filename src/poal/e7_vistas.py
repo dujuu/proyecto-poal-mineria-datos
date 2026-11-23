@@ -3,7 +3,9 @@
 - `vista_larga`: una fila por medición, sin las filas excluidas en E3 (las anuladas conservan sus banderas).
 - `vista_muestras`: una fila por muestra = (id_estacion, fecha) de agua de mar en su capa más somera
   (profundidad numérica mínima; la profundidad vacía cuenta solo si no hay ninguna numérica ese día).
-  Por variable: `{variable}__valor`, `{variable}__ld`, `{variable}__cens` (NaN si no se midió).
+  Por variable: `{variable}__valor`, `__ld`, `__cens`, y las banderas `__ldni` (ld_no_informativo),
+  `__red` (redundante), `__recl` (reclasificado_ld); NaN si no se midió.
+- `vista_larga` incluye `profundidad_m` (float), `latitud`, `longitud` (float) y `comuna`.
 """
 import pandas as pd
 
@@ -12,21 +14,25 @@ ORIGINALES = ["id_fila", "cod_estacion", "parametro", "unidad", "valor_lab", "co
 DERIVADAS = [
     "operador", "valor", "ld", "censura", "variable", "analito", "fraccion", "familia",
     "unidad_canonica", "matriz", "matriz_original", "excluida", "motivo_exclusion",
-    "id_estacion", "id_sitio", "tipo_sitio", "macrozona", "tipo_cuerpo", "grupo_validacion",
+    "id_estacion", "id_sitio", "comuna", "profundidad", "profundidad_m", "latitud", "longitud", "tipo_sitio", "macrozona", "tipo_cuerpo", "grupo_validacion",
     "zona_sacrificio", "coord_dudosa", "cuerpo_agua", "fecha", "anio", "mes", "anio_campana",
-    "campana", "fecha_aproximada", "temporada", "ventana_principal", "laboratorio_norm", "era_lab",
+    "campana", "mes_atipico", "fecha_aproximada", "temporada", "ventana_principal", "laboratorio_norm", "era_lab",
     "replicas", "ids_fusionados", "fusion_formas", "escala", "reclasificado_ld", "imposible",
     "cero_relleno", "redundante", "ld_no_informativo", "unidad_corregida",
     "unidad_corregida_heredada", "decimal_corregido",
 ]
 COLUMNAS_LARGA = ORIGINALES + DERIVADAS
 CONTEXTO = ["id_estacion", "cuerpo_agua", "grupo_validacion", "tipo_sitio", "zona_sacrificio",
-            "macrozona", "latitud", "longitud", "fecha", "campana", "temporada",
+            "macrozona", "coord_dudosa", "id_sitio", "fecha_aproximada", "latitud", "longitud", "fecha", "campana", "temporada",
             "laboratorio_norm", "ventana_principal"]
 
 
 def vista_larga(df: pd.DataFrame) -> pd.DataFrame:
-    return df.loc[~df["excluida"].astype(bool), COLUMNAS_LARGA].reset_index(drop=True)
+    d = df.loc[~df["excluida"].astype(bool)].copy()
+    d["profundidad_m"] = pd.to_numeric(d["profundidad"], errors="coerce").astype(float)
+    d["latitud"] = pd.to_numeric(d["latitud"], errors="coerce").astype(float)
+    d["longitud"] = pd.to_numeric(d["longitud"], errors="coerce").astype(float)
+    return d[COLUMNAS_LARGA].reset_index(drop=True)
 
 
 def _capa_somera(d: pd.DataFrame) -> pd.DataFrame:
@@ -49,12 +55,16 @@ def vista_muestras(df: pd.DataFrame) -> pd.DataFrame:
         claves = sorted(set(zip(d.loc[dup, "id_muestra"], d.loc[dup, "variable"])))
         raise ValueError(f"más de una fila por (muestra, variable): {claves[:10]} ({len(claves)} claves)")
 
-    ancho = d.pivot(index="id_muestra", columns="variable", values=["valor", "ld", "censura"])
-    ancho.columns = [f"{v}__{ {'valor': 'valor', 'ld': 'ld', 'censura': 'cens'}[t] }"
-                     for t, v in ancho.columns]
+    sufijo = {"valor": "valor", "ld": "ld", "censura": "cens", "ld_no_informativo": "ldni",
+              "redundante": "red", "reclasificado_ld": "recl"}
+    ancho = d.pivot(index="id_muestra", columns="variable", values=list(sufijo))
+    ancho.columns = [f"{v}__{sufijo[t]}" for t, v in ancho.columns]
     for c in ancho.columns:
-        if not c.endswith("__cens"):
+        if c.endswith(("__valor", "__ld")):
             ancho[c] = ancho[c].astype(float)
+        elif c.endswith(("__ldni", "__red", "__recl")):
+            # bool donde se midió, NaN donde no (dtype object)
+            ancho[c] = ancho[c].map(lambda x: x if pd.isna(x) else bool(x)).astype(object)
     ancho = ancho[sorted(ancho.columns)]
 
     d["latitud"] = pd.to_numeric(d["latitud"], errors="coerce")

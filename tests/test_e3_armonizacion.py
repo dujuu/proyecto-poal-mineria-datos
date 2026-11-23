@@ -239,3 +239,9 @@ def test_fuera_de_ventana_se_registra(hacer_filas, cat):
     assert int(fila.n_filas.sum()) == 30
     ej = fila.ejemplos.iloc[0]
     assert "laboratorio_norm=ANAM" in ej and "variable=cobre_disuelto" in ej and "d=-2.0" in ej
+
+
+def test_fosfato_po4_se_convierte_a_p(hacer_filas, cat):
+    df = armonizar(enriquecer(parsear(hacer_filas(parametro="Fosfato", valor_lab="1.0",
+         valor_criterio="1.0", unidad="mg/L")), cat, R()), cat, R())
+    assert df.variable.iloc[0] == "fosfato_p" and df.valor.iloc[0] == pytest.approx(0.3261, rel=1e-3)

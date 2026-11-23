@@ -66,3 +66,15 @@ def test_registra_reglas_e2(hacer_filas, cat):
     assert set(log.etapa) == {"E2"}
     n = log.set_index("regla").n_filas
     assert n["cuerpo_agua_normalizado"] == 1 and n["campana_anio_anterior"] == 1
+
+
+@pytest.mark.parametrize("fecha,semestre,atipico", [
+    ("2010-04-10", "1", False), ("2010-08-10", "1", True), ("2010-12-10", "1", True),
+    ("2010-10-10", "2", False), ("2011-01-10", "2", False), ("2010-04-10", "2", True)])
+def test_mes_atipico_informativo(hacer_filas, cat, fecha, semestre, atipico):
+    reg = Registro()
+    df = enriquecer(parsear(hacer_filas(fecha=fecha, semestre=semestre)), cat, reg)
+    assert bool(df.mes_atipico.iloc[0]) is atipico
+    n = reg.a_dataframe().set_index("regla").n_filas
+    assert n["campana_mes_atipico"] == int(atipico)
+    assert df.fecha.iloc[0] == pd.Timestamp(fecha)  # no cambia valores

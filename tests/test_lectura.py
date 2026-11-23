@@ -24,7 +24,7 @@ def test_verificar_hash_ok(tmp_path):
     f = tmp_path / "x.csv"
     f.write_text("a")
     esperado = "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
-    assert verificar_hash(f, esperado) is None
+    assert verificar_hash(f, esperado) == esperado
 
 
 def test_leer_original_conserva_vacios_y_texto(tmp_path):

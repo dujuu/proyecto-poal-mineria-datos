@@ -26,7 +26,7 @@ def marcar_ld_no_informativo(df: pd.DataFrame, reg: Registro) -> pd.DataFrame:
     g = ref.groupby(claves, dropna=False)
     n = g.transform("count")
     p75 = g.transform(lambda s: s.quantile(0.75))
-    izq = (out["censura"] == "izq") & out["ld"].notna()
+    izq = (out["censura"] == "izq") & out["ld"].notna() & ~out["excluida"].astype(bool)
     evaluable = n >= MIN_EXACTOS_P75
     out["ld_no_informativo"] = (izq & evaluable & (out["ld"] > p75)).astype(bool)
     sin_ref = izq & ~evaluable
@@ -47,6 +47,7 @@ def aplicar_censura(valor: pd.Series, ld: pd.Series, censura: pd.Series, metodo:
     anulada = (censura == "ninguna") & v.isna()
     if metodo == "binario":
         res = pd.Series(np.where(izq, 0.0, 1.0), index=v.index)
+        res[censura.isna()] = np.nan  # celda no medida
     else:
         sust = {"ld": ld, "ld2": ld / 2, "ldraiz2": ld / np.sqrt(2), "na": np.nan}[metodo]
         res = v.where(~izq, sust)

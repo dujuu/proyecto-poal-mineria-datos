@@ -45,6 +45,10 @@ def enriquecer(df: pd.DataFrame, cat: Catalogos, reg: Registro) -> pd.DataFrame:
     out["anio_campana"] = out["anio"] - enero_s2.astype(int)
     out["campana"] = out["anio_campana"].astype(str) + "-S" + semestre.astype(str)
 
+    # informativa: mes atípico para su semestre (S1 con mes 7-12; S2 con mes 2-6); no cambia valores
+    out["mes_atipico"] = ((semestre == 1) & out["mes"].between(7, 12)) | (
+        (semestre == 2) & out["mes"].between(2, 6))
+
     out["fecha_aproximada"] = (
         (out["laboratorio_norm"] == LAB_FECHA_APROX) & (out["fecha"].dt.day == 1)
     ) | (out["fecha"] == FECHA_APROX)
@@ -55,6 +59,7 @@ def enriquecer(df: pd.DataFrame, cat: Catalogos, reg: Registro) -> pd.DataFrame:
     for regla, mask in (
         ("cuerpo_agua_normalizado", cambio),
         ("campana_anio_anterior", enero_s2),
+        ("campana_mes_atipico", out["mes_atipico"]),
         ("fecha_aproximada", out["fecha_aproximada"]),
         ("fuera_ventana_principal", ~out["ventana_principal"]),
     ):

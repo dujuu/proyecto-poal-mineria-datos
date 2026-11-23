@@ -74,3 +74,10 @@ def test_toda_combinacion_parametro_matriz_tiene_unidad_canonica():
     combos = leer_original(CRUDO)[["parametro", "matriz"]].drop_duplicates()
     faltan = [(a, b) for a, b in combos.itertuples(index=False) if unidad_canonica(p, a, b) is None]
     assert not faltan, faltan
+
+
+def test_fosfato_es_po4_convertido_a_p():
+    p = cargar_catalogos().parametros.set_index("parametro")
+    assert p.loc["Fosfato", "factor_forma"] == pytest.approx(0.3261, abs=1e-4)
+    assert p.loc["Fosfato", "expresado_como"] == "PO4"
+    assert p.loc["P - Fosfato", "factor_forma"] == 1.0

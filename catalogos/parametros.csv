@@ -38,10 +38,10 @@ Fango,fango,fango,,,granulometria,%,%,,1.0,True,0,100.0,
 Fenantreno,fenantreno,fenantreno,,,organicos,ug/L,mg/kg,,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
 Fluoranteno,fluoranteno,fluoranteno,,,organicos,ug/L,mg/kg,,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
 Fluoreno,fluoreno,fluoreno,,,organicos,ug/L,mg/kg,,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
-Fosfato,fosfato_p,fosfato,,P,nutrientes,mg/L,,,1.0,True,0,,"supuesto: expresado como P (Fosfato = Fosforo Total, ratio 1,00 en 1.289 muestras)"
+Fosfato,fosfato_p,fosfato,,PO4,nutrientes,mg/L,,,0.3261,True,0,,"fosfato reportado como PO4 y convertido a P (x 0,3261 = 1/3,066). Inferencia, no confirmada por el laboratorio: en SGS la razón fosfato/fósforo_total ≈ 3 (≈ PO4/P = 3,066) y el P-ortofosfato no puede superar al P total; el antiguo ratio 1,00 era artefacto de ambos en LD 0,2"
 Fósforo Total,fosforo_total,fosforo,total,P,nutrientes,mg/L,mg/kg,,1.0,True,0,,sedimento/biota en mg/kg (se resuelve por matriz en E3)
 Grava Muy Fina 20mm,grava_muy_fina,grava_muy_fina,,,granulometria,%,%,,1.0,True,0,100.0,
-Hidrocarburo aromático policíclico (HAPs),haps_total,haps,total,,organicos,ug/L,mg/kg,,1.0,False,0,,"unidades inconsistentes entre laboratorios; ~84 % censurado → usar binario detectado/no detectado en análisis"
+Hidrocarburo aromático policíclico (HAPs),haps_total,haps,total,,organicos,ug/L,mg/kg,,1.0,False,0,,"unidades inconsistentes entre laboratorios; ~84 % censurado → usar binario detectado/no detectado en análisis; agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)"
 Hidrocarburos Fijos (HF C34C50),hidrocarburos_fijos_c34c50,hidrocarburos,fijos_c34c50,,organicos,mg/kg,mg/kg,,1.0,True,0,,solo sedimento
 Hidrocarburos Totales,hidrocarburos_totales,hidrocarburos,total,,organicos,mg/L,mg/kg,,1.0,True,0,,sedimento en mg/kg
 Hidrocarburos fijos,hidrocarburos_fijos,hidrocarburos,fijos,,organicos,mg/L,,,1.0,True,0,,

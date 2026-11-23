@@ -162,7 +162,8 @@ def test_cero_en_hierro_es_relleno_y_en_granulometria_no(hacer_filas, cat):
 # --- redundancia (Review Focus 4) ------------------------------------------------
 
 def test_fosfato_identico_a_fosforo_total_marca_redundante(hacer_filas, cat):
-    df = _e4(hacer_filas(parametro=["Fosfato", "Fósforo Total", "Fosfato", "Fósforo Total"],
+    # "P - Fosfato" (factor 1): "Fosfato" ahora se convierte PO4 -> P y ya no coincide con el P total
+    df = _e4(hacer_filas(parametro=["P - Fosfato", "Fósforo Total", "P - Fosfato", "Fósforo Total"],
                          valor_lab=["0.05", "0.05", "0.05", "0.07"],
                          valor_criterio=["0.05", "0.05", "0.05", "0.07"],
                          fecha=["2010-01-01", "2010-01-01", "2010-01-02", "2010-01-02"],

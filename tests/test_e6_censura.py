@@ -98,3 +98,22 @@ def test_no_muta_entrada():
     antes = df.copy()
     marcar_ld_no_informativo(df, R())
     pd.testing.assert_frame_equal(df, antes)
+
+
+def test_binario_nan_donde_censura_nan():
+    r = aplicar_censura(pd.Series([0.5, nan, nan]), pd.Series([nan, 2.0, nan]),
+                        pd.Series(["ninguna", "izq", nan]), "binario")
+    assert r[:2].tolist() == [1.0, 0.0] and np.isnan(r[2])
+
+
+@pytest.mark.parametrize("metodo", METODOS_CENSURA)
+def test_todo_metodo_nan_donde_censura_nan(metodo):
+    r = aplicar_censura(pd.Series([nan]), pd.Series([nan]), pd.Series([nan]), metodo)
+    assert r.isna().all()
+
+
+def test_excluida_no_es_ld_no_informativo():
+    df = _df([1.0] * 5, [10.0, 10.0])
+    df.loc[6, "excluida"] = True
+    out = marcar_ld_no_informativo(df, R())
+    assert out["ld_no_informativo"].tolist()[-2:] == [True, False]

@@ -121,3 +121,26 @@ def test_capa_excluida_0m_pasa_a_5m(hacer_filas, cat):
                         cod_informe=["a", "b"]), cat)
     a = vista_muestras(d)
     assert len(a) == 1 and a.profundidad_muestra.iloc[0] == 5.0 and not a.es_superficie_0m.iloc[0]
+
+
+def test_larga_incluye_profundidad_coords_comuna(hacer_filas, cat):
+    larga = vista_larga(_e6(hacer_filas(profundidad="5.5"), cat))
+    r = larga.iloc[0]
+    assert r.profundidad_m == pytest.approx(5.5) and r.profundidad == "5.5"
+    assert isinstance(r.latitud, float) and isinstance(r.longitud, float) and r.comuna == "Arica"
+    assert larga["profundidad_m"].dtype == float
+
+
+def test_ancha_banderas_y_contexto(hacer_filas, cat):
+    d = _e6(hacer_filas(parametro=["Cobre Total", "Cadmio Total"], valor_lab=["1.2", "<0.5"],
+                        valor_criterio=["1.2", "0.5"]), cat)
+    d.loc[d.variable == "cobre_total", "redundante"] = True
+    a = vista_muestras(d).iloc[0]
+    assert a["cobre_total__red"] is True and a["cadmio_total__red"] is False
+    assert a["cobre_total__ldni"] is False and a["cadmio_total__recl"] is False
+    b = vista_muestras(_e6(hacer_filas(parametro=["Cobre Total", "Cadmio Total"],
+                                       fecha=["2010-10-15", "2011-10-15"]), cat))
+    b = b.sort_values("fecha")
+    assert pd.isna(b["cadmio_total__ldni"].iloc[0]) and pd.isna(b["cobre_total__red"].iloc[1])
+    for c in ["coord_dudosa", "id_sitio", "fecha_aproximada"]:
+        assert c in b.columns

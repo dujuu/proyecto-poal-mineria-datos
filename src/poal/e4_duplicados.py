@@ -3,7 +3,8 @@
 1. Duplicados exactos: idénticos en las 19 columnas originales (se ignora `id_fila`);
    se conserva la primera por `id_fila`. Se cuentan sobre todas las filas (incluidas las excluidas).
 2. Conflictos: solo sobre filas no excluidas, clave (id_estacion, fecha, profundidad, matriz, variable).
-   - censura 'der' presente: se conserva esa fila (la de mayor LD) y se descarta el resto (`conflicto_der`).
+   - censura 'der' presente (desviación deliberada de la regla "exacto gana": p. ej. coliformes ">1600"
+     lleva información de excedencia que un exacto menor ocultaría): se conserva esa fila (la de mayor cota `valor`) y se descarta el resto (`conflicto_der`).
    - exactos y censurados 'izq': se descartan los censurados (`conflicto_exacto_vs_censurado`).
    - varios exactos: una fila con valor = mediana; `replicas` = nº de exactos. Las filas quitadas se
      registran en `replicas_mediana` (mismo `parametro` original) o `formas_equivalentes_fusionadas`
@@ -42,7 +43,8 @@ def _resolver_grupo(g: pd.DataFrame) -> tuple[pd.Series, dict[str, int]]:
     quitadas: dict[str, int] = {}
     replicas = 1
     if len(der):
-        base = der.sort_values("ld", ascending=False, kind="stable").iloc[0].copy()
+        # en 'der' la cota inferior vive en `valor` (ld es NaN): se conserva la de mayor valor
+        base = der.sort_values("valor", ascending=False, kind="stable").iloc[0].copy()
         quitadas["conflicto_der"] = len(g) - 1
     elif len(exa):
         base = exa.iloc[0].copy()

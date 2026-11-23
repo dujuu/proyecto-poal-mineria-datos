@@ -1,5 +1,4 @@
 """Orquestador: encadena E1-E7, escribe las salidas y el registro de preprocesamiento."""
-import hashlib
 from datetime import date
 from pathlib import Path
 
@@ -29,15 +28,7 @@ def _hash_esperado(entrada: Path) -> str:
     raise ValueError(f"{entrada.name} no figura en SHA256SUMS")
 
 
-def _sha256(ruta: Path) -> str:
-    h = hashlib.sha256()
-    with open(ruta, "rb") as f:
-        for bloque in iter(lambda: f.read(1 << 20), b""):
-            h.update(bloque)
-    return h.hexdigest()
-
-
-def _markdown(entrada: Path, filas: list[tuple[str, int]], reg: Registro) -> str:
+def _markdown(entrada: Path, sha: str, filas: list[tuple[str, int]], reg: Registro) -> str:
     tabla_etapas = ["| etapa | filas tras la etapa |", "|---|---|"]
     tabla_etapas += [f"| {n} | {k:,} |".replace(",", ".") for n, k in filas]
     return "\n".join(
@@ -46,7 +37,7 @@ def _markdown(entrada: Path, filas: list[tuple[str, int]], reg: Registro) -> str
             "",
             f"- Fecha de ejecución: {date.today().isoformat()}",
             f"- Archivo de entrada: `{entrada.name}`",
-            f"- sha256: `{_sha256(entrada)}`",
+            f"- sha256: `{sha}`",
             "",
             "## Filas por etapa",
             "",
@@ -62,7 +53,7 @@ def _markdown(entrada: Path, filas: list[tuple[str, int]], reg: Registro) -> str
 def ejecutar(
     entrada: Path = CRUDO, salida: Path = PROCESADOS, docs: Path | None = None
 ) -> dict[str, pd.DataFrame]:
-    lectura.verificar_hash(entrada, _hash_esperado(entrada))
+    sha = lectura.verificar_hash(entrada, _hash_esperado(entrada))
     cat = cargar_catalogos()
     reg = Registro()
     filas: list[tuple[str, int]] = []
@@ -90,7 +81,7 @@ def ejecutar(
     larga.to_csv(salida / "mediciones_limpias.csv", index=False, encoding="utf-8")
     ancha.to_csv(salida / "muestras.csv", index=False, encoding="utf-8")
     registro.to_csv(salida / "registro_preprocesamiento.csv", index=False, encoding="utf-8")
-    md = _markdown(entrada, filas, reg)
+    md = _markdown(entrada, sha, filas, reg)
     (salida / "registro_preprocesamiento.md").write_text(md, encoding="utf-8")
     if docs is not None:
         docs.mkdir(parents=True, exist_ok=True)
