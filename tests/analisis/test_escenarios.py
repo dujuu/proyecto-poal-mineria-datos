@@ -1,0 +1,64 @@
+import numpy as np
+import pytest
+
+from poal.analisis.escenarios import aplicar_escenario, fraccion_censura, variables_binarias
+
+nan = np.nan
+CASOS = [(0.5, nan, "ninguna"), (nan, 2.0, "izq"), (1600.0, nan, "der")]
+
+
+@pytest.mark.parametrize("esc,esperado", [
+    ("ld", [0.5, 2.0, 1600]), ("ld2", [0.5, 1.0, 1600]), ("ldraiz2", [0.5, 2 / np.sqrt(2), 1600]),
+    ("na", [0.5, nan, 1600])])
+def test_escenarios_deterministas(hacer_muestras, esc, esperado):
+    m = hacer_muestras(coliformes_fecales=CASOS)
+    r = aplicar_escenario(m, esc, ["coliformes_fecales"], binarias=[])
+    np.testing.assert_allclose(r.coliformes_fecales, esperado)
+
+
+def test_binario_solo_en_variables_muy_censuradas(hacer_muestras):
+    m = hacer_muestras(mercurio_disuelto=[(nan, .1, "izq")] * 9 + [(0.3, nan, "ninguna")],
+                       cobre_total=[(1.0, nan, "ninguna")] * 9 + [(nan, 2.0, "izq")])
+    frac = fraccion_censura(m, ["mercurio_disuelto", "cobre_total"])
+    b = variables_binarias(frac)
+    assert b == ["mercurio_disuelto"]
+    r = aplicar_escenario(m, "binario", ["mercurio_disuelto", "cobre_total"], b)
+    assert set(r.mercurio_disuelto) == {0.0, 1.0} and r.cobre_total.iloc[-1] == 1.0
+
+
+def test_binarias_es_parametro_no_se_recalcula(hacer_muestras):
+    m = hacer_muestras(cobre_total=[(nan, 2.0, "izq")] * 10)
+    r = aplicar_escenario(m, "binario", ["cobre_total"], binarias=[])
+    assert (r.cobre_total == 1.0).all()
+
+
+def test_fraccion_censura_cuenta_solo_medidas_y_ldni(hacer_muestras):
+    m = hacer_muestras(cobre_total=[(1.0, nan, "ninguna"), (nan, 2.0, "izq"),
+                                    (nan, 2.0, "izq"), (5.0, nan, "der")], contexto=None)
+    m = m.iloc[:4].copy()
+    m.loc[m.index[3], "cobre_total__cens"] = nan
+    m.loc[m.index[2], "cobre_total__ldni"] = True
+    f = fraccion_censura(m, ["cobre_total"]).iloc[0]
+    assert (f.n, f.n_izq, f.n_der, f.n_ld_no_informativo) == (3, 2, 0, 1)
+    assert f.pct_izq == pytest.approx(2 / 3)
+
+
+@pytest.mark.parametrize("esc", ["ld", "ld2", "binario"])
+def test_ld_no_informativo_es_nan_en_todos(hacer_muestras, esc):
+    m = hacer_muestras(cobre_total=[(nan, 9.0, "izq"), (nan, 2.0, "izq"), (1.0, nan, "ninguna")])
+    m.loc[0, "cobre_total__ldni"] = True
+    r = aplicar_escenario(m, esc, ["cobre_total"], binarias=["cobre_total"])
+    assert np.isnan(r.cobre_total.iloc[0]) and not np.isnan(r.cobre_total.iloc[1])
+
+
+def test_escenario_desconocido_falla(hacer_muestras):
+    m = hacer_muestras(cobre_total=CASOS)
+    with pytest.raises(ValueError, match="marciano"):
+        aplicar_escenario(m, "marciano", ["cobre_total"], binarias=[])
+
+
+def test_no_modifica_entrada(hacer_muestras):
+    m = hacer_muestras(cobre_total=CASOS)
+    copia = m.copy()
+    aplicar_escenario(m, "ld2", ["cobre_total"], binarias=[])
+    assert m.equals(copia)
