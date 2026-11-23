@@ -57,3 +57,27 @@ def df_crudo_mini():
         )
         return _hacer_filas(n, **overrides)
     return hacer_filas
+
+
+@pytest.fixture
+def hacer_filas(df_crudo_mini):
+    """Alias de df_crudo_mini con el nombre usado en los briefs."""
+    return df_crudo_mini
+
+
+@pytest.fixture(scope="session")
+def cat():
+    from poal.catalogos import cargar_catalogos
+    return cargar_catalogos()
+
+
+def R():
+    """Atajo: Registro() vacío."""
+    from poal.registro import Registro
+    return Registro()
+
+
+def parsear(df):
+    """Atajo: E1 con un Registro descartable."""
+    from poal.e1_parseo import parsear_valores
+    return parsear_valores(df, R())
