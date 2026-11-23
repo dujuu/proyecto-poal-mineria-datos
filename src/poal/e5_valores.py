@@ -1,0 +1,160 @@
+"""E5: reglas de valores (escala, censura mal marcada, imposibles, ceros, redundancia).
+
+Orden: corregir_escala → reclasificar_exacto_igual_ld → anular_imposibles → anular_ceros →
+marcar_redundantes. Las filas con `excluida` pasan sin tocar y no entran en grupos ni medianas.
+Un valor anulado queda como NaN, conserva su fila y lleva su bandera.
+
+- Escala, por (variable, matriz, laboratorio_norm), sobre exactos (> 0) de parámetros con
+  `aplicar_regla_escala`; requiere ≥ 10 exactos para tener mediana (en log10). Si
+  log10(v) − mediana ≥ 3: ÷1000 cuando |log10(v/1000) − mediana| ≤ 1 (`corregida`), si no NaN
+  (`invalida`). Las filas de grupos chicos se cuentan en `escala_sin_mediana`.
+- Exacto = LD modal: LD modal = LD más frecuente de los censurados 'izq' del mismo grupo; si los
+  exactos iguales a él son ≥ 20 % de los exactos del grupo, pasan a censura 'izq' con ese LD.
+- Imposibles: valor fuera de [min_fisico, max_fisico] del catálogo.
+- Ceros: valor exacto 0 fuera de granulometría.
+- Redundancia: fosfato_p y fosforo_total exactos e iguales en la misma muestra
+  (id_estacion, fecha, profundidad, matriz) → `redundante` en ambas filas (se conservan las dos).
+"""
+import numpy as np
+import pandas as pd
+
+from poal.catalogos import Catalogos
+from poal.registro import Registro
+
+ETAPA = "E5"
+GRUPO = ["variable", "matriz", "laboratorio_norm"]
+MUESTRA = ["id_estacion", "fecha", "profundidad", "matriz"]
+MIN_EXACTOS_MEDIANA = 10
+UMBRAL_LOG_ESCALA = 3.0
+TOLERANCIA_LOG_ESCALA = 1.0
+FRACCION_LD_MODAL = 0.20
+FAMILIA_SIN_CEROS = "granulometria"
+VARIABLES_REDUNDANTES = ("fosfato_p", "fosforo_total")
+REGLAS = ["escala_corregida", "escala_invalida", "escala_sin_mediana", "reclasificado_ld",
+          "imposible", "cero_relleno", "redundante"]
+_EJ = ["id_fila", "id_estacion", "fecha", "matriz", "variable", "laboratorio_norm", "valor", "ld"]
+
+
+def _activas(df: pd.DataFrame) -> pd.Series:
+    return ~df["excluida"].astype(bool)
+
+
+def _exactas(df: pd.DataFrame) -> pd.Series:
+    return _activas(df) & (df["censura"] == "ninguna") & df["valor"].notna()
+
+
+def _por_parametro(df: pd.DataFrame, cat: Catalogos, col: str) -> pd.Series:
+    return df["parametro"].map(cat.parametros.set_index("parametro")[col])
+
+
+def corregir_escala(df: pd.DataFrame, cat: Catalogos, reg: Registro) -> pd.DataFrame:
+    out = df.copy()
+    out["escala"] = "ok"
+    aplica = _por_parametro(out, cat, "aplicar_regla_escala").fillna(False).astype(bool)
+    base = _exactas(out) & aplica & (out["valor"] > 0)
+
+    log = np.log10(out.loc[base, "valor"])
+    claves = out.loc[base, GRUPO]
+    n = log.groupby([claves[c] for c in GRUPO], dropna=False).transform("size")
+    med = log.groupby([claves[c] for c in GRUPO], dropna=False).transform("median")
+    con_mediana = n >= MIN_EXACTOS_MEDIANA
+    sin_mediana = log.index[~con_mediana]
+
+    alto = con_mediana & (log - med >= UMBRAL_LOG_ESCALA)
+    cabe = (log - 3 - med).abs() <= TOLERANCIA_LOG_ESCALA
+    idx_corr = log.index[alto & cabe]
+    idx_inv = log.index[alto & ~cabe]
+    ej_corr, ej_inv = out.loc[idx_corr, _EJ], out.loc[idx_inv, _EJ]
+
+    out.loc[idx_corr, "valor"] = out.loc[idx_corr, "valor"] / 1000
+    out.loc[idx_corr, "escala"] = "corregida"
+    out.loc[idx_inv, "valor"] = np.nan
+    out.loc[idx_inv, "escala"] = "invalida"
+
+    reg.agregar(ETAPA, "escala_corregida", len(idx_corr), ej_corr)
+    reg.agregar(ETAPA, "escala_invalida", len(idx_inv), ej_inv)
+    reg.agregar(ETAPA, "escala_sin_mediana", len(sin_mediana), out.loc[sin_mediana, _EJ])
+    return out
+
+
+def _ld_modal(ld: pd.Series) -> float:
+    redondeado = ld.map(lambda x: float(f"{x:.10g}"))
+    conteo = redondeado.value_counts()
+    maximo = conteo.max()
+    return float(min(conteo[conteo == maximo].index))  # empate → el menor LD
+
+
+def reclasificar_exacto_igual_ld(df: pd.DataFrame, reg: Registro) -> pd.DataFrame:
+    out = df.copy()
+    out["reclasificado_ld"] = False
+    exactas = _exactas(out)
+    izq = _activas(out) & (out["censura"] == "izq") & out["ld"].notna()
+
+    lds = out.loc[izq].groupby(GRUPO, dropna=False)["ld"].apply(_ld_modal)
+    marcar: list = []
+    for clave, g in out.loc[exactas].groupby(GRUPO, dropna=False):
+        if clave not in lds.index:
+            continue
+        modal = lds.loc[clave]
+        iguales = np.isclose(g["valor"].to_numpy(), modal, rtol=1e-9, atol=0)
+        if iguales.sum() and iguales.sum() >= FRACCION_LD_MODAL * len(g):
+            idx = g.index[iguales]
+            out.loc[idx, "ld"] = modal
+            marcar.extend(idx)
+
+    ej = out.loc[marcar, _EJ]
+    out.loc[marcar, ["censura", "operador"]] = ["izq", "<"]
+    out.loc[marcar, "valor"] = np.nan
+    out.loc[marcar, "reclasificado_ld"] = True
+    reg.agregar(ETAPA, "reclasificado_ld", len(marcar), ej)
+    return out
+
+
+def anular_imposibles(df: pd.DataFrame, cat: Catalogos, reg: Registro) -> pd.DataFrame:
+    out = df.copy()
+    mn = pd.to_numeric(_por_parametro(out, cat, "min_fisico"), errors="coerce")
+    mx = pd.to_numeric(_por_parametro(out, cat, "max_fisico"), errors="coerce")
+    v = out["valor"]
+    fuera = _activas(out) & v.notna() & ((mn.notna() & (v < mn)) | (mx.notna() & (v > mx)))
+    ej = out.loc[fuera, _EJ]
+    out["imposible"] = fuera.astype(bool)
+    out.loc[fuera, "valor"] = np.nan
+    reg.agregar(ETAPA, "imposible", int(fuera.sum()), ej)
+    return out
+
+
+def anular_ceros(df: pd.DataFrame, reg: Registro) -> pd.DataFrame:
+    out = df.copy()
+    cero = _exactas(out) & (out["valor"] == 0) & (out["familia"] != FAMILIA_SIN_CEROS)
+    ej = out.loc[cero, _EJ]
+    out["cero_relleno"] = cero.astype(bool)
+    out.loc[cero, "valor"] = np.nan
+    reg.agregar(ETAPA, "cero_relleno", int(cero.sum()), ej)
+    return out
+
+
+def marcar_redundantes(df: pd.DataFrame, reg: Registro) -> pd.DataFrame:
+    out = df.copy()
+    out["redundante"] = False
+    a, b = VARIABLES_REDUNDANTES
+    base = _exactas(out)
+    llaves = out[MUESTRA].astype(str)  # NaN/vacíos comparables como texto
+    izq = llaves[base & (out["variable"] == a)].assign(_i=lambda x: x.index)
+    der = llaves[base & (out["variable"] == b)].assign(_j=lambda x: x.index)
+    pares = izq.merge(der, on=MUESTRA)
+    if len(pares):
+        iguales = np.isclose(out.loc[pares["_i"], "valor"].to_numpy(),
+                             out.loc[pares["_j"], "valor"].to_numpy(), rtol=1e-6, atol=0)
+        idx = pd.Index(pares["_i"][iguales]).append(pd.Index(pares["_j"][iguales])).unique()
+        out.loc[idx, "redundante"] = True
+    marcadas = out.index[out["redundante"]]
+    reg.agregar(ETAPA, "redundante", len(marcadas), out.loc[marcadas, _EJ])
+    return out
+
+
+def aplicar_reglas_valores(df: pd.DataFrame, cat: Catalogos, reg: Registro) -> pd.DataFrame:
+    out = corregir_escala(df, cat, reg)
+    out = reclasificar_exacto_igual_ld(out, reg)
+    out = anular_imposibles(out, cat, reg)
+    out = anular_ceros(out, reg)
+    return marcar_redundantes(out, reg)

@@ -1,0 +1,196 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+from conftest import R, parsear
+from poal.e2_enriquecimiento import enriquecer
+from poal.e3_armonizacion import armonizar
+from poal.e4_duplicados import resolver_duplicados
+from poal.e5_valores import (
+    REGLAS,
+    anular_ceros,
+    anular_imposibles,
+    aplicar_reglas_valores,
+    corregir_escala,
+    marcar_redundantes,
+    reclasificar_exacto_igual_ld,
+)
+
+
+def _fechas(n):
+    return [str(d.date()) for d in pd.date_range("2010-01-01", periods=n, freq="D")]
+
+
+def _e4(df, cat):
+    """Corre E1→E4 sobre filas del fixture."""
+    df = df.assign(id_fila=range(1, len(df) + 1))
+    return resolver_duplicados(armonizar(enriquecer(parsear(df), cat, R()), cat, R()), R())
+
+
+def _n(reg, regla):
+    log = reg.a_dataframe()
+    return int(log.loc[(log.etapa == "E5") & (log.regla == regla), "n_filas"].sum())
+
+
+def _serie(hacer_filas, cat, valores, **kw):
+    """Filas con fechas distintas (sin conflictos E4) y valor_criterio = valor_lab."""
+    v = [str(x) for x in valores]
+    crit = [x.lstrip("<>") for x in v]
+    return _e4(hacer_filas(valor_lab=v, valor_criterio=crit, fecha=_fechas(len(v)), **kw), cat)
+
+
+NITRATO = dict(parametro="Nitrógeno Nitrato", unidad="mg/L")
+
+
+# --- escala -------------------------------------------------------------------
+
+def test_escala_x1000_se_corrige(hacer_filas, cat):
+    df = _serie(hacer_filas, cat, [0.5] * 29 + [600.0], **NITRATO)
+    reg = R()
+    out = corregir_escala(df, cat, reg)
+    fila = out[out.id_fila == 30].iloc[0]
+    assert fila.valor == pytest.approx(0.6) and fila.escala == "corregida"
+    assert (out[out.id_fila != 30].escala == "ok").all()
+    assert _n(reg, "escala_corregida") == 1 and _n(reg, "escala_invalida") == 0
+
+
+def test_escala_imposible_queda_nan(hacer_filas, cat):
+    df = _serie(hacer_filas, cat, [0.5] * 29 + [9e9], **NITRATO)
+    reg = R()
+    out = corregir_escala(df, cat, reg)
+    fila = out[out.id_fila == 30].iloc[0]
+    assert np.isnan(fila.valor) and fila.escala == "invalida"
+    assert _n(reg, "escala_invalida") == 1
+
+
+def test_coliformes_no_aplican_escala(hacer_filas, cat):
+    df = _serie(hacer_filas, cat, [4] * 29 + [50000],
+                parametro="Coliformes Fecales", unidad="NMP/100 ml")
+    out = corregir_escala(df, cat, R())
+    assert out[out.id_fila == 30].valor.iloc[0] == 50000
+    assert (out.escala == "ok").all()
+
+
+def test_escala_grupo_chico_sin_mediana(hacer_filas, cat):
+    df = _serie(hacer_filas, cat, [0.5] * 8 + [600.0], **NITRATO)
+    reg = R()
+    out = corregir_escala(df, cat, reg)
+    assert out[out.id_fila == 9].valor.iloc[0] == 600.0 and (out.escala == "ok").all()
+    assert _n(reg, "escala_sin_mediana") == 9
+
+
+def test_escala_ignora_excluidas(hacer_filas, cat):
+    df = _serie(hacer_filas, cat, [0.5] * 29 + [600.0], **NITRATO)
+    df.loc[df.id_fila == 30, "excluida"] = True
+    out = corregir_escala(df, cat, R())
+    fila = out[out.id_fila == 30].iloc[0]
+    assert fila.valor == 600.0 and fila.escala == "ok"
+
+
+def test_escala_no_muta_entrada(hacer_filas, cat):
+    df = _serie(hacer_filas, cat, [0.5] * 29 + [600.0], **NITRATO)
+    copia = df.copy()
+    corregir_escala(df, cat, R())
+    pd.testing.assert_frame_equal(df, copia)
+
+
+# --- exacto = LD modal ----------------------------------------------------------
+
+HG = dict(parametro="Mercurio Disuelto", unidad="ug/L")
+
+
+def test_exacto_igual_ld_modal_se_reclasifica(hacer_filas, cat):
+    df = _serie(hacer_filas, cat, ["<1.0"] * 10 + [1.0] * 9 + [0.0007], **HG)
+    reg = R()
+    out = reclasificar_exacto_igual_ld(df, reg)
+    re = out[out.id_fila.between(11, 19)]
+    assert (re.censura == "izq").all() and (re.operador == "<").all()
+    assert (re.ld == 1.0).all() and re.valor.isna().all() and re.reclasificado_ld.all()
+    queda = out[out.id_fila == 20].iloc[0]
+    assert queda.censura == "ninguna" and queda.valor == pytest.approx(0.0007)
+    assert not queda.reclasificado_ld
+    assert _n(reg, "reclasificado_ld") == 9
+
+
+def test_exacto_igual_ld_bajo_20pct_no_se_toca(hacer_filas, cat):
+    df = _serie(hacer_filas, cat, ["<1.0"] * 10 + [1.0] + [0.3] * 9, **HG)
+    reg = R()
+    out = reclasificar_exacto_igual_ld(df, reg)
+    assert not out.reclasificado_ld.any()
+    assert out[out.id_fila == 11].censura.iloc[0] == "ninguna"
+    assert _n(reg, "reclasificado_ld") == 0
+
+
+def test_reclasificacion_por_laboratorio(hacer_filas, cat):
+    # el LD modal de SGS no aplica a los exactos de otro laboratorio
+    lab = ["SGS"] * 10 + ["ANAM"] * 10
+    df = _serie(hacer_filas, cat, ["<1.0"] * 10 + [1.0] * 10, laboratorio=lab, **HG)
+    out = reclasificar_exacto_igual_ld(df, R())
+    assert not out.reclasificado_ld.any()
+
+
+# --- imposibles y ceros -------------------------------------------------------------
+
+def test_oxigeno_33_es_imposible(hacer_filas, cat):
+    df = _serie(hacer_filas, cat, [7.0, 33.0], parametro="Oxigeno Disuelto", unidad="mg/L")
+    reg = R()
+    out = anular_imposibles(df, cat, reg)
+    fila = out[out.id_fila == 2].iloc[0]
+    assert np.isnan(fila.valor) and fila.imposible
+    assert out[out.id_fila == 1].valor.iloc[0] == 7.0
+    assert _n(reg, "imposible") == 1
+
+
+def test_negativo_es_imposible(hacer_filas, cat):
+    df = _serie(hacer_filas, cat, [-0.2], **NITRATO)
+    out = anular_imposibles(df, cat, R())
+    assert np.isnan(out.valor.iloc[0]) and out.imposible.iloc[0]
+
+
+def test_cero_en_hierro_es_relleno_y_en_granulometria_no(hacer_filas, cat):
+    fe = _serie(hacer_filas, cat, [0, 5], parametro="Hierro Total", unidad="ug/L")
+    gr = _serie(hacer_filas, cat, [0], parametro="Fango", unidad="%",
+                matriz="Sedimento Marino", cod_estacion="020-S-Cd")
+    reg = R()
+    out = anular_ceros(pd.concat([fe, gr], ignore_index=True), reg)
+    assert np.isnan(out.valor.iloc[0]) and out.cero_relleno.iloc[0]
+    assert out.valor.iloc[1] == 5 and not out.cero_relleno.iloc[1]
+    assert out.valor.iloc[2] == 0 and not out.cero_relleno.iloc[2]
+    assert _n(reg, "cero_relleno") == 1
+
+
+# --- redundancia (Review Focus 4) ------------------------------------------------
+
+def test_fosfato_identico_a_fosforo_total_marca_redundante(hacer_filas, cat):
+    df = _e4(hacer_filas(parametro=["Fosfato", "Fósforo Total", "Fosfato", "Fósforo Total"],
+                         valor_lab=["0.05", "0.05", "0.05", "0.07"],
+                         valor_criterio=["0.05", "0.05", "0.05", "0.07"],
+                         fecha=["2010-01-01", "2010-01-01", "2010-01-02", "2010-01-02"],
+                         unidad="mg/L"), cat)
+    reg = R()
+    out = marcar_redundantes(df, reg)
+    assert len(out) == 4  # ambas filas se conservan
+    mismo_dia = out[out.fecha == "2010-01-01"]
+    assert mismo_dia.redundante.all() and (mismo_dia.valor == 0.05).all()
+    assert not out[out.fecha == "2010-01-02"].redundante.any()
+    assert _n(reg, "redundante") == 2
+
+
+# --- cadena completa -----------------------------------------------------------------
+
+def test_aplicar_reglas_registra_todas_las_reglas(hacer_filas, cat):
+    df = _serie(hacer_filas, cat, [1.2, 3.4])
+    reg = R()
+    out = aplicar_reglas_valores(df, cat, reg)
+    log = reg.a_dataframe()
+    assert set(REGLAS) <= set(log[log.etapa == "E5"].regla)
+    for col in ["escala", "reclasificado_ld", "imposible", "cero_relleno", "redundante"]:
+        assert col in out.columns
+    assert len(out) == len(df)
+
+
+def test_imposible_ignora_excluidas(hacer_filas, cat):
+    df = _serie(hacer_filas, cat, [33.0], parametro="Oxigeno Disuelto", unidad="mg/L")
+    df["excluida"] = True
+    out = anular_imposibles(df, cat, R())
+    assert out.valor.iloc[0] == 33.0 and not out.imposible.iloc[0]
