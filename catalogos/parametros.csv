@@ -41,7 +41,7 @@ Fluoreno,fluoreno,fluoreno,,,organicos,ug/L,mg/kg,,1.0,True,0,,agua en ug/L; sed
 Fosfato,fosfato_p,fosfato,,P,nutrientes,mg/L,,,1.0,True,0,,"supuesto: expresado como P (Fosfato = Fosforo Total, ratio 1,00 en 1.289 muestras)"
 Fósforo Total,fosforo_total,fosforo,total,P,nutrientes,mg/L,mg/kg,,1.0,True,0,,sedimento/biota en mg/kg (se resuelve por matriz en E3)
 Grava Muy Fina 20mm,grava_muy_fina,grava_muy_fina,,,granulometria,%,%,,1.0,True,0,100.0,
-Hidrocarburo aromático policíclico (HAPs),haps_total,haps,total,,organicos,ug/L,mg/kg,,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
+Hidrocarburo aromático policíclico (HAPs),haps_total,haps,total,,organicos,ug/L,mg/kg,,1.0,False,0,,"unidades inconsistentes entre laboratorios; ~84 % censurado → usar binario detectado/no detectado en análisis"
 Hidrocarburos Fijos (HF C34C50),hidrocarburos_fijos_c34c50,hidrocarburos,fijos_c34c50,,organicos,mg/kg,mg/kg,,1.0,True,0,,solo sedimento
 Hidrocarburos Totales,hidrocarburos_totales,hidrocarburos,total,,organicos,mg/L,mg/kg,,1.0,True,0,,sedimento en mg/kg
 Hidrocarburos fijos,hidrocarburos_fijos,hidrocarburos,fijos,,organicos,mg/L,,,1.0,True,0,,

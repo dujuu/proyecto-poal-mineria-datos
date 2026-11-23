@@ -8,8 +8,9 @@ Un valor anulado queda como NaN, conserva su fila y lleva su bandera.
   `aplicar_regla_escala`; requiere ≥ 10 exactos para tener mediana (en log10). Si
   log10(v) − mediana ≥ 3: ÷1000 cuando |log10(v/1000) − mediana| ≤ 1 (`corregida`), si no NaN
   (`invalida`). Las filas de grupos chicos se cuentan en `escala_sin_mediana`.
-- Exacto = LD modal: LD modal = LD más frecuente de los censurados 'izq' del mismo grupo; si los
-  exactos iguales a él son ≥ 20 % de los exactos del grupo, pasan a censura 'izq' con ese LD.
+- Exacto = LD censurado: para cada LD distinto L de los censurados 'izq' del mismo grupo, si los
+  exactos iguales a L son ≥ 20 % de los exactos originales del grupo, pasan a censura 'izq' con
+  ld = L (el denominador no cambia al reclasificar otro L).
 - Imposibles: valor fuera de [min_fisico, max_fisico] del catálogo.
 - Ceros: valor exacto 0 fuera de granulometría.
 - Redundancia: fosfato_p y fosforo_total exactos e iguales en la misma muestra
@@ -27,7 +28,7 @@ MUESTRA = ["id_estacion", "fecha", "profundidad", "matriz"]
 MIN_EXACTOS_MEDIANA = 10
 UMBRAL_LOG_ESCALA = 3.0
 TOLERANCIA_LOG_ESCALA = 1.0
-FRACCION_LD_MODAL = 0.20
+FRACCION_LD = 0.20
 FAMILIA_SIN_CEROS = "granulometria"
 VARIABLES_REDUNDANTES = ("fosfato_p", "fosforo_total")
 REGLAS = ["escala_corregida", "escala_invalida", "escala_sin_mediana", "reclasificado_ld",
@@ -77,11 +78,8 @@ def corregir_escala(df: pd.DataFrame, cat: Catalogos, reg: Registro) -> pd.DataF
     return out
 
 
-def _ld_modal(ld: pd.Series) -> float:
-    redondeado = ld.map(lambda x: float(f"{x:.10g}"))
-    conteo = redondeado.value_counts()
-    maximo = conteo.max()
-    return float(min(conteo[conteo == maximo].index))  # empate → el menor LD
+def _clave_ld(x: float) -> float:
+    return float(f"{x:.10g}")
 
 
 def reclasificar_exacto_igual_ld(df: pd.DataFrame, reg: Registro) -> pd.DataFrame:
@@ -90,17 +88,21 @@ def reclasificar_exacto_igual_ld(df: pd.DataFrame, reg: Registro) -> pd.DataFram
     exactas = _exactas(out)
     izq = _activas(out) & (out["censura"] == "izq") & out["ld"].notna()
 
-    lds = out.loc[izq].groupby(GRUPO, dropna=False)["ld"].apply(_ld_modal)
+    lds = (out.loc[izq].assign(_l=out.loc[izq, "ld"].map(_clave_ld))
+           .groupby(GRUPO, dropna=False)["_l"].unique())
     marcar: list = []
     for clave, g in out.loc[exactas].groupby(GRUPO, dropna=False):
         if clave not in lds.index:
             continue
-        modal = lds.loc[clave]
-        iguales = np.isclose(g["valor"].to_numpy(), modal, rtol=1e-9, atol=0)
-        if iguales.sum() and iguales.sum() >= FRACCION_LD_MODAL * len(g):
-            idx = g.index[iguales]
-            out.loc[idx, "ld"] = modal
-            marcar.extend(idx)
+        valores = g["valor"].to_numpy()
+        tomadas = np.zeros(len(g), dtype=bool)
+        for ld in sorted(lds.loc[clave]):  # cada LD contra el conjunto exacto original
+            iguales = np.isclose(valores, ld, rtol=1e-9, atol=0) & ~tomadas
+            if iguales.sum() and iguales.sum() >= FRACCION_LD * len(g):
+                tomadas |= iguales
+                idx = g.index[iguales]
+                out.loc[idx, "ld"] = ld
+                marcar.extend(idx)
 
     ej = out.loc[marcar, _EJ]
     out.loc[marcar, ["censura", "operador"]] = ["izq", "<"]

@@ -194,3 +194,32 @@ def test_imposible_ignora_excluidas(hacer_filas, cat):
     df["excluida"] = True
     out = anular_imposibles(df, cat, R())
     assert out.valor.iloc[0] == 33.0 and not out.imposible.iloc[0]
+
+
+def test_exacto_igual_a_cualquier_ld_censurado_se_reclasifica(hacer_filas, cat):
+    # aceites: LD 5 (modal) y LD 10; exactos 5 (3/10) y 10 (2/10) superan el 20 % cada uno
+    v = ["<5"] * 6 + ["<10"] * 2 + ["5"] * 3 + ["10"] * 2 + ["7"] * 5
+    df = _serie(hacer_filas, cat, v, parametro="Aceites y Grasas", unidad="mg/L")
+    reg = R()
+    out = reclasificar_exacto_igual_ld(df, reg)
+    cinco, diez = out[out.id_fila.between(9, 11)], out[out.id_fila.between(12, 13)]
+    assert cinco.reclasificado_ld.all() and (cinco.ld == 5).all() and (cinco.censura == "izq").all()
+    assert diez.reclasificado_ld.all() and (diez.ld == 10).all() and diez.valor.isna().all()
+    assert not out[out.id_fila >= 14].reclasificado_ld.any()
+    assert _n(reg, "reclasificado_ld") == 5
+
+
+def test_ld_no_modal_bajo_20pct_no_se_toca(hacer_filas, cat):
+    # exactos 10 = 1/10 (< 20 %) aunque 10 sea un LD censurado; 5 = 3/10 sí
+    v = ["<5"] * 6 + ["<10"] * 2 + ["5"] * 3 + ["10"] + ["7"] * 6
+    df = _serie(hacer_filas, cat, v, parametro="Aceites y Grasas", unidad="mg/L")
+    out = reclasificar_exacto_igual_ld(df, R())
+    assert out[out.id_fila.between(9, 11)].reclasificado_ld.all()
+    assert not out[out.id_fila == 12].reclasificado_ld.iloc[0]
+
+
+def test_haps_total_no_aplica_escala(hacer_filas, cat):
+    df = _serie(hacer_filas, cat, [0.0001] * 29 + [0.5],
+                parametro="Hidrocarburo aromático policíclico (HAPs)", unidad="ug/L")
+    out = corregir_escala(df, cat, R())
+    assert out[out.id_fila == 30].valor.iloc[0] == 0.5 and (out.escala == "ok").all()
