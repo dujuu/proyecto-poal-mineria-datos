@@ -1,78 +1,78 @@
-parametro,variable,analito,fraccion,expresado_como,familia,unidad_canonica,factor_forma,aplicar_regla_escala,min_fisico,max_fisico,nota
-Aceites y Grasas,aceites_grasas,aceites_grasas,,,organicos,mg/L,1.0,True,0,,
-Acenafteno,acenafteno,acenafteno,,,organicos,ug/L,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
-Acenaftileno,acenaftileno,acenaftileno,,,organicos,ug/L,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
-Aluminio,aluminio_total,aluminio,total,,metales,ug/L,1.0,True,0,,sin fraccion en origen; se asume total
-Aluminio Disuelto,aluminio_disuelto,aluminio,disuelto,,metales,ug/L,1.0,True,0,,
-Amonio,n_amonio,amonio,,NH4,nutrientes,mg/L,0.7765,True,0,,"NH4 -> N: x 0,7765"
-Antraceno,antraceno,antraceno,,,organicos,ug/L,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
-Arena Fina 0.125mm,arena_fina,arena_fina,,,granulometria,%,1.0,True,0,100.0,
-Arena Gruesa 0.5mm,arena_gruesa,arena_gruesa,,,granulometria,%,1.0,True,0,100.0,
-Arena Media 0.25mm,arena_media,arena_media,,,granulometria,%,1.0,True,0,100.0,
-Arena Muy Fina 0.063mm,arena_muy_fina,arena_muy_fina,,,granulometria,%,1.0,True,0,100.0,
-Arena Muy Gruesa 10mm,arena_muy_gruesa,arena_muy_gruesa,,,granulometria,%,1.0,True,0,100.0,
-Arsénico Disuelto,arsenico_disuelto,arsenico,disuelto,,metales,ug/L,1.0,True,0,,
-Arsénico Total,arsenico_total,arsenico,total,,metales,ug/L,1.0,True,0,,sedimento/biota en mg/kg (se resuelve por matriz en E3)
-Benzo(a)antraceno,benzo_a_antraceno,benzo_a_antraceno,,,organicos,ug/L,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
-Benzo(a)pireno,benzo_a_pireno,benzo_a_pireno,,,organicos,ug/L,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
-Benzo(b)fluoranteno,benzo_b_fluoranteno,benzo_b_fluoranteno,,,organicos,ug/L,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
-Benzo(ghi)perileno,benzo_ghi_perileno,benzo_ghi_perileno,,,organicos,ug/L,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
-Benzo(k)fluoranteno,benzo_k_fluoranteno,benzo_k_fluoranteno,,,organicos,ug/L,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
-Cadmio Disuelto,cadmio_disuelto,cadmio,disuelto,,metales,ug/L,1.0,True,0,,
-Cadmio Total,cadmio_total,cadmio,total,,metales,ug/L,1.0,True,0,,sedimento/biota en mg/kg (se resuelve por matriz en E3)
-Carbono Orgánico Total,carbono_organico_total,carbono_organico,total,C,organicos,mg/L,1.0,True,0,,agua en mg/L; sedimento en % (se resuelve por matriz en E3)
-Clorofila a,clorofila_a,clorofila_a,,,biologica,ug/L,1.0,True,0,,origen mezcla mg/L y ug/L; revisar unidad por grupo en E3
-Cobre Disuelto,cobre_disuelto,cobre,disuelto,,metales,ug/L,1.0,True,0,,
-Cobre Total,cobre_total,cobre,total,,metales,ug/L,1.0,True,0,,sedimento/biota en mg/kg (se resuelve por matriz en E3)
-Coliformes Fecales,coliformes_fecales,coliformes_fecales,,,microbiologica,NMP/100 ml,1.0,False,0,,biota en NMP/100 g; sin regla de escala
-Coliformes Totales,coliformes_totales,coliformes_totales,,,microbiologica,NMP/100 ml,1.0,False,0,,sin regla de escala
-Criseno,criseno,criseno,,,organicos,ug/L,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
-Cromo Disuelto,cromo_disuelto,cromo,disuelto,,metales,ug/L,1.0,True,0,,
-Cromo Hexavalente,cromo_hexavalente,cromo,hexavalente,,metales,ug/L,1.0,True,0,,
-Cromo Total,cromo_total,cromo,total,,metales,ug/L,1.0,True,0,,sedimento/biota en mg/kg (se resuelve por matriz en E3)
-Demanda Biológica de Oxigeno (DBO5 20C),dbo5,dbo5,,,fisicoquimica,mg/L,1.0,True,0,,
-Demanda Química de Oxígeno (DQO),dqo,dqo,,,fisicoquimica,mg/L,1.0,True,0,,
-Diclorodifeniltricloroetano (DDT),ddt,ddt,,,organicos,mg/L,1.0,True,0,,unidad origen mg/L; canonica por confirmar (ug/L?)
-"Díbenzo(a,h)antraceno",dibenzo_ah_antraceno,dibenzo_ah_antraceno,,,organicos,ug/L,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
-Fango,fango,fango,,,granulometria,%,1.0,True,0,100.0,
-Fenantreno,fenantreno,fenantreno,,,organicos,ug/L,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
-Fluoranteno,fluoranteno,fluoranteno,,,organicos,ug/L,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
-Fluoreno,fluoreno,fluoreno,,,organicos,ug/L,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
-Fosfato,fosfato_p,fosfato,,P,nutrientes,mg/L,1.0,True,0,,"supuesto: expresado como P (Fosfato = Fosforo Total, ratio 1,00 en 1.289 muestras)"
-Fósforo Total,fosforo_total,fosforo,total,P,nutrientes,mg/L,1.0,True,0,,sedimento/biota en mg/kg (se resuelve por matriz en E3)
-Grava Muy Fina 20mm,grava_muy_fina,grava_muy_fina,,,granulometria,%,1.0,True,0,100.0,
-Hidrocarburo aromático policíclico (HAPs),haps_total,haps,total,,organicos,ug/L,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
-Hidrocarburos Fijos (HF C34C50),hidrocarburos_fijos_c34c50,hidrocarburos,fijos_c34c50,,organicos,mg/kg,1.0,True,0,,solo sedimento
-Hidrocarburos Totales,hidrocarburos_totales,hidrocarburos,total,,organicos,mg/L,1.0,True,0,,sedimento en mg/kg
-Hidrocarburos fijos,hidrocarburos_fijos,hidrocarburos,fijos,,organicos,mg/L,1.0,True,0,,
-Hidrocarburos volatiles,hidrocarburos_volatiles,hidrocarburos,volatiles,,organicos,mg/L,1.0,True,0,,
-Hidrocarburos volatiles (HV C5C10),hidrocarburos_volatiles_c5c10,hidrocarburos,volatiles_c5c10,,organicos,mg/kg,1.0,True,0,,solo sedimento
-Hierro Disuelto,hierro_disuelto,hierro,disuelto,,metales,ug/L,1.0,True,0,,
-Hierro Total,hierro_total,hierro,total,,metales,ug/L,1.0,True,0,,sedimento/biota en mg/kg (se resuelve por matriz en E3)
-Humedad 105C,humedad_105c,humedad,105c,,fisicoquimica,%,1.0,True,0,100.0,solo sedimento
-Humedad 35C,humedad_35c,humedad,35c,,fisicoquimica,%,1.0,True,0,100.0,solo sedimento
-Indeno(1 2 3-cd)pireno,indeno_123cd_pireno,indeno_123cd_pireno,,,organicos,ug/L,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
-Materia Orgánica,materia_organica,materia_organica,,,organicos,%,1.0,True,0,100.0,
-Mercurio Disuelto,mercurio_disuelto,mercurio,disuelto,,metales,ug/L,1.0,True,0,,
-Mercurio Total,mercurio_total,mercurio,total,,metales,ug/L,1.0,True,0,,sedimento/biota en mg/kg (se resuelve por matriz en E3)
-Naftaleno,naftaleno,naftaleno,,,organicos,ug/L,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
-Nitrato,n_nitrato,nitrato,,NO3,nutrientes,mg/L,0.2259,True,0,,"NO3 -> N: x 0,2259 (= 1/4,427)"
-Nitrito,nitrito,nitrito,,,nutrientes,mg/L,1.0,True,0,,"forma de expresion (NO2 o N) no confirmada; factor 1 por defecto, revisar"
-Nitrito más Nitrato en lagos,nitrito_nitrato_lagos,nitrito_nitrato,,,nutrientes,mg/L,1.0,True,0,,"forma de expresion no confirmada; factor 1, revisar"
-Nitrógeno Amonio,n_amonio,amonio,,N,nutrientes,mg/L,1.0,True,0,,ya expresado como N
-Nitrógeno Nitrato,n_nitrato,nitrato,,N,nutrientes,mg/L,1.0,True,0,,ya expresado como N
-Nitrógeno Total,nitrogeno_total,nitrogeno,total,N,nutrientes,mg/L,1.0,True,0,,sedimento/biota en mg/kg (se resuelve por matriz en E3)
-Nitrógeno Total Kjeldahl,nitrogeno_kjeldahl,nitrogeno_kjeldahl,total,N,nutrientes,mg/L,1.0,True,0,,sedimento/biota en mg/kg (se resuelve por matriz en E3)
-Oxigeno Disuelto,oxigeno_disuelto,oxigeno,disuelto,,fisicoquimica,mg/L,1.0,True,0,20.0,limite fisico 20 mg/L
-P - Fosfato,fosfato_p,fosfato,,P,nutrientes,mg/L,1.0,True,0,,expresado como P
-Pentaclorofenol,pentaclorofenol,pentaclorofenol,,,organicos,mg/kg,1.0,True,0,,solo sedimento
-Pesticidas Organoclorados,pesticidas_organoclorados,pesticidas_organoclorados,,,organicos,mg/L,1.0,True,0,,unidad origen mg/L; canonica por confirmar (ug/L?)
-Pireno,pireno,pireno,,,organicos,ug/L,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
-Plomo Disuelto,plomo_disuelto,plomo,disuelto,,metales,ug/L,1.0,True,0,,
-Plomo Total,plomo_total,plomo,total,,metales,ug/L,1.0,True,0,,sedimento/biota en mg/kg (se resuelve por matriz en E3)
-Policlorobifenilos (PCBs),pcbs,pcbs,,,organicos,ug/L,1.0,True,0,,agua en ppb = ug/L; sedimento en ug/kg
-Solidos Disueltos,solidos_disueltos,solidos,disuelto,,fisicoquimica,mg/L,1.0,True,0,45000.0,limite fisico 45.000 mg/L (mar)
-Solidos Suspendidos,solidos_suspendidos,solidos,suspendido,,fisicoquimica,mg/L,1.0,True,0,,
-Xileno,xileno,xileno,,,organicos,mg/kg,1.0,True,0,,solo sedimento
-Zinc Disuelto,zinc_disuelto,zinc,disuelto,,metales,ug/L,1.0,True,0,,
-Zinc Total,zinc_total,zinc,total,,metales,ug/L,1.0,True,0,,sedimento/biota en mg/kg (se resuelve por matriz en E3)
+parametro,variable,analito,fraccion,expresado_como,familia,unidad_canonica,unidad_canonica_sedimento,unidad_canonica_biota,factor_forma,aplicar_regla_escala,min_fisico,max_fisico,nota
+Aceites y Grasas,aceites_grasas,aceites_grasas,,,organicos,mg/L,,,1.0,True,0,,
+Acenafteno,acenafteno,acenafteno,,,organicos,ug/L,mg/kg,,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
+Acenaftileno,acenaftileno,acenaftileno,,,organicos,ug/L,mg/kg,,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
+Aluminio,aluminio_total,aluminio,total,,metales,ug/L,,,1.0,True,0,,sin fraccion en origen; se asume total
+Aluminio Disuelto,aluminio_disuelto,aluminio,disuelto,,metales,ug/L,,,1.0,True,0,,
+Amonio,n_amonio,amonio,,NH4,nutrientes,mg/L,,,0.7765,True,0,,"NH4 -> N: x 0,7765"
+Antraceno,antraceno,antraceno,,,organicos,ug/L,mg/kg,,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
+Arena Fina 0.125mm,arena_fina,arena_fina,,,granulometria,%,%,,1.0,True,0,100.0,
+Arena Gruesa 0.5mm,arena_gruesa,arena_gruesa,,,granulometria,%,%,,1.0,True,0,100.0,
+Arena Media 0.25mm,arena_media,arena_media,,,granulometria,%,%,,1.0,True,0,100.0,
+Arena Muy Fina 0.063mm,arena_muy_fina,arena_muy_fina,,,granulometria,%,%,,1.0,True,0,100.0,
+Arena Muy Gruesa 10mm,arena_muy_gruesa,arena_muy_gruesa,,,granulometria,%,%,,1.0,True,0,100.0,
+Arsénico Disuelto,arsenico_disuelto,arsenico,disuelto,,metales,ug/L,,,1.0,True,0,,
+Arsénico Total,arsenico_total,arsenico,total,,metales,ug/L,mg/kg,mg/kg,1.0,True,0,,sedimento/biota en mg/kg (se resuelve por matriz en E3)
+Benzo(a)antraceno,benzo_a_antraceno,benzo_a_antraceno,,,organicos,ug/L,mg/kg,,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
+Benzo(a)pireno,benzo_a_pireno,benzo_a_pireno,,,organicos,ug/L,mg/kg,,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
+Benzo(b)fluoranteno,benzo_b_fluoranteno,benzo_b_fluoranteno,,,organicos,ug/L,mg/kg,,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
+Benzo(ghi)perileno,benzo_ghi_perileno,benzo_ghi_perileno,,,organicos,ug/L,mg/kg,,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
+Benzo(k)fluoranteno,benzo_k_fluoranteno,benzo_k_fluoranteno,,,organicos,ug/L,mg/kg,,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
+Cadmio Disuelto,cadmio_disuelto,cadmio,disuelto,,metales,ug/L,,,1.0,True,0,,
+Cadmio Total,cadmio_total,cadmio,total,,metales,ug/L,mg/kg,mg/kg,1.0,True,0,,sedimento/biota en mg/kg (se resuelve por matriz en E3)
+Carbono Orgánico Total,carbono_organico_total,carbono_organico,total,C,organicos,mg/L,%,,1.0,True,0,,agua en mg/L; sedimento en % (se resuelve por matriz en E3)
+Clorofila a,clorofila_a,clorofila_a,,,biologica,ug/L,,,1.0,True,0,,origen mezcla mg/L y ug/L; revisar unidad por grupo en E3
+Cobre Disuelto,cobre_disuelto,cobre,disuelto,,metales,ug/L,,,1.0,True,0,,
+Cobre Total,cobre_total,cobre,total,,metales,ug/L,mg/kg,mg/kg,1.0,True,0,,sedimento/biota en mg/kg (se resuelve por matriz en E3)
+Coliformes Fecales,coliformes_fecales,coliformes_fecales,,,microbiologica,NMP/100 ml,,NMP/100 g,1.0,False,0,,biota en NMP/100 g; sin regla de escala
+Coliformes Totales,coliformes_totales,coliformes_totales,,,microbiologica,NMP/100 ml,,,1.0,False,0,,sin regla de escala
+Criseno,criseno,criseno,,,organicos,ug/L,mg/kg,,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
+Cromo Disuelto,cromo_disuelto,cromo,disuelto,,metales,ug/L,,,1.0,True,0,,
+Cromo Hexavalente,cromo_hexavalente,cromo,hexavalente,,metales,ug/L,,,1.0,True,0,,
+Cromo Total,cromo_total,cromo,total,,metales,ug/L,mg/kg,mg/kg,1.0,True,0,,sedimento/biota en mg/kg (se resuelve por matriz en E3)
+Demanda Biológica de Oxigeno (DBO5 20C),dbo5,dbo5,,,fisicoquimica,mg/L,,,1.0,True,0,,
+Demanda Química de Oxígeno (DQO),dqo,dqo,,,fisicoquimica,mg/L,,,1.0,True,0,,
+Diclorodifeniltricloroetano (DDT),ddt,ddt,,,organicos,mg/L,,,1.0,True,0,,unidad origen mg/L; canonica por confirmar (ug/L?)
+"Díbenzo(a,h)antraceno",dibenzo_ah_antraceno,dibenzo_ah_antraceno,,,organicos,ug/L,mg/kg,,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
+Fango,fango,fango,,,granulometria,%,%,,1.0,True,0,100.0,
+Fenantreno,fenantreno,fenantreno,,,organicos,ug/L,mg/kg,,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
+Fluoranteno,fluoranteno,fluoranteno,,,organicos,ug/L,mg/kg,,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
+Fluoreno,fluoreno,fluoreno,,,organicos,ug/L,mg/kg,,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
+Fosfato,fosfato_p,fosfato,,P,nutrientes,mg/L,,,1.0,True,0,,"supuesto: expresado como P (Fosfato = Fosforo Total, ratio 1,00 en 1.289 muestras)"
+Fósforo Total,fosforo_total,fosforo,total,P,nutrientes,mg/L,mg/kg,,1.0,True,0,,sedimento/biota en mg/kg (se resuelve por matriz en E3)
+Grava Muy Fina 20mm,grava_muy_fina,grava_muy_fina,,,granulometria,%,%,,1.0,True,0,100.0,
+Hidrocarburo aromático policíclico (HAPs),haps_total,haps,total,,organicos,ug/L,mg/kg,,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
+Hidrocarburos Fijos (HF C34C50),hidrocarburos_fijos_c34c50,hidrocarburos,fijos_c34c50,,organicos,mg/kg,mg/kg,,1.0,True,0,,solo sedimento
+Hidrocarburos Totales,hidrocarburos_totales,hidrocarburos,total,,organicos,mg/L,mg/kg,,1.0,True,0,,sedimento en mg/kg
+Hidrocarburos fijos,hidrocarburos_fijos,hidrocarburos,fijos,,organicos,mg/L,,,1.0,True,0,,
+Hidrocarburos volatiles,hidrocarburos_volatiles,hidrocarburos,volatiles,,organicos,mg/L,,,1.0,True,0,,
+Hidrocarburos volatiles (HV C5C10),hidrocarburos_volatiles_c5c10,hidrocarburos,volatiles_c5c10,,organicos,mg/kg,mg/kg,,1.0,True,0,,solo sedimento
+Hierro Disuelto,hierro_disuelto,hierro,disuelto,,metales,ug/L,,,1.0,True,0,,
+Hierro Total,hierro_total,hierro,total,,metales,ug/L,,,1.0,True,0,,sedimento/biota en mg/kg (se resuelve por matriz en E3)
+Humedad 105C,humedad_105c,humedad,105c,,fisicoquimica,%,%,,1.0,True,0,100.0,solo sedimento
+Humedad 35C,humedad_35c,humedad,35c,,fisicoquimica,%,%,,1.0,True,0,100.0,solo sedimento
+Indeno(1 2 3-cd)pireno,indeno_123cd_pireno,indeno_123cd_pireno,,,organicos,ug/L,mg/kg,,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
+Materia Orgánica,materia_organica,materia_organica,,,organicos,%,%,,1.0,True,0,100.0,
+Mercurio Disuelto,mercurio_disuelto,mercurio,disuelto,,metales,ug/L,,,1.0,True,0,,
+Mercurio Total,mercurio_total,mercurio,total,,metales,ug/L,mg/kg,mg/kg,1.0,True,0,,sedimento/biota en mg/kg (se resuelve por matriz en E3)
+Naftaleno,naftaleno,naftaleno,,,organicos,ug/L,mg/kg,,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
+Nitrato,n_nitrato,nitrato,,NO3,nutrientes,mg/L,,,0.2259,True,0,,"NO3 -> N: x 0,2259 (= 1/4,427)"
+Nitrito,nitrito,nitrito,,,nutrientes,mg/L,,,1.0,True,0,,"forma de expresion (NO2 o N) no confirmada; factor 1 por defecto, revisar"
+Nitrito más Nitrato en lagos,nitrito_nitrato_lagos,nitrito_nitrato,,,nutrientes,mg/L,,,1.0,True,0,,"forma de expresion no confirmada; factor 1, revisar"
+Nitrógeno Amonio,n_amonio,amonio,,N,nutrientes,mg/L,,,1.0,True,0,,ya expresado como N
+Nitrógeno Nitrato,n_nitrato,nitrato,,N,nutrientes,mg/L,,,1.0,True,0,,ya expresado como N
+Nitrógeno Total,nitrogeno_total,nitrogeno,total,N,nutrientes,mg/L,mg/kg,,1.0,True,0,,sedimento/biota en mg/kg (se resuelve por matriz en E3)
+Nitrógeno Total Kjeldahl,nitrogeno_kjeldahl,nitrogeno_kjeldahl,total,N,nutrientes,mg/L,mg/kg,,1.0,True,0,,sedimento/biota en mg/kg (se resuelve por matriz en E3)
+Oxigeno Disuelto,oxigeno_disuelto,oxigeno,disuelto,,fisicoquimica,mg/L,,,1.0,True,0,20.0,limite fisico 20 mg/L
+P - Fosfato,fosfato_p,fosfato,,P,nutrientes,mg/L,,,1.0,True,0,,expresado como P
+Pentaclorofenol,pentaclorofenol,pentaclorofenol,,,organicos,mg/kg,mg/kg,,1.0,True,0,,solo sedimento
+Pesticidas Organoclorados,pesticidas_organoclorados,pesticidas_organoclorados,,,organicos,mg/L,,,1.0,True,0,,unidad origen mg/L; canonica por confirmar (ug/L?)
+Pireno,pireno,pireno,,,organicos,ug/L,mg/kg,,1.0,True,0,,agua en ug/L; sedimento en mg/kg (se resuelve por matriz en E3)
+Plomo Disuelto,plomo_disuelto,plomo,disuelto,,metales,ug/L,,,1.0,True,0,,
+Plomo Total,plomo_total,plomo,total,,metales,ug/L,mg/kg,mg/kg,1.0,True,0,,sedimento/biota en mg/kg (se resuelve por matriz en E3)
+Policlorobifenilos (PCBs),pcbs,pcbs,,,organicos,ug/L,mg/kg,,1.0,True,0,,agua en ppb = ug/L; sedimento en ug/kg
+Solidos Disueltos,solidos_disueltos,solidos,disuelto,,fisicoquimica,mg/L,,,1.0,True,0,45000.0,limite fisico 45.000 mg/L (mar)
+Solidos Suspendidos,solidos_suspendidos,solidos,suspendido,,fisicoquimica,mg/L,,,1.0,True,0,,
+Xileno,xileno,xileno,,,organicos,mg/kg,mg/kg,,1.0,True,0,,solo sedimento
+Zinc Disuelto,zinc_disuelto,zinc,disuelto,,metales,ug/L,,,1.0,True,0,,
+Zinc Total,zinc_total,zinc,total,,metales,ug/L,mg/kg,mg/kg,1.0,True,0,,sedimento/biota en mg/kg (se resuelve por matriz en E3)

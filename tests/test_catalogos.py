@@ -1,6 +1,8 @@
 import pytest
 
-from poal.catalogos import ClaveDesconocida, cargar_catalogos, validar_cobertura
+from poal.catalogos import (
+    ClaveDesconocida, cargar_catalogos, cargar_conversiones, unidad_canonica, validar_cobertura,
+)
 
 
 def test_parametros_cubre_77_y_factores():
@@ -45,3 +47,30 @@ def test_catalogos_cubren_el_crudo_completo():
     from poal.rutas import CRUDO
 
     validar_cobertura(leer_original(CRUDO), cargar_catalogos())
+
+
+def test_id_sitio_no_fusiona_estaciones_distintas_de_la_misma_letra():
+    # Excepción documentada: ninguna (001-A-An y 028-A-An quedan en sitios separados).
+    e = cargar_catalogos().estaciones.drop_duplicates("id_estacion")
+    por_sitio = e.groupby(["id_sitio", "letra"]).id_estacion.nunique()
+    assert (por_sitio == 1).all(), por_sitio[por_sitio > 1]
+    e = e.set_index("id_estacion")
+    assert e.loc["010-A-Cd", "id_sitio"] == e.loc["010-S-Cd", "id_sitio"]
+    assert e.loc["010-A-Cd", "id_sitio"] != e.loc["020-A-Cd", "id_sitio"]
+    assert e.loc["040-A-Cs", "id_sitio"] != e.loc["080-A-Cs", "id_sitio"]
+    assert e.loc["060-A-Me", "id_sitio"] != e.loc["080-A-Me", "id_sitio"]
+
+
+def test_conversion_ug_kg_a_mg_kg_es_dato():
+    assert cargar_conversiones()[("ug/Kg", "mg/kg")] == pytest.approx(0.001)
+
+
+@pytest.mark.lento
+def test_toda_combinacion_parametro_matriz_tiene_unidad_canonica():
+    from poal.lectura import leer_original
+    from poal.rutas import CRUDO
+
+    p = cargar_catalogos().parametros
+    combos = leer_original(CRUDO)[["parametro", "matriz"]].drop_duplicates()
+    faltan = [(a, b) for a, b in combos.itertuples(index=False) if unidad_canonica(p, a, b) is None]
+    assert not faltan, faltan

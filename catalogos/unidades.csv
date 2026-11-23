@@ -1,0 +1,7 @@
+unidad_origen,unidad_destino,factor
+ppm,mg/L,1
+ppb,ug/L,1
+mg/L,ug/L,1000
+ug/L,mg/L,0.001
+ug/Kg,mg/kg,0.001
+mg/kg,ug/kg,1000

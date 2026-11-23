@@ -8,8 +8,8 @@ mano y no lo toca este script.
     uv run python scripts/generar_borradores_catalogos.py
 
 Formato de `id_sitio`: `<cuerpo_agua_slug>__<nombre_slug>` del representante
-(orden alfabético) del grupo de estaciones que comparten (cuerpo_agua, nombre)
-o coordenadas. Una misma ubicación física muestreada como agua (A), sedimento (S)
+(orden alfabético) del grupo; si dos sitios distintos dan el mismo texto se agrega
+`__<id_estacion>`. Solo se vinculan estaciones de letras distintas (A/S/B). Una misma ubicación física muestreada como agua (A), sedimento (S)
 y biota (B) comparte `id_sitio`.
 """
 import re
@@ -137,7 +137,8 @@ def proponer_parametro(nombre: str, indicador: str) -> dict:
     return {
         "parametro": nombre, "variable": var, "analito": ana, "fraccion": fra,
         "expresado_como": exp, "familia": "microbiologica" if nombre.startswith("Coliformes") else familia,
-        "unidad_canonica": uni, "factor_forma": fac,
+        "unidad_canonica": uni, "unidad_canonica_sedimento": "", "unidad_canonica_biota": "",
+        "factor_forma": fac,
         "aplicar_regla_escala": not nombre.startswith("Coliformes"),
         "min_fisico": mn, "max_fisico": mx, "nota": nota,
     }
@@ -238,8 +239,17 @@ def construir_estaciones(df: pd.DataFrame) -> pd.DataFrame:
     g["id_estacion"] = g.cod_estacion.replace(UNIFICAR)
     g["letra"] = g.cod_estacion.str.split("-").str[1].str.strip()
 
-    # id_sitio: unión de estaciones con mismo (cuerpo, nombre) o mismas coordenadas
-    padre = list(range(len(g)))
+    g["precision_coord"] = [min(_decimales(a), _decimales(b)) for a, b in zip(g.lat, g.lon)]
+    g["coord_dudosa"] = g.cod_estacion.isin(COORD_DUDOSA) | (g.precision_coord <= 2)
+
+    # id_sitio: una ubicación física muestreada como agua (A), sedimento (S) y biota (B).
+    # Se vincula solo entre letras distintas; nunca dos id_estacion con la misma letra.
+    # Candidatos: mismo (cuerpo, nombre), o mismas coordenadas (excluye coord_dudosa).
+    # Si un conjunto candidato tiene >1 unidad en alguna letra, solo se vincula por
+    # mismo número y sufijo de código (p. ej. 010-A-Cd con 010-S-Cd).
+    # Excepción documentada: 001-A-An y 028-A-An (mismo nombre y coords, ambas A)
+    # quedan en id_sitio separados.
+    padre = {i: i for i in g.id_estacion}
 
     def raiz(i):
         while padre[i] != i:
@@ -247,14 +257,50 @@ def construir_estaciones(df: pd.DataFrame) -> pd.DataFrame:
             i = padre[i]
         return i
 
-    for llave in (["cuerpo", "nombre"], ["lat", "lon"]):
-        for _, idx in g.groupby(llave).groups.items():
-            idx = list(idx)
-            for j in idx[1:]:
-                padre[raiz(j)] = raiz(idx[0])
-    g["_g"] = [raiz(i) for i in range(len(g))]
-    rep = g.groupby("_g").apply(lambda x: x.sort_values(["cuerpo", "nombre"]).iloc[0], include_groups=False)
-    g["id_sitio"] = g._g.map(lambda k: f"{_slug(rep.loc[k, 'cuerpo'])}__{_slug(rep.loc[k, 'nombre'])}")
+    def clave_cod(i):
+        n, _, suf = i.split("-")
+        return n, suf
+
+    miembros = {i: {i} for i in g.id_estacion}
+
+    def unir(u, v):
+        """Une dos grupos solo si no quedarían dos id_estacion con la misma letra."""
+        ru, rv = raiz(u), raiz(v)
+        if ru == rv:
+            return
+        letras_u = {m.split("-")[1] for m in miembros[ru]}
+        if letras_u & {m.split("-")[1] for m in miembros[rv]}:
+            return
+        padre[rv] = ru
+        miembros[ru] |= miembros.pop(rv)
+
+    def vincular(unidades):
+        pares = [(u, v) for u in unidades for v in unidades
+                 if u < v and u.split("-")[1] != v.split("-")[1]]
+        # primero los de mismo número y sufijo (misma estación con otra letra)
+        pares.sort(key=lambda uv: clave_cod(uv[0]) != clave_cod(uv[1]))
+        for u, v in pares:
+            if clave_cod(u) == clave_cod(v) or not _ambiguo(unidades):
+                unir(u, v)
+
+    def _ambiguo(unidades):
+        letras = [u.split("-")[1] for u in unidades]
+        return len(letras) != len(set(letras))
+
+    uni = g.drop_duplicates("id_estacion")
+    for llave, base in ((["cuerpo", "nombre"], uni), (["lat", "lon"], uni[~uni.coord_dudosa])):
+        for _, sub in base.groupby(llave):
+            vincular(sorted(sub.id_estacion))
+    g["_g"] = g.id_estacion.map(raiz)
+    reps = {}
+    for k, x in g.groupby("_g"):
+        x = x.sort_values(["cuerpo", "nombre", "id_estacion"]).iloc[0]
+        reps[k] = (f"{_slug(x.cuerpo)}__{_slug(x.nombre)}", x.id_estacion)
+    base_ids = pd.Series({k: v[0] for k, v in reps.items()})
+    repetidos = set(base_ids[base_ids.duplicated(keep=False)].index)
+    # nombres homónimos de sitios distintos: se agrega el id_estacion representante
+    g["id_sitio"] = g._g.map(
+        lambda k: reps[k][0] + (f"__{reps[k][1].lower()}" if k in repetidos else ""))
 
     ts = g.nombre.map(tipo_sitio)
     g["tipo_sitio"] = ts.str[0]
@@ -266,12 +312,30 @@ def construir_estaciones(df: pd.DataFrame) -> pd.DataFrame:
     g["tipo_cuerpo"] = g.cuerpo.map(tipo_cuerpo)
     g["grupo_validacion"] = g.cuerpo.where(~g.cuerpo.isin(["VALPARAISO", "PLAYA ANCHA"]), "VALPARAISO-PLAYA ANCHA")
     g["zona_sacrificio"] = g.comuna.isin(ZONAS_SACRIFICIO)
-    g["precision_coord"] = [min(_decimales(a), _decimales(b)) for a, b in zip(g.lat, g.lon)]
-    g["coord_dudosa"] = g.cod_estacion.isin(COORD_DUDOSA) | (g.precision_coord <= 2)
     cols = ["cod_estacion", "id_estacion", "id_sitio", "letra", "tipo_sitio", "tipo_sitio_origen",
             "macrozona", "tipo_cuerpo", "grupo_validacion", "zona_sacrificio", "coord_dudosa",
             "precision_coord"]
     return g[cols]
+
+
+SEDIMENTO_PORCENTAJE = {"carbono_organico_total", "materia_organica", "humedad_105c", "humedad_35c"}
+
+
+def asignar_unidades_matriz(parametros: pd.DataFrame, df: pd.DataFrame) -> None:
+    """Unidad canónica por matriz, según las matrices en que aparece cada parámetro.
+
+    Sedimento: mg/kg (% para granulometría, COT, materia orgánica, humedad).
+    Biota: mg/kg (NMP/100 g para coliformes). Vacío si nunca aparece en esa matriz.
+    """
+    mats = df.groupby("parametro").matriz.agg(set)
+    for i, r in parametros.iterrows():
+        m = mats[r.parametro]
+        if any(x.startswith("Sedimento") for x in m):
+            pct = r.familia == "granulometria" or r.variable in SEDIMENTO_PORCENTAJE
+            parametros.loc[i, "unidad_canonica_sedimento"] = "%" if pct else "mg/kg"
+        if "Biotas" in m:
+            parametros.loc[i, "unidad_canonica_biota"] = (
+                "NMP/100 g" if r.familia == "microbiologica" else "mg/kg")
 
 
 def main() -> None:
@@ -279,6 +343,7 @@ def main() -> None:
     par = df.drop_duplicates("parametro")[["parametro", "indicador"]]
     parametros = pd.DataFrame([proponer_parametro(p, i) for p, i in zip(par.parametro, par.indicador)])
     parametros = parametros.sort_values("parametro").reset_index(drop=True)
+    asignar_unidades_matriz(parametros, df)
     estaciones = construir_estaciones(df).sort_values("cod_estacion").reset_index(drop=True)
     CATALOGOS.mkdir(exist_ok=True)
     parametros.to_csv(CATALOGOS / "parametros.csv", index=False, encoding="utf-8")

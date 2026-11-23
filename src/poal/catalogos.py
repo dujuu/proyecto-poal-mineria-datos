@@ -8,7 +8,7 @@ from poal.rutas import CATALOGOS
 
 COLUMNAS_PARAMETROS = [
     "parametro", "variable", "analito", "fraccion", "expresado_como", "familia",
-    "unidad_canonica", "factor_forma", "aplicar_regla_escala", "min_fisico", "max_fisico", "nota",
+    "unidad_canonica", "unidad_canonica_sedimento", "unidad_canonica_biota", "factor_forma", "aplicar_regla_escala", "min_fisico", "max_fisico", "nota",
 ]
 COLUMNAS_ESTACIONES = [
     "cod_estacion", "id_estacion", "id_sitio", "letra", "tipo_sitio", "tipo_sitio_origen",
@@ -35,7 +35,10 @@ def _leer(ruta: Path, columnas: list[str], bools: list[str]) -> pd.DataFrame:
     if faltan:
         raise ValueError(f"{ruta.name}: faltan columnas {sorted(faltan)}")
     for c in bools:
-        df[c] = df[c].astype(bool)
+        invalidos = set(df[c].astype(str)) - {"True", "False"}
+        if invalidos:
+            raise ValueError(f"{ruta.name}: columna {c} con booleanos inválidos {sorted(invalidos)}")
+        df[c] = df[c].astype(str).eq("True")
     return df[columnas]
 
 
@@ -63,3 +66,24 @@ def validar_cobertura(df: pd.DataFrame, cat: Catalogos) -> None:
     if faltantes:
         detalle = "; ".join(f"{t}: {v}" for t, v in faltantes.items())
         raise ClaveDesconocida(f"claves desconocidas en catálogos -> {detalle}")
+
+
+def cargar_conversiones(dir: Path = CATALOGOS) -> dict[tuple[str, str], float]:
+    """Factores de conversión de unidad (origen, destino) -> factor, desde unidades.csv."""
+    df = pd.read_csv(dir / "unidades.csv", encoding="utf-8")
+    return {(o, d): float(f) for o, d, f in zip(df.unidad_origen, df.unidad_destino, df.factor)}
+
+
+def unidad_canonica(parametros: pd.DataFrame, parametro: str, matriz: str) -> str | None:
+    """Unidad canónica de `parametro` en `matriz` (None si no está definida para esa matriz)."""
+    fila = parametros.set_index("parametro").loc[parametro]
+    if matriz.startswith("Agua"):
+        col = "unidad_canonica"
+    elif matriz.startswith("Sedimento"):
+        col = "unidad_canonica_sedimento"
+    elif matriz == "Biotas":
+        col = "unidad_canonica_biota"
+    else:
+        raise ValueError(f"matriz desconocida: {matriz}")
+    v = fila[col]
+    return None if pd.isna(v) or v == "" else v
