@@ -99,3 +99,25 @@ def test_duplicado_muestra_variable_falla(hacer_filas, cat):
     d.loc[d.index[1], "variable"] = d.loc[d.index[0], "variable"]
     with pytest.raises(ValueError, match="cobre_total"):
         vista_muestras(d)
+
+
+@pytest.mark.parametrize("col,valores", [("latitud", ["-18.4", "-18.5"]),
+                                         ("laboratorio", ["SGS", "Fundación Chile"])])
+def test_contexto_inconsistente_falla(hacer_filas, cat, col, valores):
+    d = _e6(hacer_filas(parametro=["Cobre Total", "Cadmio Total"], **{col: valores}), cat)
+    with pytest.raises(ValueError, match="contexto no constante"):
+        vista_muestras(d)
+
+
+def test_fecha_nula_falla(hacer_filas, cat):
+    d = _e6(hacer_filas(), cat)
+    d["fecha"] = pd.NaT
+    with pytest.raises(ValueError, match="nulos"):
+        vista_muestras(d)
+
+
+def test_capa_excluida_0m_pasa_a_5m(hacer_filas, cat):
+    d = _e6(hacer_filas(profundidad=["0.0", "5.0"], unidad=["mg/kg", "ug/L"],
+                        cod_informe=["a", "b"]), cat)
+    a = vista_muestras(d)
+    assert len(a) == 1 and a.profundidad_muestra.iloc[0] == 5.0 and not a.es_superficie_0m.iloc[0]

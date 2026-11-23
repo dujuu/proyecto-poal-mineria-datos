@@ -5,7 +5,6 @@
   (profundidad numérica mínima; la profundidad vacía cuenta solo si no hay ninguna numérica ese día).
   Por variable: `{variable}__valor`, `{variable}__ld`, `{variable}__cens` (NaN si no se midió).
 """
-import numpy as np
 import pandas as pd
 
 MATRIZ_MAR = "Agua de Mar"
@@ -39,6 +38,9 @@ def _capa_somera(d: pd.DataFrame) -> pd.DataFrame:
 
 def vista_muestras(df: pd.DataFrame) -> pd.DataFrame:
     d = df[(df["matriz"] == MATRIZ_MAR) & ~df["excluida"].astype(bool)]
+    nulos = d["id_estacion"].isna() | d["fecha"].isna()
+    if nulos.any():
+        raise ValueError(f"id_estacion o fecha nulos en filas id_fila={d.loc[nulos, 'id_fila'].tolist()[:10]}")
     d = _capa_somera(d).copy()
     d["id_muestra"] = d["id_estacion"].astype(str) + "|" + d["fecha"].dt.strftime("%Y-%m-%d")
 
@@ -57,6 +59,12 @@ def vista_muestras(df: pd.DataFrame) -> pd.DataFrame:
 
     d["latitud"] = pd.to_numeric(d["latitud"], errors="coerce")
     d["longitud"] = pd.to_numeric(d["longitud"], errors="coerce")
+    distintos = d.groupby("id_muestra")[CONTEXTO].nunique(dropna=True)
+    malas = distintos.gt(1)
+    if malas.to_numpy().any():
+        detalle = [(m, c) for c in CONTEXTO for m in malas.index[malas[c]]]
+        raise ValueError(f"contexto no constante dentro de la muestra (muestra, columna): "
+                         f"{detalle[:10]} ({len(detalle)} casos)")
     ctx = d.groupby("id_muestra", sort=True).agg(
         {**{c: "first" for c in CONTEXTO}, "_prof": "first"})
     ctx = ctx.rename(columns={"_prof": "profundidad_muestra"})
