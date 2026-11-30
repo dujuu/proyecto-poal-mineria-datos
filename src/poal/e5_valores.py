@@ -28,9 +28,11 @@ en grupos ni medianas. Un valor anulado queda como NaN, conserva su fila y lleva
 - Unidad incierta, por (variable, matriz): con las estaciones que tienen exactos (> 0 en la mediana)
   de ANAM y de SGS, se toma por estación la mediana de cada laboratorio; si |mediana entre
   estaciones de log10(med_ANAM / med_SGS)| ≥ log10(10) y hay ≥ 3 estaciones, todas las filas activas
-  de ANAM de esa (variable, matriz) quedan con `unidad_incierta` (ANAM 2019-2023 sale 10-46 veces
-  sobre SGS en las mismas estaciones, lo que no es plausible). Solo se marca: no se convierte porque
-  no se conoce la unidad verdadera. Se aplica al final, con los valores ya depurados.
+  de ANAM de esa (variable, matriz) quedan con `unidad_incierta`. Con datos reales marca
+  cromo_disuelto (≈ 76 veces, 4 estaciones comunes) y arsenico_disuelto (≈ 38 veces, 7 estaciones)
+  en Agua de Mar. Solo se marca: la unidad verdadera se desconoce, y la brecha puede venir de que
+  los exactos de ANAM son pocos y quedan sobre un LD alto (selección por censura), no de la unidad.
+  Se aplica al final, con los valores ya depurados.
 """
 import numpy as np
 import pandas as pd
