@@ -147,10 +147,10 @@ def _por_anio(hacer_filas, cat, filas, **kw):
 
 
 def _filas_2005_2010(n_exactos, n_censurados, ld):
-    """Años 2005–2010 con exactos variados (nunca iguales a `ld`) y censurados `<ld`."""
+    """Años 2005–2010 con exactos de parte decimal .03 (nunca iguales a un `ld` entero) y `<ld`."""
     filas = []
     for i, anio in enumerate(range(2005, 2011)):
-        filas += [(anio, round(1.0 + 0.1 * k + i, 1)) for k in range(n_exactos // 6)]
+        filas += [(anio, round(1.03 + 0.1 * k + i, 2)) for k in range(n_exactos // 6)]
         filas += [(anio, f"<{ld}")] * (n_censurados // 6 + (i < n_censurados % 6))
     return filas
 
@@ -208,6 +208,42 @@ def test_fila_de_la_primera_pasada_no_se_vuelve_a_contar_por_anio(hacer_filas, c
     out = reclasificar_exacto_igual_ld(df, reg)
     assert out.reclasificado_ld.sum() == 20
     assert _n(reg, "reclasificado_ld") == 20 and _n(reg, "reclasificado_ld_anio") == 0
+
+
+def test_por_anio_no_reclasifica_sin_pico(hacer_filas, cat):
+    # enteros 1/2/3 parejos (45/44/39): el 1 supera el 20 % del año pero no destaca sobre el 2
+    filas = ([(2017, 1)] * 45 + [(2017, 2)] * 44 + [(2017, 3)] * 39
+             + _filas_2005_2010(300, 50, 1))
+    df = _por_anio(hacer_filas, cat, filas, parametro="Cobre Disuelto", unidad="ug/L")
+    reg = R()
+    out = reclasificar_exacto_igual_ld(df, reg)
+    assert not out.reclasificado_ld.any()
+    assert (out[out.id_fila.between(1, 128)].censura == "ninguna").all()
+    assert _n(reg, "reclasificado_ld_anio") == 0 and _n(reg, "reclasificado_ld") == 0
+
+
+def test_por_anio_reclasifica_con_pico_justo_de_2x(hacer_filas, cat):
+    # 20 exactos de 1 frente a 10 del valor más frecuente: 20 ≥ 2 × 10 alcanza
+    filas = ([(2017, 1)] * 20 + [(2017, 2)] * 10 + [(2017, 3)] * 5
+             + _filas_2005_2010(300, 50, 1))
+    df = _por_anio(hacer_filas, cat, filas, parametro="Cobre Disuelto", unidad="ug/L")
+    reg = R()
+    out = reclasificar_exacto_igual_ld(df, reg)
+    assert out[out.id_fila.between(1, 20)].reclasificado_ld.all()
+    assert not out[out.id_fila.between(21, 35)].reclasificado_ld.any()
+    assert _n(reg, "reclasificado_ld_anio") == 20
+
+
+def test_por_anio_otro_ld_del_grupo_no_compite_en_el_pico(hacer_filas, cat):
+    # 50 (×10) y 10 (×9) son LD del grupo: ninguno cuenta como el "otro valor" del otro
+    filas = ([(2002, 50)] * 10 + [(2002, 10)] * 9 + [(2002, 7.3)] * 2
+             + _filas_2005_2010(300, 50, 50) + [(2006, "<10")] * 5)
+    df = _por_anio(hacer_filas, cat, filas, **PLOMO)
+    reg = R()
+    out = reclasificar_exacto_igual_ld(df, reg)
+    assert out[out.id_fila.between(1, 19)].reclasificado_ld.all()
+    assert not out[out.id_fila.between(20, 21)].reclasificado_ld.any()
+    assert _n(reg, "reclasificado_ld_anio") == 19
 
 
 def test_microbiologica_no_se_reclasifica_por_anio(hacer_filas, cat):

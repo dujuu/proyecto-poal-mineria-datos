@@ -14,10 +14,13 @@ Un valor anulado queda como NaN, conserva su fila y lleva su bandera.
   microbiológica: las tablas NMP dan valores discretos reales que coinciden con el LD.
 - Exacto = LD censurado, por año: segunda pasada sobre los exactos que quedan tras la primera, por
   (variable, matriz, laboratorio_norm, anio). Los LD son los del grupo sin año; un exacto igual a
-  alguno se reclasifica si esos exactos son ≥ 20 % de los exactos de ese año. Atrapa el LD
-  guardado como valor en un solo año (SGS 2002-2003, 2007), que diluido en todo el grupo no llega
-  al 20 %. Las filas de la primera pasada no cuentan ni se reclasifican de nuevo; las de años sin
-  fecha (`anio` NaN) no entran. Misma exención microbiológica.
+  alguno se reclasifica si esos exactos son ≥ 20 % de los exactos de ese año y además son ≥ 2 ×
+  (RAZON_PICO_LD) los exactos del valor más frecuente de ese grupo-año que no sea L ni otro LD del
+  grupo (sin otro valor, se cumple). La guarda de pico evita tomar por LD un entero real entre
+  varios parejos (cobre_disuelto con 1, 2 y 3 en 45/44/39). Atrapa el LD guardado como valor en
+  un solo año (SGS 2002-2003, 2007), que diluido en todo el grupo no llega al 20 %. Las filas de
+  la primera pasada no cuentan ni se reclasifican de nuevo; las de años sin fecha (`anio` NaN) no
+  entran. Misma exención microbiológica. La primera pasada no usa la guarda de pico.
 - Imposibles: valor fuera de [min_fisico, max_fisico] del catálogo.
 - Ceros: valor exacto 0 fuera de granulometría.
 - Redundancia: fosfato_p y fosforo_total exactos e iguales en la misma muestra
@@ -36,6 +39,7 @@ MIN_EXACTOS_MEDIANA = 10
 UMBRAL_LOG_ESCALA = 3.0
 TOLERANCIA_LOG_ESCALA = 1.0
 FRACCION_LD = 0.20
+RAZON_PICO_LD = 2.0
 FAMILIA_SIN_CEROS = "granulometria"
 FAMILIA_SIN_RECLASIFICAR = "microbiologica"  # NMP: valores discretos legítimos (1.8, 2…)
 VARIABLES_REDUNDANTES = ("fosfato_p", "fosforo_total")
@@ -96,18 +100,33 @@ def _lds_por_grupo(df: pd.DataFrame) -> pd.Series:
             .groupby(GRUPO, dropna=False)["_l"].unique())
 
 
-def _iguales_a_ld(exactas: pd.DataFrame, lds: pd.Series, por: list[str]) -> pd.Series:
-    """LD por índice de los exactos iguales a un LD del grupo y ≥ FRACCION_LD de su `por`."""
+def _pico_de_otro_valor(valores: np.ndarray, lds_grupo: np.ndarray) -> int:
+    """Exactos del valor más frecuente que no es ningún LD del grupo (0 si no hay otro valor)."""
+    es_ld = np.zeros(len(valores), dtype=bool)
+    for ld in lds_grupo:
+        es_ld |= np.isclose(valores, ld, rtol=1e-9, atol=0)
+    resto = pd.Series(valores[~es_ld]).map(_clave_ld)
+    return int(resto.value_counts().max()) if len(resto) else 0
+
+
+def _iguales_a_ld(exactas: pd.DataFrame, lds: pd.Series, por: list[str],
+                  con_pico: bool = False) -> pd.Series:
+    """LD por índice de los exactos iguales a un LD del grupo y ≥ FRACCION_LD de su `por`.
+
+    Con `con_pico`, además deben ser ≥ RAZON_PICO_LD × el exacto más frecuente que no es un LD.
+    """
     hallados = []
     for clave, g in exactas.groupby(por, dropna=False):
         grupo = clave[:len(GRUPO)]
         if grupo not in lds.index:
             continue
         valores = g["valor"].to_numpy()
+        pico = _pico_de_otro_valor(valores, lds.loc[grupo]) if con_pico else 0
         tomadas = np.zeros(len(g), dtype=bool)
-        for ld in sorted(lds.loc[grupo]):  # cada LD contra el conjunto exacto original
+        for ld in sorted(lds.loc[grupo]):  # cada LD contra los exactos originales de `g`
             iguales = np.isclose(valores, ld, rtol=1e-9, atol=0) & ~tomadas
-            if iguales.sum() and iguales.sum() >= FRACCION_LD * len(g):
+            n = iguales.sum()
+            if n and n >= FRACCION_LD * len(g) and n >= RAZON_PICO_LD * pico:
                 tomadas |= iguales
                 hallados.append(pd.Series(ld, index=g.index[iguales]))
     return pd.concat(hallados) if hallados else pd.Series(dtype=float)
@@ -133,8 +152,8 @@ def reclasificar_exacto_igual_ld(df: pd.DataFrame, reg: Registro) -> pd.DataFram
     _pasar_a_censurados(out, _iguales_a_ld(out.loc[exactas], lds, GRUPO), reg, "reclasificado_ld")
 
     exactas = _exactas(out) & sin_micro & out["anio"].notna()
-    _pasar_a_censurados(out, _iguales_a_ld(out.loc[exactas], lds, GRUPO + ["anio"]), reg,
-                        "reclasificado_ld_anio")
+    hallados = _iguales_a_ld(out.loc[exactas], lds, GRUPO + ["anio"], con_pico=True)
+    _pasar_a_censurados(out, hallados, reg, "reclasificado_ld_anio")
     return out
 
 
