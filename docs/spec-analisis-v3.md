@@ -1,0 +1,81 @@
+# Spec — Análisis versión 3
+
+Reemplaza las RQ de `spec-analisis.md`. **Se reutilizan de ese spec**: §2 (escenarios de censura), §9 (contrato de resultados, como patrón), §11 (reproducibilidad) y §12 (amenazas).
+Evidencia: `../exploracion_v2/research/01–07` y `../exploracion_v2/results/tablas/salida_04_lluvia.txt` (factibilidad de la lluvia).
+
+**Hilo del artículo:** el POAL midió coliformes por 25 años y dejó de hacerlo en 2019. ¿Qué tipo de problema fecal tiene cada bahía (crónico, que se resuelve con obras, o ligado a la lluvia, que se resuelve con avisos)? ¿Y cuánto de lo que dice el dato abierto es confiable?
+
+## 0. Decisiones
+1. **RQ1:** ¿la contaminación fecal de cada estación es crónica (ocurre en tiempo seco) o depende de la lluvia previa?
+2. **RQ2:** ¿qué tipos de estación hay según su problema fecal y qué intervención corresponde a cada uno? Se resuelve con clustering, **comparado contra una regla simple de umbrales**.
+3. **RQ3** (la antigua RQ4): ¿qué conclusiones del dato abierto cambian según el tratamiento de los valores bajo el LD? Incluye el `valor_criterio` del archivo oficial (LD/2) como un escenario más.
+4. **Se descartan:** pesca y metales; coliformes desde la química; Puerto Cristal (es conocido; Sernageomin 2012); priorización del calendario (la vigilancia de playas es de la Seremi).
+5. **Lluvia:** CR2 `cr2_prDaily_2018_ghcn` (CC0), en `../datos_externos/cr2_prdaily_2018/`. Pluviómetro: el más cercano con altura ≤ 500 m y a ≤ 30 km que tenga dato completo en la ventana. Variables: `pr1`, `pr3` y `pr7`, la lluvia acumulada de los 1, 3 y 7 días **anteriores** a la fecha (sin incluir el día de muestreo). `llovio = pr3 ≥ 1 mm`.
+6. **Correcciones del pipeline**:
+   - (a) Fechas de campaña → `fecha_aproximada = True` y `temporada = "desconocida"`.
+   - (b) Reclasificación del LD por año.
+   - (c) `unidad_incierta` en ANAM.
+   Para la lluvia solo sirven las fechas exactas: se excluye `fecha_aproximada == True`.
+7. **Ventanas:** RQ1 y RQ2 usan 1993–2017 con `laboratorio_norm` como control (la principal es SGS 2002–2017, la completa es sensibilidad). RQ3 usa SGS 2002–2017.
+8. `SEMILLA = 20261123`.
+9. **Criterio de relevancia**: todo resultado lleva `relevancia.md`.
+
+## 1. RQ1 — ¿Crónica o por lluvia?
+- **Unidad:** fecha-estación de agua de mar con coliformes y fecha exacta. `exc` = máximo entre profundidades > 1000 NMP/100 ml. La censura `der` cuenta como positiva. La `izq` con `ld ≤ 1000` es negativa; con `ld > 1000` es NaN.
+- **Datos de factibilidad (exploración):** 4.112 fechas-estación con fecha exacta y 153 excedencias. El 87 % tiene lluvia (151 de 153 excedencias); el pluviómetro está a una mediana de 5,8 km.
+- **Análisis:**
+  1. **Global:** tasa de excedencia con y sin `llovio`, con IC de Wilson; dosis-respuesta en categorías de `pr3` (0, 1–10, > 10 mm); y la **fracción de excedencias que ocurre en seco**.
+  2. **Por estación:** logística bayesiana mixta `exc ~ llovio + C(laboratorio_norm)` con intercepto aleatorio por estación y **pendiente aleatoria de `llovio` por estación**. De ahí, por estación: `p_seco` (probabilidad en seco, para SGS) y `or_lluvia` (OR de la lluvia), cada uno con IC 95 %.
+  3. **Atribución:** estación **crónica** si el IC de `p_seco` está sobre 0,05; **ligada a lluvia** si el IC de `log(or_lluvia)` está sobre 0. Puede ser ambas cosas.
+- **Lectura para decidir:**
+  - Crónica → fiscalizar descargas y revisar el emisario o colector (SISS, sanitaria).
+  - Por lluvia → aviso de no bañarse X días después de llover (Seremi de Salud).
+  - **El X sale de los datos:** se compara `pr1`, `pr3` y `pr7`, y se toma la ventana con la mayor asociación.
+- **Robustez:**
+  - Radio del pluviómetro de 10 y 30 km.
+  - Umbral de lluvia de 1 y 5 mm.
+  - Umbral de excedencia de 500, 1000 y 2000.
+  - Solo SGS frente a la serie completa.
+  - Solo superficie frente al máximo entre profundidades.
+  - Sin los conflictos de duplicados.
+- **Limitaciones:**
+  - El pluviómetro no está en la bahía.
+  - El muestreo podría evitar los días de lluvia (sesgo de selección): se informa la fracción de muestras con lluvia contra la climatología del mismo pluviómetro en los mismos meses.
+  - No hay caudal ni descargas.
+
+## 2. RQ2 — Tipología de estaciones → intervención
+- **Unidad:** estación con ≥ 10 fechas con lluvia disponible.
+- **Atributos (de RQ1, contraídos por el modelo mixto):**
+  - `p_seco`;
+  - `log_or_lluvia`;
+  - `persistencia` = fracción de años con ≥ 1 excedencia, entre los años con ≥ 1 fecha;
+  - `p_lluvia` = probabilidad con lluvia.
+  Se estandarizan.
+- **Algoritmos:** Ward y k-means con k ∈ {2,…,5}. Se elige k por silhouette, con un tamaño mínimo de 3 estaciones. La estabilidad se mide con bootstrap de estaciones (B = 200, Jaccard por grupo; estable si ≥ 0,75). Los grupos se nombran **después** de ver sus perfiles.
+- **Regla simple de comparación (decidida antes de ver los grupos):**
+  - "crónica" si `p_seco ≥ 0,05` y `persistencia ≥ 0,3`;
+  - "por lluvia" si el IC de `log_or_lluvia` > 0 y `p_seco < 0,05`;
+  - "limpia" si `p_seco < 0,01` y `p_lluvia < 0,02`;
+  - "mixta o indeterminada" en el resto.
+- **Comparación:** ARI y tabla cruzada entre el clustering y la regla. **Si coinciden (ARI ≥ 0,8), se informa que basta la regla** y el clustering queda como validación. Si no coinciden, se explica qué separa el clustering que la regla no ve.
+- **Salida:** tabla de estación, tipo, intervención sugerida y quién la toma, más un mapa. El caso de Arica se muestra explícitamente, aunque no sea crítica.
+
+## 3. RQ3 — ¿Qué del dato abierto es falso por el tratamiento del <LD?
+Escenarios: `oficial` (el `valor_criterio` del CSV del MMA: LD/2 redondeado), `ld`, `ld2`, `ldraiz2`, `na`, `binario` y `recensura` (re-censura al p95 de los LD de la variable). Referencia: `recensura`, porque es la única que no depende de que el LD cambie.
+
+| Análisis | Conclusión que se compara |
+|---|---|
+| Tendencias por estación (Mann-Kendall sobre la mediana anual, SGS 2002–2017, FDR 0,05) | Estaciones con "mejora" o "empeora" significativa |
+| Correlaciones de Spearman del panel 2007–2011 | Pares con \|ρ\| ≥ 0,3 y su signo |
+| Ranking de bahías por mediana de Cu, Zn y Pb total | Solapamiento del top 10 |
+| RQ1 (`exc`) | Se espera invariante (control negativo) |
+
+Salida: el % de conclusiones que cambian respecto de `recensura`, por análisis y escenario, con ejemplos concretos (por ejemplo, "aceites y grasas mejora en N estaciones con `oficial`, y en M con `recensura`").
+
+## 4. App Streamlit (solo lee `resultados/v3/`)
+1. Presentación (el problema, las 3 RQ y para quién sirve cada una).
+2. Datos y calidad (censura, fechas de campaña, laboratorios, lluvia disponible).
+3. RQ1: ¿crónica o por lluvia? (tasa con y sin lluvia, dosis-respuesta, estaciones con IC).
+4. RQ2: tipos de estación (mapa, perfiles, clustering contra regla, tabla de intervenciones).
+5. RQ3: lo que cambia según el <LD.
+6. Conclusiones y limitaciones.
