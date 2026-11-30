@@ -12,13 +12,16 @@ from poal.analisis.v3.lluvia import UMBRAL_LLUVIA_MM
 
 MIN_SECO = 10
 UMBRAL_CRONICA = 0.05
+CORTE_RECIENTE = 2012
 INTERVENCION = "Fiscalizar descargas y revisar colector/emisario"
+VOLVER_SIN_EXC = f"Volver a medir antes de fiscalizar (sin excedencias desde {CORTE_RECIENTE})"
+VOLVER_SIN_DATOS = f"Volver a medir antes de fiscalizar (sin datos desde {CORTE_RECIENTE})"
 RESPONSABLE = "SISS / sanitaria"
 RECOMENDACION_POAL = "Reincorporar coliformes fecales al POAL en esta estación"
 COLUMNAS_CONTEO = [
     "id_estacion", "cuerpo_agua", "macrozona", "latitud", "longitud", "n_seco", "k_seco",
     "tasa_seco", "ic_lo", "ic_hi", "n_lluvia", "k_lluvia", "tasa_lluvia", "anios",
-    "anios_con_exc", "ultimo_anio", "cronica",
+    "anios_con_exc", "ultimo_anio", "n_recientes", "k_recientes", "cronica",
 ]
 MODELOS = {
     "crudo": "exc ~ llovio",
@@ -50,22 +53,26 @@ def conteo_estaciones(t: pd.DataFrame, min_seco: int = MIN_SECO,
     `cronica = (n_seco >= min_seco) & (ic_lo > umbral_cronica)`; orden por `ic_lo` descendente.
     Las fechas sin `pr3` no cuentan en seco ni con lluvia, pero sí en la persistencia:
     `anios`, `anios_con_exc` y `ultimo_anio` (último año **con excedencia**, NaN si no hubo)
-    usan todas las fechas de la estación con `exc` conocido. `attrs["n_sin_lluvia"]` cuenta
-    las fechas sin `pr3`.
+    usan todas las fechas de la estación con `exc` conocido, igual que `n_recientes` y
+    `k_recientes` (fechas y excedencias con `anio` >= CORTE_RECIENTE, en seco o no).
+    `attrs["n_sin_lluvia"]` cuenta las fechas sin `pr3`.
     """
     d = _con_exc(t, umbral_lluvia)
     seco = d["llovio"].eq(False)
     lluvia = d["llovio"].eq(True)
     d = d.assign(_seco=seco, _k_seco=seco & d["exc"], _lluvia=lluvia,
-                 _k_lluvia=lluvia & d["exc"], _anio_exc=d["anio"].where(d["exc"]))
+                 _k_lluvia=lluvia & d["exc"], _anio_exc=d["anio"].where(d["exc"]),
+                 _reciente=d["anio"] >= CORTE_RECIENTE,
+                 _k_reciente=(d["anio"] >= CORTE_RECIENTE) & d["exc"])
     g = d.groupby("id_estacion")
     salida = g.agg(cuerpo_agua=("cuerpo_agua", "first"), macrozona=("macrozona", "first"),
                    latitud=("latitud", "first"), longitud=("longitud", "first"),
                    n_seco=("_seco", "sum"), k_seco=("_k_seco", "sum"),
                    n_lluvia=("_lluvia", "sum"), k_lluvia=("_k_lluvia", "sum"),
                    anios=("anio", "nunique"), anios_con_exc=("_anio_exc", "nunique"),
-                   ultimo_anio=("_anio_exc", "max"))
-    for c in ("n_seco", "k_seco", "n_lluvia", "k_lluvia"):
+                   ultimo_anio=("_anio_exc", "max"), n_recientes=("_reciente", "sum"),
+                   k_recientes=("_k_reciente", "sum"))
+    for c in ("n_seco", "k_seco", "n_lluvia", "k_lluvia", "n_recientes", "k_recientes"):
         salida[c] = salida[c].astype(int)
     salida["tasa_seco"] = salida["k_seco"] / salida["n_seco"].replace(0, np.nan)
     salida["ic_lo"], salida["ic_hi"] = _wilson(salida["k_seco"], salida["n_seco"])
@@ -148,8 +155,14 @@ def contraste_modelo(conteo: pd.DataFrame, mixto: pd.DataFrame) -> dict:
 
 
 def tabla_prioridad(conteo: pd.DataFrame) -> pd.DataFrame:
-    """Solo las estaciones crónicas, en el orden del conteo, con la acción y su responsable."""
-    return (conteo[conteo["cronica"].astype(bool)]
-            .assign(intervencion=INTERVENCION, responsable=RESPONSABLE,
-                    recomendacion_poal=RECOMENDACION_POAL)
-            .reset_index(drop=True))
+    """Solo las estaciones crónicas, en el orden del conteo, con la acción y su responsable.
+
+    Se fiscaliza solo si hubo excedencias desde CORTE_RECIENTE; si no las hubo, o si no hay
+    fechas desde ese año, la acción es volver a medir antes de fiscalizar.
+    """
+    cronicas = conteo[conteo["cronica"].astype(bool)].reset_index(drop=True)
+    intervencion = np.select(
+        [cronicas["k_recientes"] > 0, cronicas["n_recientes"] > 0],
+        [INTERVENCION, VOLVER_SIN_EXC], VOLVER_SIN_DATOS)
+    return cronicas.assign(intervencion=intervencion, responsable=RESPONSABLE,
+                           recomendacion_poal=RECOMENDACION_POAL)

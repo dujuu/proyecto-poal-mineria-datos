@@ -100,7 +100,45 @@ def test_tabla_prioridad_solo_cronicas():
     ], ignore_index=True)
     p = tabla_prioridad(conteo_estaciones(t))
     assert p["id_estacion"].tolist() == ["A"]
-    assert p["intervencion"].iloc[0] == "Fiscalizar descargas y revisar colector/emisario"
     assert p["responsable"].iloc[0] == "SISS / sanitaria"
+    assert p["recomendacion_poal"].iloc[0] == (
+        "Reincorporar coliformes fecales al POAL en esta estación")
+
+
+def _con_anios(nombre, exc, anios):
+    t = _estacion(nombre, exc, [0.0] * len(exc))
+    t["anio"] = anios
+    return t
+
+
+def test_conteo_cuenta_recientes():
+    exc = [True] * 8 + [False] * 12
+    t = _con_anios("A", exc, [2005] * 16 + [2012, 2013, 2014, 2015])
+    t.loc[18, "exc"] = True
+    t.loc[19, "pr3"] = np.nan
+    r = conteo_estaciones(t).set_index("id_estacion")
+    assert r.loc["A", ["n_recientes", "k_recientes"]].tolist() == [4, 1]
+
+
+def test_prioridad_fiscalizar_si_hay_excedencias_recientes():
+    exc = [True] * 8 + [False] * 12
+    exc[-1] = True
+    p = tabla_prioridad(conteo_estaciones(_con_anios("A", exc, [2005] * 18 + [2013, 2014])))
+    assert p["intervencion"].tolist() == ["Fiscalizar descargas y revisar colector/emisario"]
+    assert p["responsable"].iloc[0] == "SISS / sanitaria"
+
+
+def test_prioridad_volver_a_medir_sin_excedencias_recientes():
+    exc = [True] * 8 + [False] * 12
+    p = tabla_prioridad(conteo_estaciones(_con_anios("A", exc, [2005] * 18 + [2013, 2014])))
+    assert p["intervencion"].tolist() == [
+        "Volver a medir antes de fiscalizar (sin excedencias desde 2012)"]
+
+
+def test_prioridad_volver_a_medir_sin_datos_recientes():
+    exc = [True] * 8 + [False] * 12
+    p = tabla_prioridad(conteo_estaciones(_con_anios("A", exc, [2005] * 20)))
+    assert p["intervencion"].tolist() == [
+        "Volver a medir antes de fiscalizar (sin datos desde 2012)"]
     assert p["recomendacion_poal"].iloc[0] == (
         "Reincorporar coliformes fecales al POAL en esta estación")
