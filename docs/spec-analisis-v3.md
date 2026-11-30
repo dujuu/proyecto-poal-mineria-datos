@@ -21,7 +21,7 @@ Evidencia: `../exploracion_v2/research/01–07` y `../exploracion_v2/results/tab
 9. **Criterio de relevancia**: todo resultado lleva `relevancia.md`.
 
 ## 1. RQ1 — ¿Crónica o por lluvia?
-- **Unidad:** fecha-estación de agua de mar con coliformes y fecha exacta. `exc` = máximo entre profundidades > 1000 NMP/100 ml. La censura `der` cuenta como positiva. La `izq` con `ld ≤ 1000` es negativa; con `ld > 1000` es NaN.
+- **Unidad:** fecha-estación de agua de mar con coliformes y fecha exacta. `exc` = máximo entre profundidades > 1000 NMP/100 ml. La censura `der` (>1600) cuenta como positiva si su valor ≥ umbral; si no, es indeterminada (Ruling R9). La `izq` con `ld ≤ 1000` es negativa; con `ld > 1000` es NaN.
 - **Datos de factibilidad (exploración):** 4.112 fechas-estación con fecha exacta y 153 excedencias. El 87 % tiene lluvia (151 de 153 excedencias); el pluviómetro está a una mediana de 5,8 km.
 - **Análisis:**
   1. **Global:** tasa de excedencia con y sin `llovio`, con IC de Wilson; dosis-respuesta en categorías de `pr3` (0, 1–10, > 10 mm); y la **fracción de excedencias que ocurre en seco**.
