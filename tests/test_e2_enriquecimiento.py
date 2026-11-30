@@ -3,7 +3,7 @@ import pytest
 
 from conftest import parsear
 from poal.catalogos import ClaveDesconocida
-from poal.e2_enriquecimiento import enriquecer
+from poal.e2_enriquecimiento import FECHAS_CAMPANA, enriquecer
 from poal.registro import Registro
 
 
@@ -30,10 +30,30 @@ def test_fecha_aproximada_y_ventana(hacer_filas, cat):
     assert df.laboratorio_norm.iloc[0] == "Fundación Chile"
 
 
-def test_fecha_aproximada_2009_01_01_y_sgs_ventana(hacer_filas, cat):
+def test_fecha_2009_sigue_aproximada(hacer_filas, cat):
     df = enriquecer(parsear(hacer_filas(fecha=["2009-01-01", "2009-01-02"])), cat, Registro())
     assert df.fecha_aproximada.tolist() == [True, False]
+    assert df.temporada.tolist() == ["desconocida", "verano"]
     assert df.ventana_principal.all()
+
+
+def test_fecha_campana_marca_aproximada_y_temporada_desconocida(hacer_filas, cat):
+    reg = Registro()
+    df = enriquecer(parsear(hacer_filas(fecha=["2008-01-02", "2008-07-02", "2008-01-15"])), cat, reg)
+    assert df.fecha_aproximada.tolist() == [True, True, False]
+    assert df.temporada.tolist() == ["desconocida", "desconocida", "verano"]
+    n = reg.a_dataframe().set_index("regla").n_filas
+    assert n["fecha_campana"] == 2
+
+
+def test_fechas_campana_son_las_cinco_conocidas(hacer_filas, cat):
+    esperadas = {pd.Timestamp(f) for f in
+                 ("1993-10-01", "1994-04-01", "2008-01-02", "2008-07-02", "2009-01-01")}
+    assert FECHAS_CAMPANA == esperadas and isinstance(FECHAS_CAMPANA, frozenset)
+    fechas = sorted(f.strftime("%Y-%m-%d") for f in esperadas)
+    df = enriquecer(parsear(hacer_filas(fecha=fechas)), cat, Registro())
+    assert df.fecha_aproximada.all() and (df.temporada == "desconocida").all()
+    assert set(df.temporada.unique()) <= {"verano", "resto", "desconocida"}
 
 
 def test_union_catalogos_y_chanaral(hacer_filas, cat):

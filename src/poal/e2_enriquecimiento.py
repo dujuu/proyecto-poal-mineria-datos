@@ -9,7 +9,8 @@ CUERPO_AGUA_NORMALIZADO = {"CHANARAL": "CHAÑARAL"}
 MESES_VERANO = {12, 1, 2, 3}
 LAB_PRINCIPAL = "SGS"
 LAB_FECHA_APROX = "Fundación Chile"
-FECHA_APROX = pd.Timestamp("2009-01-01")
+FECHAS_CAMPANA = frozenset(pd.Timestamp(f) for f in (
+    "1993-10-01", "1994-04-01", "2008-01-02", "2008-07-02", "2009-01-01"))
 
 _COLS_LAB = ["laboratorio_norm", "era_lab"]
 _COLS_EST = ["id_estacion", "id_sitio", "tipo_sitio", "macrozona", "tipo_cuerpo",
@@ -49,10 +50,12 @@ def enriquecer(df: pd.DataFrame, cat: Catalogos, reg: Registro) -> pd.DataFrame:
     out["mes_atipico"] = ((semestre == 1) & out["mes"].between(7, 12)) | (
         (semestre == 2) & out["mes"].between(2, 6))
 
+    fecha_campana = out["fecha"].isin(FECHAS_CAMPANA)
     out["fecha_aproximada"] = (
         (out["laboratorio_norm"] == LAB_FECHA_APROX) & (out["fecha"].dt.day == 1)
-    ) | (out["fecha"] == FECHA_APROX)
-    out["temporada"] = out["mes"].isin(MESES_VERANO).map({True: "verano", False: "resto"})
+    ) | fecha_campana
+    out["temporada"] = (out["mes"].isin(MESES_VERANO).map({True: "verano", False: "resto"})
+                        .mask(fecha_campana, "desconocida"))
     out["ventana_principal"] = out["laboratorio_norm"] == LAB_PRINCIPAL
 
     ej = ["cod_estacion", "fecha", "laboratorio", "cuerpo_agua", "semestre"]
@@ -61,6 +64,7 @@ def enriquecer(df: pd.DataFrame, cat: Catalogos, reg: Registro) -> pd.DataFrame:
         ("campana_anio_anterior", enero_s2),
         ("campana_mes_atipico", out["mes_atipico"]),
         ("fecha_aproximada", out["fecha_aproximada"]),
+        ("fecha_campana", fecha_campana),
         ("fuera_ventana_principal", ~out["ventana_principal"]),
     ):
         reg.agregar(ETAPA, regla, int(mask.sum()), df.loc[mask, ej])
