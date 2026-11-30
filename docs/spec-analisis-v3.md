@@ -7,7 +7,7 @@ Evidencia: `../exploracion_v2/research/01–07` y `../exploracion_v2/results/tab
 
 ## 0. Decisiones
 1. **RQ1:** ¿la contaminación fecal de cada estación es crónica (ocurre en tiempo seco) o depende de la lluvia previa?
-2. **RQ2:** ¿qué tipos de estación hay según su problema fecal y qué intervención corresponde a cada uno? Se resuelve con clustering, **comparado contra una regla simple de umbrales**.
+2. ~~RQ2 tipología por clustering~~: eliminada el 2026-11-30 (ver §2).
 3. **RQ3** (la antigua RQ4): ¿qué conclusiones del dato abierto cambian según el tratamiento de los valores bajo el LD? Incluye el `valor_criterio` del archivo oficial (LD/2) como un escenario más.
 4. **Se descartan:** pesca y metales; coliformes desde la química; Puerto Cristal (es conocido; Sernageomin 2012); priorización del calendario (la vigilancia de playas es de la Seremi).
 5. **Lluvia:** CR2 `cr2_prDaily_2018_ghcn` (CC0), en `../datos_externos/cr2_prdaily_2018/`. Pluviómetro: el más cercano con altura ≤ 500 m y a ≤ 30 km que tenga dato completo en la ventana. Variables: `pr1`, `pr3` y `pr7`, la lluvia acumulada de los 1, 3 y 7 días **anteriores** a la fecha (sin incluir el día de muestreo). `llovio = pr3 ≥ 1 mm`.
@@ -43,24 +43,14 @@ Evidencia: `../exploracion_v2/research/01–07` y `../exploracion_v2/results/tab
   - El muestreo podría evitar los días de lluvia (sesgo de selección): se informa la fracción de muestras con lluvia contra la climatología del mismo pluviómetro en los mismos meses.
   - No hay caudal ni descargas.
 
-## 2. RQ2 — Tipología de estaciones → intervención
-- **Unidad:** estación con ≥ 10 fechas con lluvia disponible.
-- **Atributos (de RQ1, contraídos por el modelo mixto):**
-  - `p_seco`;
-  - `log_or_lluvia`;
-  - `persistencia` = fracción de años con ≥ 1 excedencia, entre los años con ≥ 1 fecha;
-  - `p_lluvia` = probabilidad con lluvia.
-  Se estandarizan.
-- **Algoritmos:** Ward y k-means con k ∈ {2,…,5}. Se elige k por silhouette, con un tamaño mínimo de 3 estaciones. La estabilidad se mide con bootstrap de estaciones (B = 200, Jaccard por grupo; estable si ≥ 0,75). Los grupos se nombran **después** de ver sus perfiles.
-- **Regla simple de comparación (decidida antes de ver los grupos):**
-  - "crónica" si `p_seco ≥ 0,05` y `persistencia ≥ 0,3`;
-  - "por lluvia" si el IC de `log_or_lluvia` > 0 y `p_seco < 0,05`;
-  - "limpia" si `p_seco < 0,01` y `p_lluvia < 0,02`;
-  - "mixta o indeterminada" en el resto.
-- **Comparación:** ARI y tabla cruzada entre el clustering y la regla. **Si coinciden (ARI ≥ 0,8), se informa que basta la regla** y el clustering queda como validación. Si no coinciden, se explica qué separa el clustering que la regla no ve.
-- **Salida:** tabla de estación, tipo, intervención sugerida y quién la toma, más un mapa. El caso de Arica se muestra explícitamente, aunque no sea crítica.
+## 2. Revisión 2026-11-30
+Resultados reales de RQ1: el 64 % de las excedencias ocurre en seco (el 69,7 % de las muestras son en seco), la lluvia sube poco la excedencia (3,9 % frente a 5,0 %, Fisher p = 0,15; OR ajustado 1,63), ninguna ventana de lluvia es significativa y solo 1 estación queda "por lluvia". **La rama "aviso por lluvia" no tiene utilidad demostrada y la tipología por clustering quedaría en dos grupos que una regla simple ya separa.** Decisión:
+- **Se elimina la tipología por clustering** (antigua RQ2). RQ1 absorbe la priorización.
+- **RQ1 queda así:** ¿en qué estaciones la contaminación fecal es crónica (persiste en tiempo seco) y cuánto agrega la lluvia al riesgo? Herramienta principal: **conteo por estación con IC de Wilson** (estación crónica si tiene ≥ 10 fechas en seco y el IC de Wilson de la tasa en seco tiene límite inferior > 0,05). El modelo mixto de la Tarea 7 se usa solo para (i) el efecto de la lluvia ajustado y (ii) contrastar la lista (Jaccard entre conjuntos de crónicas). El efecto de la lluvia se descompone en crudo, ajustado por laboratorio y ajustado por estación (GLM con y sin cada término, más Mantel-Haenszel por estación), para no atribuir al laboratorio lo que es efecto de composición.
+- **Salida para decidir:** tabla priorizada de estaciones crónicas con intervención "fiscalizar descargas / revisar colector o emisario" (SISS, sanitaria) y con la recomendación de reincorporar los coliformes al POAL en esas estaciones (DIRECTEMAR), porque el POAL dejó de medirlos en 2019.
+- **La antigua RQ3 (multiverso del <LD) pasa a ser RQ2.**
 
-## 3. RQ3 — ¿Qué del dato abierto es falso por el tratamiento del <LD?
+## 3. RQ2 (antes RQ3) — ¿Qué del dato abierto es falso por el tratamiento del <LD?
 Escenarios: `oficial` (el `valor_criterio` del CSV del MMA: LD/2 redondeado), `ld`, `ld2`, `ldraiz2`, `na`, `binario` y `recensura` (re-censura al p95 de los LD de la variable). Referencia: `recensura`, porque es la única que no depende de que el LD cambie.
 
 | Análisis | Conclusión que se compara |
@@ -73,9 +63,8 @@ Escenarios: `oficial` (el `valor_criterio` del CSV del MMA: LD/2 redondeado), `l
 Salida: el % de conclusiones que cambian respecto de `recensura`, por análisis y escenario, con ejemplos concretos (por ejemplo, "aceites y grasas mejora en N estaciones con `oficial`, y en M con `recensura`").
 
 ## 4. App Streamlit (solo lee `resultados/v3/`)
-1. Presentación (el problema, las 3 RQ y para quién sirve cada una).
+1. Presentación (el problema, las 2 RQ y para quién sirve cada una).
 2. Datos y calidad (censura, fechas de campaña, laboratorios, lluvia disponible).
-3. RQ1: ¿crónica o por lluvia? (tasa con y sin lluvia, dosis-respuesta, estaciones con IC).
-4. RQ2: tipos de estación (mapa, perfiles, clustering contra regla, tabla de intervenciones).
-5. RQ3: lo que cambia según el <LD.
-6. Conclusiones y limitaciones.
+3. RQ1: dónde es crónica (tabla priorizada y mapa con IC de Wilson; efecto de la lluvia crudo y ajustado; contraste conteo frente a modelo).
+4. RQ2: qué cambia según el tratamiento del <LD.
+5. Conclusiones y limitaciones.
