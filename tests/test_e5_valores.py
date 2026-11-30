@@ -129,6 +129,98 @@ def test_reclasificacion_por_laboratorio(hacer_filas, cat):
     assert not out.reclasificado_ld.any()
 
 
+# --- exacto = LD concentrado en un año -----------------------------------------------
+
+PLOMO = dict(parametro="Plomo Total", unidad="ug/L")
+
+
+def _por_anio(hacer_filas, cat, filas, **kw):
+    """Filas (anio, valor_lab) con una fecha diaria distinta por fila dentro de cada año."""
+    fechas, vistos = [], {}
+    for anio, _ in filas:
+        k = vistos.get(anio, 0)
+        vistos[anio] = k + 1
+        fechas.append(str((pd.Timestamp(f"{anio}-01-01") + pd.Timedelta(days=k)).date()))
+    v = [str(x) for _, x in filas]
+    crit = [x.lstrip("<>") for x in v]
+    return _e4(hacer_filas(valor_lab=v, valor_criterio=crit, fecha=fechas, **kw), cat)
+
+
+def _filas_2005_2010(n_exactos, n_censurados, ld):
+    """Años 2005–2010 con exactos variados (nunca iguales a `ld`) y censurados `<ld`."""
+    filas = []
+    for i, anio in enumerate(range(2005, 2011)):
+        filas += [(anio, round(1.0 + 0.1 * k + i, 1)) for k in range(n_exactos // 6)]
+        filas += [(anio, f"<{ld}")] * (n_censurados // 6 + (i < n_censurados % 6))
+    return filas
+
+
+def test_reclasifica_ld_concentrado_en_un_anio(hacer_filas, cat):
+    filas = ([(2002, 50)] * 10 + [(2002, v) for v in (7.3, 8.1, 9.4, 6.2, 5.5)]
+             + _filas_2005_2010(300, 50, 50))
+    df = _por_anio(hacer_filas, cat, filas, **PLOMO)
+    reg = R()
+    out = reclasificar_exacto_igual_ld(df, reg)
+    re = out[out.id_fila.between(1, 10)]
+    assert (re.censura == "izq").all() and (re.operador == "<").all()
+    assert (re.ld == 50).all() and re.valor.isna().all() and re.reclasificado_ld.all()
+    resto = out[out.id_fila.between(11, 15)]
+    assert (resto.censura == "ninguna").all() and resto.valor.notna().all()
+    assert out.reclasificado_ld.sum() == 10
+    assert _n(reg, "reclasificado_ld_anio") == 10 and _n(reg, "reclasificado_ld") == 0
+
+
+def test_ld_por_anio_bajo_20pct_del_anio_no_se_toca(hacer_filas, cat):
+    # 3 de 20 exactos de 2002 (15 %): no alcanza el 20 % del año
+    filas = ([(2002, 50)] * 3 + [(2002, 1.0 + 0.1 * k) for k in range(17)]
+             + _filas_2005_2010(300, 50, 50))
+    df = _por_anio(hacer_filas, cat, filas, **PLOMO)
+    reg = R()
+    out = reclasificar_exacto_igual_ld(df, reg)
+    assert not out.reclasificado_ld.any()
+    assert _n(reg, "reclasificado_ld_anio") == 0
+
+
+def test_ld_por_anio_exige_un_ld_censurado_del_grupo(hacer_filas, cat):
+    # el grupo solo tiene censurados `<10`: los exactos de 50 no corresponden a ningún LD
+    filas = ([(2002, 50)] * 10 + [(2002, 7.3)] * 5 + _filas_2005_2010(300, 50, 10))
+    df = _por_anio(hacer_filas, cat, filas, **PLOMO)
+    out = reclasificar_exacto_igual_ld(df, R())
+    assert not out.reclasificado_ld.any()
+
+
+def test_ld_por_anio_no_cruza_laboratorios(hacer_filas, cat):
+    # los LD censurados son de SGS; los exactos de 50 concentrados en 2002 son de otro laboratorio
+    filas = [(2002, 50)] * 10 + [(2002, 7.3)] * 5 + _filas_2005_2010(300, 50, 50)
+    lab = ["ANAM"] * 15 + ["SGS"] * (len(filas) - 15)
+    df = _por_anio(hacer_filas, cat, filas, laboratorio=lab, **PLOMO)
+    out = reclasificar_exacto_igual_ld(df, R())
+    assert not out.reclasificado_ld.any()
+
+
+def test_fila_de_la_primera_pasada_no_se_vuelve_a_contar_por_anio(hacer_filas, cat):
+    # 50 es ≥ 20 % de los exactos del grupo entero: la reclasifica la primera pasada y la
+    # segunda ya no la cuenta
+    filas = ([(2002, 50)] * 10 + [(2002, 7.3)] * 5 + [(2003, 50)] * 10 + [(2003, 8.4)] * 5
+             + [(2004, v) for v in (6.1, 6.2, 6.3, 6.4, 6.5)] + [(2004, "<50")] * 5)
+    df = _por_anio(hacer_filas, cat, filas, **PLOMO)
+    reg = R()
+    out = reclasificar_exacto_igual_ld(df, reg)
+    assert out.reclasificado_ld.sum() == 20
+    assert _n(reg, "reclasificado_ld") == 20 and _n(reg, "reclasificado_ld_anio") == 0
+
+
+def test_microbiologica_no_se_reclasifica_por_anio(hacer_filas, cat):
+    filas = ([(2002, 2)] * 10 + [(2002, 4.5)] * 5 + _filas_2005_2010(300, 50, 2))
+    df = _por_anio(hacer_filas, cat, filas, parametro="Coliformes Fecales", unidad="NMP/100 ml")
+    reg = R()
+    out = reclasificar_exacto_igual_ld(df, reg)
+    dos = out[out.id_fila.between(1, 10)]
+    assert (dos.censura == "ninguna").all() and (dos.valor == 2.0).all()
+    assert not out.reclasificado_ld.any()
+    assert _n(reg, "reclasificado_ld_anio") == 0 and _n(reg, "reclasificado_ld") == 0
+
+
 # --- imposibles y ceros -------------------------------------------------------------
 
 def test_oxigeno_33_es_imposible(hacer_filas, cat):

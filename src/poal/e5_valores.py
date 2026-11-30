@@ -12,6 +12,12 @@ Un valor anulado queda como NaN, conserva su fila y lleva su bandera.
   exactos iguales a L son ≥ 20 % de los exactos originales del grupo, pasan a censura 'izq' con
   ld = L (el denominador no cambia al reclasificar otro L). No aplica a la familia
   microbiológica: las tablas NMP dan valores discretos reales que coinciden con el LD.
+- Exacto = LD censurado, por año: segunda pasada sobre los exactos que quedan tras la primera, por
+  (variable, matriz, laboratorio_norm, anio). Los LD son los del grupo sin año; un exacto igual a
+  alguno se reclasifica si esos exactos son ≥ 20 % de los exactos de ese año. Atrapa el LD
+  guardado como valor en un solo año (SGS 2002-2003, 2007), que diluido en todo el grupo no llega
+  al 20 %. Las filas de la primera pasada no cuentan ni se reclasifican de nuevo; las de años sin
+  fecha (`anio` NaN) no entran. Misma exención microbiológica.
 - Imposibles: valor fuera de [min_fisico, max_fisico] del catálogo.
 - Ceros: valor exacto 0 fuera de granulometría.
 - Redundancia: fosfato_p y fosforo_total exactos e iguales en la misma muestra
@@ -34,7 +40,7 @@ FAMILIA_SIN_CEROS = "granulometria"
 FAMILIA_SIN_RECLASIFICAR = "microbiologica"  # NMP: valores discretos legítimos (1.8, 2…)
 VARIABLES_REDUNDANTES = ("fosfato_p", "fosforo_total")
 REGLAS = ["escala_corregida", "escala_invalida", "escala_sin_mediana", "reclasificado_ld",
-          "imposible", "cero_relleno", "redundante"]
+          "reclasificado_ld_anio", "imposible", "cero_relleno", "redundante"]
 _EJ = ["id_fila", "id_estacion", "fecha", "matriz", "variable", "laboratorio_norm", "valor", "ld"]
 
 
@@ -84,33 +90,51 @@ def _clave_ld(x: float) -> float:
     return float(f"{x:.10g}")
 
 
-def reclasificar_exacto_igual_ld(df: pd.DataFrame, reg: Registro) -> pd.DataFrame:
-    out = df.copy()
-    out["reclasificado_ld"] = False
-    exactas = _exactas(out) & (out["familia"] != FAMILIA_SIN_RECLASIFICAR)
-    izq = _activas(out) & (out["censura"] == "izq") & out["ld"].notna()
+def _lds_por_grupo(df: pd.DataFrame) -> pd.Series:
+    izq = _activas(df) & (df["censura"] == "izq") & df["ld"].notna()
+    return (df.loc[izq].assign(_l=df.loc[izq, "ld"].map(_clave_ld))
+            .groupby(GRUPO, dropna=False)["_l"].unique())
 
-    lds = (out.loc[izq].assign(_l=out.loc[izq, "ld"].map(_clave_ld))
-           .groupby(GRUPO, dropna=False)["_l"].unique())
-    marcar: list = []
-    for clave, g in out.loc[exactas].groupby(GRUPO, dropna=False):
-        if clave not in lds.index:
+
+def _iguales_a_ld(exactas: pd.DataFrame, lds: pd.Series, por: list[str]) -> pd.Series:
+    """LD por índice de los exactos iguales a un LD del grupo y ≥ FRACCION_LD de su `por`."""
+    hallados = []
+    for clave, g in exactas.groupby(por, dropna=False):
+        grupo = clave[:len(GRUPO)]
+        if grupo not in lds.index:
             continue
         valores = g["valor"].to_numpy()
         tomadas = np.zeros(len(g), dtype=bool)
-        for ld in sorted(lds.loc[clave]):  # cada LD contra el conjunto exacto original
+        for ld in sorted(lds.loc[grupo]):  # cada LD contra el conjunto exacto original
             iguales = np.isclose(valores, ld, rtol=1e-9, atol=0) & ~tomadas
             if iguales.sum() and iguales.sum() >= FRACCION_LD * len(g):
                 tomadas |= iguales
-                idx = g.index[iguales]
-                out.loc[idx, "ld"] = ld
-                marcar.extend(idx)
+                hallados.append(pd.Series(ld, index=g.index[iguales]))
+    return pd.concat(hallados) if hallados else pd.Series(dtype=float)
 
-    ej = out.loc[marcar, _EJ]
-    out.loc[marcar, ["censura", "operador"]] = ["izq", "<"]
-    out.loc[marcar, "valor"] = np.nan
-    out.loc[marcar, "reclasificado_ld"] = True
-    reg.agregar(ETAPA, "reclasificado_ld", len(marcar), ej)
+
+def _pasar_a_censurados(out: pd.DataFrame, hallados: pd.Series, reg: Registro, regla: str) -> None:
+    idx = hallados.index
+    out.loc[idx, "ld"] = hallados
+    ej = out.loc[idx, _EJ]
+    out.loc[idx, ["censura", "operador"]] = ["izq", "<"]
+    out.loc[idx, "valor"] = np.nan
+    out.loc[idx, "reclasificado_ld"] = True
+    reg.agregar(ETAPA, regla, len(idx), ej)
+
+
+def reclasificar_exacto_igual_ld(df: pd.DataFrame, reg: Registro) -> pd.DataFrame:
+    out = df.copy()
+    out["reclasificado_ld"] = False
+    lds = _lds_por_grupo(out)
+    sin_micro = out["familia"] != FAMILIA_SIN_RECLASIFICAR
+
+    exactas = _exactas(out) & sin_micro
+    _pasar_a_censurados(out, _iguales_a_ld(out.loc[exactas], lds, GRUPO), reg, "reclasificado_ld")
+
+    exactas = _exactas(out) & sin_micro & out["anio"].notna()
+    _pasar_a_censurados(out, _iguales_a_ld(out.loc[exactas], lds, GRUPO + ["anio"]), reg,
+                        "reclasificado_ld_anio")
     return out
 
 
