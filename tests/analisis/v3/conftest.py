@@ -39,6 +39,29 @@ def construir_larga(filas: list[dict]) -> pd.DataFrame:
     return df[[c for c in ORDEN if c in df.columns] + extras].reset_index(drop=True)
 
 
+def construir_cr2(estaciones: list[dict],
+                  series: dict[str, pd.Series]) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(pr, estaciones) en memoria con el formato que devuelve cargar_cr2.
+
+    `estaciones` lleva un dict por pluviómetro con `codigo`, `latitud` y `longitud`
+    (`nombre` y `altura` se completan). `series` mapea cada código a una Series de
+    precipitación diaria indexada por fecha; `pr` queda con índice diario continuo
+    (los días ausentes son NaN) y float32.
+    """
+    est = pd.DataFrame([{"nombre": e["codigo"], "altura": 0.0, **e} for e in estaciones])
+    est = est[["codigo", "nombre", "altura", "latitud", "longitud"]]
+    pr = pd.DataFrame({c: pd.Series(s).astype("float32") for c, s in series.items()})
+    pr.index = pd.to_datetime(pr.index)
+    pr = pr.sort_index().asfreq("D").astype("float32")
+    pr.index.name = "fecha"
+    return pr[est["codigo"].tolist()], est
+
+
 @pytest.fixture
 def hacer_larga():
     return construir_larga
+
+
+@pytest.fixture
+def hacer_cr2():
+    return construir_cr2
