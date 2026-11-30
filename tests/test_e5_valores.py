@@ -13,6 +13,7 @@ from poal.e5_valores import (
     aplicar_reglas_valores,
     corregir_escala,
     marcar_redundantes,
+    marcar_unidad_incierta,
     reclasificar_exacto_igual_ld,
 )
 
@@ -305,6 +306,129 @@ def test_fosfato_identico_a_fosforo_total_marca_redundante(hacer_filas, cat):
     assert _n(reg, "redundante") == 2
 
 
+# --- unidad incierta (ANAM frente a SGS) -------------------------------------------------
+
+CADMIO = dict(parametro="Cadmio Disuelto", unidad="ug/L")
+COBRE = dict(parametro="Cobre Disuelto", unidad="ug/L")
+ESTACIONES = ["001-A-An", "001-A-Sr", "005-A-Chn", "005-A-Pg", "010-A-Ar"]
+
+
+def _sgs_y_anam(hacer_filas, cat, sgs, anam, n_est=4, **kw):
+    """Por estación, mediciones exactas de SGS (2010) y de ANAM (2020), con fechas distintas."""
+    filas = []
+    for est in ESTACIONES[:n_est]:
+        filas += [(est, "SGS", f"2010-01-{k + 1:02d}", v) for k, v in enumerate(sgs)]
+        filas += [(est, "ANAM", f"2020-01-{k + 1:02d}", v) for k, v in enumerate(anam)]
+    v = [str(x) for *_, x in filas]
+    return _e4(hacer_filas(cod_estacion=[f[0] for f in filas], laboratorio=[f[1] for f in filas],
+                           fecha=[f[2] for f in filas], valor_lab=v, valor_criterio=v, **kw), cat)
+
+
+def test_marca_grupo_anam_40x_sobre_sgs(hacer_filas, cat):
+    df = _sgs_y_anam(hacer_filas, cat, [0.09, 0.11], [3.6, 4.4], **CADMIO)
+    reg = R()
+    out = marcar_unidad_incierta(df, reg)
+    anam = out.laboratorio_norm == "ANAM"
+    assert anam.sum() == 8 and out.loc[anam, "unidad_incierta"].all()
+    assert not out.loc[~anam, "unidad_incierta"].any()
+    assert out.unidad_incierta.dtype == bool
+    assert _n(reg, "unidad_incierta") == 8
+
+
+def test_no_marca_si_razon_menor_a_factor(hacer_filas, cat):
+    df = _sgs_y_anam(hacer_filas, cat, [0.09, 0.11], [0.27, 0.33], **CADMIO)
+    reg = R()
+    out = marcar_unidad_incierta(df, reg)
+    assert not out.unidad_incierta.any()
+    assert _n(reg, "unidad_incierta") == 0
+
+
+def test_no_marca_con_pocas_estaciones_comunes(hacer_filas, cat):
+    df = _sgs_y_anam(hacer_filas, cat, [0.09, 0.11], [3.6, 4.4], n_est=2, **CADMIO)
+    out = marcar_unidad_incierta(df, R())
+    assert not out.unidad_incierta.any()
+
+
+def test_razon_igual_al_factor_marca(hacer_filas, cat):
+    df = _sgs_y_anam(hacer_filas, cat, [0.1], [1.0], n_est=3, **CADMIO)
+    out = marcar_unidad_incierta(df, R())
+    assert out.loc[out.laboratorio_norm == "ANAM", "unidad_incierta"].all()
+
+
+def test_anam_muy_bajo_frente_a_sgs_tambien_marca(hacer_filas, cat):
+    df = _sgs_y_anam(hacer_filas, cat, [4.0, 4.4], [0.09, 0.11], **CADMIO)
+    out = marcar_unidad_incierta(df, R())
+    assert out.loc[out.laboratorio_norm == "ANAM", "unidad_incierta"].all()
+    assert not out.loc[out.laboratorio_norm == "SGS", "unidad_incierta"].any()
+
+
+def test_estaciones_sin_ambos_laboratorios_no_cuentan(hacer_filas, cat):
+    # ANAM mide en 4 estaciones pero solo 2 tienen también SGS
+    df = _sgs_y_anam(hacer_filas, cat, [0.09, 0.11], [3.6, 4.4], **CADMIO)
+    sin_ref = df.id_estacion.isin(ESTACIONES[2:]) & (df.laboratorio_norm == "SGS")
+    out = marcar_unidad_incierta(df[~sin_ref], R())
+    assert not out.unidad_incierta.any()
+
+
+def test_unidad_incierta_por_variable_y_matriz(hacer_filas, cat):
+    cd = _sgs_y_anam(hacer_filas, cat, [0.09, 0.11], [3.6, 4.4], **CADMIO)
+    cu = _sgs_y_anam(hacer_filas, cat, [0.9, 1.1], [0.9, 1.1], **COBRE)
+    sed = _sgs_y_anam(hacer_filas, cat, [0.9, 1.1], [0.9, 1.1], **CADMIO).assign(
+        matriz="Sedimento Marino")
+    out = marcar_unidad_incierta(pd.concat([cd, cu, sed], ignore_index=True), R())
+    marcadas = out[out.unidad_incierta]
+    assert len(marcadas) == 8 and set(marcadas.laboratorio_norm) == {"ANAM"}
+    assert set(marcadas.variable) == {"cadmio_disuelto"} and set(marcadas.matriz) == {"Agua de Mar"}
+    anam = out.laboratorio_norm == "ANAM"
+    assert anam.sum() == 24 and not out.loc[anam & (out.variable == "cobre_disuelto"), "unidad_incierta"].any()
+    assert not out.loc[anam & (out.matriz == "Sedimento Marino"), "unidad_incierta"].any()
+
+
+def test_unidad_incierta_marca_censuradas_pero_no_excluidas(hacer_filas, cat):
+    df = _sgs_y_anam(hacer_filas, cat, [0.09, 0.11], [3.6, 4.4], **CADMIO)
+    cens = (df.laboratorio_norm == "ANAM") & (df.id_estacion == ESTACIONES[0]) & (df.fecha.dt.day == 1)
+    df.loc[cens, ["censura", "ld", "valor"]] = ["izq", 4.0, np.nan]
+    excl = (df.laboratorio_norm == "ANAM") & (df.id_estacion == ESTACIONES[1]) & (df.fecha.dt.day == 2)
+    df.loc[excl, "excluida"] = True
+    out = marcar_unidad_incierta(df, R())
+    assert out.loc[cens, "unidad_incierta"].all()
+    assert not out.loc[excl, "unidad_incierta"].any()
+    anam_activas = (out.laboratorio_norm == "ANAM") & ~out.excluida
+    assert out.loc[anam_activas, "unidad_incierta"].all()
+
+
+def test_excluidas_no_entran_a_las_medianas(hacer_filas, cat):
+    df = _sgs_y_anam(hacer_filas, cat, [0.09, 0.11], [3.6, 4.4], **CADMIO)
+    df.loc[df.id_estacion.isin(ESTACIONES[2:]) & (df.laboratorio_norm == "SGS"), "excluida"] = True
+    out = marcar_unidad_incierta(df, R())
+    assert not out.unidad_incierta.any()
+
+
+def test_unidad_incierta_no_cambia_valores_ni_muta_entrada(hacer_filas, cat):
+    df = _sgs_y_anam(hacer_filas, cat, [0.09, 0.11], [3.6, 4.4], **CADMIO)
+    copia = df.copy()
+    out = marcar_unidad_incierta(df, R())
+    pd.testing.assert_frame_equal(df, copia)
+    pd.testing.assert_frame_equal(out.drop(columns="unidad_incierta"), df)
+
+
+def test_unidad_incierta_parametros_lab_ref_factor_y_minimo(hacer_filas, cat):
+    df = _sgs_y_anam(hacer_filas, cat, [0.09, 0.11], [0.27, 0.33], **CADMIO)
+    assert not marcar_unidad_incierta(df, R()).unidad_incierta.any()
+    out = marcar_unidad_incierta(df, R(), factor=2.0)
+    assert out.loc[out.laboratorio_norm == "ANAM", "unidad_incierta"].all()
+    assert not marcar_unidad_incierta(df, R(), factor=2.0, min_estaciones=5).unidad_incierta.any()
+    inv = marcar_unidad_incierta(df, R(), lab="SGS", ref="ANAM", factor=2.0)
+    assert inv.loc[inv.laboratorio_norm == "SGS", "unidad_incierta"].all()
+
+
+def test_unidad_incierta_sin_laboratorio_de_referencia(hacer_filas, cat):
+    df = _serie(hacer_filas, cat, [1.2, 3.4], laboratorio="ANAM", **CADMIO)
+    reg = R()
+    out = marcar_unidad_incierta(df, reg)
+    assert not out.unidad_incierta.any() and _n(reg, "unidad_incierta") == 0
+
+
 # --- cadena completa -----------------------------------------------------------------
 
 def test_aplicar_reglas_registra_todas_las_reglas(hacer_filas, cat):
@@ -313,8 +437,10 @@ def test_aplicar_reglas_registra_todas_las_reglas(hacer_filas, cat):
     out = aplicar_reglas_valores(df, cat, reg)
     log = reg.a_dataframe()
     assert set(REGLAS) <= set(log[log.etapa == "E5"].regla)
-    for col in ["escala", "reclasificado_ld", "imposible", "cero_relleno", "redundante"]:
+    for col in ["escala", "reclasificado_ld", "imposible", "cero_relleno", "redundante",
+                "unidad_incierta"]:
         assert col in out.columns
+    assert out.unidad_incierta.dtype == bool and not out.unidad_incierta.any()
     assert len(out) == len(df)
 
 

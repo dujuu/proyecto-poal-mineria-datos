@@ -21,7 +21,7 @@ def _e6(df, cat):
 def test_columnas_larga_incluyen_trazabilidad(hacer_filas, cat):
     d = _e6(hacer_filas(), cat)
     for c in ["id_fila", "cod_estacion", "parametro", "unidad", "valor_lab", "cod_informe",
-              "valor", "ld", "censura", "variable", "excluida", "ld_no_informativo"]:
+              "valor", "ld", "censura", "variable", "excluida", "ld_no_informativo", "unidad_incierta"]:
         assert c in COLUMNAS_LARGA
     assert list(vista_larga(d).columns) == COLUMNAS_LARGA
 

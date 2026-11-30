@@ -18,7 +18,7 @@ DERIVADAS = [
     "zona_sacrificio", "coord_dudosa", "cuerpo_agua", "fecha", "anio", "mes", "anio_campana",
     "campana", "mes_atipico", "fecha_aproximada", "temporada", "ventana_principal", "laboratorio_norm", "era_lab",
     "replicas", "ids_fusionados", "fusion_formas", "escala", "reclasificado_ld", "imposible",
-    "cero_relleno", "redundante", "ld_no_informativo", "unidad_corregida",
+    "cero_relleno", "redundante", "unidad_incierta", "ld_no_informativo", "unidad_corregida",
     "unidad_corregida_heredada", "decimal_corregido",
 ]
 COLUMNAS_LARGA = ORIGINALES + DERIVADAS

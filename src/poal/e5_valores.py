@@ -1,8 +1,8 @@
 """E5: reglas de valores (escala, censura mal marcada, imposibles, ceros, redundancia).
 
 Orden: corregir_escala → reclasificar_exacto_igual_ld → anular_imposibles → anular_ceros →
-marcar_redundantes. Las filas con `excluida` pasan sin tocar y no entran en grupos ni medianas.
-Un valor anulado queda como NaN, conserva su fila y lleva su bandera.
+marcar_redundantes → marcar_unidad_incierta. Las filas con `excluida` pasan sin tocar y no entran
+en grupos ni medianas. Un valor anulado queda como NaN, conserva su fila y lleva su bandera.
 
 - Escala, por (variable, matriz, laboratorio_norm), sobre exactos (> 0) de parámetros con
   `aplicar_regla_escala`; requiere ≥ 10 exactos para tener mediana (en log10). Si
@@ -25,6 +25,12 @@ Un valor anulado queda como NaN, conserva su fila y lleva su bandera.
 - Ceros: valor exacto 0 fuera de granulometría.
 - Redundancia: fosfato_p y fosforo_total exactos e iguales en la misma muestra
   (id_estacion, fecha, profundidad, matriz) → `redundante` en ambas filas (se conservan las dos).
+- Unidad incierta, por (variable, matriz): con las estaciones que tienen exactos (> 0 en la mediana)
+  de ANAM y de SGS, se toma por estación la mediana de cada laboratorio; si |mediana entre
+  estaciones de log10(med_ANAM / med_SGS)| ≥ log10(10) y hay ≥ 3 estaciones, todas las filas activas
+  de ANAM de esa (variable, matriz) quedan con `unidad_incierta` (ANAM 2019-2023 sale 10-46 veces
+  sobre SGS en las mismas estaciones, lo que no es plausible). Solo se marca: no se convierte porque
+  no se conoce la unidad verdadera. Se aplica al final, con los valores ya depurados.
 """
 import numpy as np
 import pandas as pd
@@ -43,8 +49,12 @@ RAZON_PICO_LD = 2.0
 FAMILIA_SIN_CEROS = "granulometria"
 FAMILIA_SIN_RECLASIFICAR = "microbiologica"  # NMP: valores discretos legítimos (1.8, 2…)
 VARIABLES_REDUNDANTES = ("fosfato_p", "fosforo_total")
+LAB_UNIDAD_INCIERTA = "ANAM"
+LAB_REFERENCIA = "SGS"
+FACTOR_UNIDAD = 10.0
+MIN_ESTACIONES_UNIDAD = 3
 REGLAS = ["escala_corregida", "escala_invalida", "escala_sin_mediana", "reclasificado_ld",
-          "reclasificado_ld_anio", "imposible", "cero_relleno", "redundante"]
+          "reclasificado_ld_anio", "imposible", "cero_relleno", "redundante", "unidad_incierta"]
 _EJ = ["id_fila", "id_estacion", "fecha", "matriz", "variable", "laboratorio_norm", "valor", "ld"]
 
 
@@ -199,9 +209,30 @@ def marcar_redundantes(df: pd.DataFrame, reg: Registro) -> pd.DataFrame:
     return out
 
 
+def marcar_unidad_incierta(df: pd.DataFrame, reg: Registro, lab: str = LAB_UNIDAD_INCIERTA,
+                           ref: str = LAB_REFERENCIA, factor: float = FACTOR_UNIDAD,
+                           min_estaciones: int = MIN_ESTACIONES_UNIDAD) -> pd.DataFrame:
+    out = df.copy()
+    out["unidad_incierta"] = False
+    exactas = out.loc[_exactas(out) & out["laboratorio_norm"].isin([lab, ref])]
+    por_estacion = (exactas.groupby(["variable", "matriz", "id_estacion", "laboratorio_norm"])["valor"]
+                    .median().unstack("laboratorio_norm").reindex(columns=[lab, ref]).dropna())
+    por_estacion = por_estacion[(por_estacion > 0).all(axis=1)]
+    log_razon = np.log10(por_estacion[lab] / por_estacion[ref])
+    grupos = log_razon.groupby(level=["variable", "matriz"]).agg(["median", "size"])
+    inciertos = grupos.index[(grupos["size"] >= min_estaciones)
+                             & (grupos["median"].abs() >= np.log10(factor))]
+    en_grupo = pd.MultiIndex.from_frame(out[["variable", "matriz"]]).isin(inciertos)
+    marcadas = _activas(out) & (out["laboratorio_norm"] == lab) & en_grupo
+    out.loc[marcadas, "unidad_incierta"] = True
+    reg.agregar(ETAPA, "unidad_incierta", int(marcadas.sum()), out.loc[marcadas, _EJ])
+    return out
+
+
 def aplicar_reglas_valores(df: pd.DataFrame, cat: Catalogos, reg: Registro) -> pd.DataFrame:
     out = corregir_escala(df, cat, reg)
     out = reclasificar_exacto_igual_ld(out, reg)
     out = anular_imposibles(out, cat, reg)
     out = anular_ceros(out, reg)
-    return marcar_redundantes(out, reg)
+    out = marcar_redundantes(out, reg)
+    return marcar_unidad_incierta(out, reg)
