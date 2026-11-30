@@ -125,3 +125,27 @@ def test_mixto_usa_sgs_como_referencia():
     t.loc[otro, "laboratorio_norm"] = "AAA"
     r = modelo_mixto(t, SEMILLA)
     assert r.attrs["laboratorio_referencia"] == "SGS"
+
+
+def test_cronica_requiere_fechas_en_seco():
+    rng = np.random.default_rng(SEMILLA)
+    lluviosa = _tabla([True] * 40, np.full(40, 5.0), estacion="LLUVIOSA")
+    r = modelo_mixto(_estaciones_sinteticas(rng, extra=lluviosa), SEMILLA).set_index("id_estacion")
+    assert r.loc["LLUVIOSA", "n"] == r.loc["LLUVIOSA", "n_lluvia"] == 40
+    assert not r.loc["LLUVIOSA", "cronica"]
+
+
+def test_resumen_cuenta_exc_indeterminada():
+    t = _tabla([True, False, True], [0.0, 0.0, 5.0])
+    t["exc"] = pd.array([True, None, True], dtype="boolean")
+    r = resumen_global(t)
+    assert r.attrs["n_exc_indeterminada"] == 1
+    assert r.attrs["n_sin_lluvia"] == 0
+
+
+def test_mejor_ventana_cuenta_descartadas():
+    t = _tabla([True, False, True, False], [0.0, 2.0, 0.0, 3.0],
+               pr7=[0.0, np.nan, 1.0, 4.0])
+    r = mejor_ventana(t)
+    assert r.attrs["n"] == 3
+    assert r.attrs["n_descartadas"] == 1

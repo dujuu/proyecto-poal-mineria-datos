@@ -57,7 +57,8 @@ def resumen_global(t: pd.DataFrame, umbral_lluvia: float = UMBRAL_LLUVIA_MM) -> 
 
     La fila `frac_exc_en_seco` tiene `n` = excedencias y `k` = excedencias en seco. `or` y `p`
     (lluvia frente a seco, OR condicional y prueba exacta de Fisher) se repiten en las tres filas.
-    `attrs["n_sin_lluvia"]` cuenta las fechas descartadas por no tener `pr3`.
+    `attrs["n_sin_lluvia"]` cuenta las fechas descartadas por no tener `pr3` y
+    `attrs["n_exc_indeterminada"]` las descartadas por tener `exc` desconocido.
     """
     d, sin_lluvia = _preparar(t)
     exc = d["exc"].to_numpy()
@@ -68,6 +69,7 @@ def resumen_global(t: pd.DataFrame, umbral_lluvia: float = UMBRAL_LLUVIA_MM) -> 
     razon, _, _, p = _fisher(llovio, exc)
     salida = pd.DataFrame(filas).assign(**{"or": razon, "p": p})
     salida.attrs["n_sin_lluvia"] = sin_lluvia
+    salida.attrs["n_exc_indeterminada"] = int(t["exc"].isna().sum())
     return salida
 
 
@@ -110,8 +112,11 @@ def mejor_ventana(t: pd.DataFrame, umbral_lluvia: float = UMBRAL_LLUVIA_MM,
 
     Todas las ventanas se comparan sobre las mismas filas (las que tienen todas las `pr{w}`).
     `mejor` marca la ventana de mayor OR entre las que tienen p < 0,05; si ninguna, ninguna.
+    `attrs["n"]` son las filas usadas y `attrs["n_descartadas"]` las que tenían `exc` pero
+    les faltaba alguna `pr{w}`.
     """
-    d = t[t["exc"].notna()].dropna(subset=[f"pr{w}" for w in ventanas])
+    con_exc = t[t["exc"].notna()]
+    d = con_exc.dropna(subset=[f"pr{w}" for w in ventanas])
     exc = d["exc"].astype(bool).to_numpy()
     filas = []
     for w in ventanas:
@@ -123,6 +128,7 @@ def mejor_ventana(t: pd.DataFrame, umbral_lluvia: float = UMBRAL_LLUVIA_MM,
     if significativa.any():
         salida.loc[salida["or"].where(significativa).idxmax(), "mejor"] = True
     salida.attrs["n"] = len(d)
+    salida.attrs["n_descartadas"] = len(con_exc) - len(d)
     return salida
 
 
@@ -162,7 +168,8 @@ def modelo_mixto(t: pd.DataFrame, semilla: int, umbral_lluvia: float = UMBRAL_LL
       logit con sd = sqrt(sd_intercepto² + sd_u²); el posterior variacional es de campo medio,
       así que la independencia es la del propio ajuste (se omite la covarianza real).
     - `log_or_lluvia` = coef. de `llovio` + b_estación, con el mismo tratamiento del IC.
-    - `cronica = p_seco_lo > 0,05`; `por_lluvia = lor_lo > 0`;
+    - `cronica = p_seco_lo > 0,05` y la estación tiene fechas en seco (sin ellas `p_seco` se
+      deduce de las fechas con lluvia, no se observa); `por_lluvia = lor_lo > 0`;
       `estimable = (lor_hi - lor_lo) < log(100)` y además la estación tiene fechas en seco y
       con lluvia (sin uno de los dos la pendiente es solo el prior, no un dato).
       `por_lluvia` exige `estimable`.
@@ -190,6 +197,8 @@ def modelo_mixto(t: pd.DataFrame, semilla: int, umbral_lluvia: float = UMBRAL_LL
         cuerpo_agua=("cuerpo_agua", "first"),
         n=("exc", "size"), k=("exc", "sum"), n_lluvia=("llovio", "sum"))
     salida = conteo.join(efectos, how="left")
+    if salida[["u_media", "b_media"]].isna().any().any():
+        raise ValueError("Hay estaciones de los datos sin efecto aleatorio en el ajuste")
 
     logit = fijos.loc["Intercept", "media"] + salida["u_media"]
     sd_logit = np.sqrt(fijos.loc["Intercept", "sd"] ** 2 + salida["u_sd"] ** 2)
@@ -203,7 +212,7 @@ def modelo_mixto(t: pd.DataFrame, semilla: int, umbral_lluvia: float = UMBRAL_LL
     salida["log_or_lluvia"] = lor
     salida["lor_lo"] = lor - Z95 * sd_lor
     salida["lor_hi"] = lor + Z95 * sd_lor
-    salida["cronica"] = salida["p_seco_lo"] > P_CRONICA
+    salida["cronica"] = (salida["p_seco_lo"] > P_CRONICA) & (salida["n"] > salida["n_lluvia"])
     con_ambos = (salida["n_lluvia"] > 0) & (salida["n_lluvia"] < salida["n"])
     salida["estimable"] = ((salida["lor_hi"] - salida["lor_lo"]) < ANCHO_MAX_LOR) & con_ambos
     salida["por_lluvia"] = (salida["lor_lo"] > 0) & salida["estimable"]

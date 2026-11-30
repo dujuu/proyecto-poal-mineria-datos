@@ -1,0 +1,155 @@
+"""RQ1: prioridad de estaciones con contaminación fecal crónica, por conteo (spec-revision §2)."""
+import warnings
+
+import numpy as np
+import pandas as pd
+import statsmodels.api as sm
+import statsmodels.formula.api as smf
+from statsmodels.stats.contingency_tables import StratifiedTable
+from statsmodels.stats.proportion import proportion_confint
+
+from poal.analisis.v3.lluvia import UMBRAL_LLUVIA_MM
+
+MIN_SECO = 10
+UMBRAL_CRONICA = 0.05
+INTERVENCION = "Fiscalizar descargas y revisar colector/emisario"
+RESPONSABLE = "SISS / sanitaria"
+RECOMENDACION_POAL = "Reincorporar coliformes fecales al POAL en esta estación"
+COLUMNAS_CONTEO = [
+    "id_estacion", "cuerpo_agua", "macrozona", "latitud", "longitud", "n_seco", "k_seco",
+    "tasa_seco", "ic_lo", "ic_hi", "n_lluvia", "k_lluvia", "tasa_lluvia", "anios",
+    "anios_con_exc", "ultimo_anio", "cronica",
+]
+MODELOS = {
+    "crudo": "exc ~ llovio",
+    "+laboratorio": "exc ~ llovio + C(laboratorio_norm)",
+    "+estacion": "exc ~ llovio + C(id_estacion)",
+    "+laboratorio+estacion": "exc ~ llovio + C(laboratorio_norm) + C(id_estacion)",
+}
+
+
+def _con_exc(t: pd.DataFrame, umbral_lluvia: float) -> pd.DataFrame:
+    d = t[t["exc"].notna()].copy()
+    d["exc"] = d["exc"].astype(bool)
+    d["llovio"] = (d["pr3"] >= umbral_lluvia).where(d["pr3"].notna())
+    return d
+
+
+def _wilson(k: pd.Series, n: pd.Series) -> tuple[np.ndarray, np.ndarray]:
+    vacia = n.to_numpy() == 0
+    lo, hi = proportion_confint(k.to_numpy(), np.where(vacia, 1, n.to_numpy()), alpha=0.05,
+                                method="wilson")
+    return np.where(vacia, np.nan, lo), np.where(vacia, np.nan, hi)
+
+
+def conteo_estaciones(t: pd.DataFrame, min_seco: int = MIN_SECO,
+                      umbral_cronica: float = UMBRAL_CRONICA,
+                      umbral_lluvia: float = UMBRAL_LLUVIA_MM) -> pd.DataFrame:
+    """Excedencias por estación en seco (`pr3` < umbral) y con lluvia, con IC de Wilson en seco.
+
+    `cronica = (n_seco >= min_seco) & (ic_lo > umbral_cronica)`; orden por `ic_lo` descendente.
+    Las fechas sin `pr3` no cuentan en seco ni con lluvia, pero sí en la persistencia:
+    `anios`, `anios_con_exc` y `ultimo_anio` (último año **con excedencia**, NaN si no hubo)
+    usan todas las fechas de la estación con `exc` conocido. `attrs["n_sin_lluvia"]` cuenta
+    las fechas sin `pr3`.
+    """
+    d = _con_exc(t, umbral_lluvia)
+    seco = d["llovio"].eq(False)
+    lluvia = d["llovio"].eq(True)
+    d = d.assign(_seco=seco, _k_seco=seco & d["exc"], _lluvia=lluvia,
+                 _k_lluvia=lluvia & d["exc"], _anio_exc=d["anio"].where(d["exc"]))
+    g = d.groupby("id_estacion")
+    salida = g.agg(cuerpo_agua=("cuerpo_agua", "first"), macrozona=("macrozona", "first"),
+                   latitud=("latitud", "first"), longitud=("longitud", "first"),
+                   n_seco=("_seco", "sum"), k_seco=("_k_seco", "sum"),
+                   n_lluvia=("_lluvia", "sum"), k_lluvia=("_k_lluvia", "sum"),
+                   anios=("anio", "nunique"), anios_con_exc=("_anio_exc", "nunique"),
+                   ultimo_anio=("_anio_exc", "max"))
+    for c in ("n_seco", "k_seco", "n_lluvia", "k_lluvia"):
+        salida[c] = salida[c].astype(int)
+    salida["tasa_seco"] = salida["k_seco"] / salida["n_seco"].replace(0, np.nan)
+    salida["ic_lo"], salida["ic_hi"] = _wilson(salida["k_seco"], salida["n_seco"])
+    salida["tasa_lluvia"] = salida["k_lluvia"] / salida["n_lluvia"].replace(0, np.nan)
+    salida["cronica"] = (salida["n_seco"] >= min_seco) & (salida["ic_lo"] > umbral_cronica)
+    salida = (salida.reset_index()[COLUMNAS_CONTEO]
+              .sort_values(["ic_lo", "id_estacion"], ascending=[False, True],
+                           na_position="last", kind="stable")
+              .reset_index(drop=True))
+    salida.attrs["n_sin_lluvia"] = int(d["llovio"].isna().sum())
+    return salida
+
+
+def _glm(formula: str, d: pd.DataFrame) -> tuple[dict, list[str]]:
+    with warnings.catch_warnings(record=True) as avisos:
+        warnings.simplefilter("always")
+        ajuste = smf.glm(formula, d, family=sm.families.Binomial()).fit()
+    lo, hi = ajuste.conf_int().loc["llovio"]
+    fila = {"or": np.exp(ajuste.params["llovio"]), "ic_lo": np.exp(lo), "ic_hi": np.exp(hi),
+            "p": ajuste.pvalues["llovio"]}
+    return fila, [f"{formula}: {a.message}" for a in avisos]
+
+
+def _mantel_haenszel(d: pd.DataFrame) -> dict:
+    tablas = []
+    for _, e in d.groupby("id_estacion"):
+        ll, exc = e["llovio"].to_numpy(bool), e["exc"].to_numpy(bool)
+        tablas.append([[np.sum(ll & exc), np.sum(ll & ~exc)],
+                       [np.sum(~ll & exc), np.sum(~ll & ~exc)]])
+    estrat = StratifiedTable(np.array(tablas, dtype=float).transpose(1, 2, 0))
+    lo, hi = estrat.oddsratio_pooled_confint()
+    return {"or": estrat.oddsratio_pooled, "ic_lo": lo, "ic_hi": hi,
+            "p": estrat.test_null_odds().pvalue}
+
+
+def descomponer_lluvia(t: pd.DataFrame,
+                       umbral_lluvia: float = UMBRAL_LLUVIA_MM) -> pd.DataFrame:
+    """OR de excedencia con lluvia (`pr3` >= umbral) crudo y ajustado, para ver la composición.
+
+    GLM logístico con efectos fijos: `crudo`, `+laboratorio`, `+estacion` y
+    `+laboratorio+estacion` (IC y p de Wald), más Mantel-Haenszel estratificado por estación
+    (p de la prueba CMH). Sin las filas sin `pr3`. Los modelos con estación usan solo las
+    estaciones con fechas con y sin excedencia: las demás no informan del efecto dentro de la
+    estación y harían diverger su efecto fijo. Mantel-Haenszel usa las estaciones con fechas en
+    seco y con lluvia. `n` y `n_estaciones` dicen cuántas filas y estaciones entraron en cada
+    estimación.
+    `attrs["advertencias"]` guarda los avisos de los ajustes.
+    """
+    d = _con_exc(t, umbral_lluvia)
+    d = d[d["llovio"].notna()].copy()
+    d["llovio"] = d["llovio"].astype(float)
+    d["exc"] = d["exc"].astype(float)
+    d["id_estacion"] = d["id_estacion"].astype(str)
+    por_est = d.groupby("id_estacion")
+    varia_exc = d[por_est["exc"].transform("nunique") > 1]
+    ambas = d[por_est["llovio"].transform("nunique") > 1]
+
+    filas, advertencias = [], []
+    for modelo, formula in MODELOS.items():
+        datos = varia_exc if "id_estacion" in formula else d
+        fila, avisos = _glm(formula, datos)
+        advertencias += avisos
+        filas.append({"modelo": modelo, **fila, "n": len(datos),
+                      "n_estaciones": datos["id_estacion"].nunique()})
+    filas.append({"modelo": "mantel_haenszel", **_mantel_haenszel(ambas), "n": len(ambas),
+                  "n_estaciones": ambas["id_estacion"].nunique()})
+    salida = pd.DataFrame(filas)
+    salida.attrs["advertencias"] = advertencias
+    return salida
+
+
+def contraste_modelo(conteo: pd.DataFrame, mixto: pd.DataFrame) -> dict:
+    """Jaccard entre las crónicas por conteo y por el modelo mixto (1 si ambas listas vacías)."""
+    a = set(conteo.loc[conteo["cronica"].astype(bool), "id_estacion"])
+    b = set(mixto.loc[mixto["cronica"].astype(bool), "id_estacion"])
+    union = a | b
+    return {"jaccard": len(a & b) / len(union) if union else 1.0,
+            "solo_conteo": sorted(a - b), "solo_modelo": sorted(b - a),
+            "n_conteo": len(a), "n_modelo": len(b)}
+
+
+def tabla_prioridad(conteo: pd.DataFrame) -> pd.DataFrame:
+    """Solo las estaciones crónicas, en el orden del conteo, con la acción y su responsable."""
+    return (conteo[conteo["cronica"].astype(bool)]
+            .assign(intervencion=INTERVENCION, responsable=RESPONSABLE,
+                    recomendacion_poal=RECOMENDACION_POAL)
+            .reset_index(drop=True))
