@@ -46,9 +46,14 @@ def recensurar(valor: pd.Series, ld: pd.Series, censura: pd.Series, ld_comun: fl
     return res.mask(bajo, ld_comun / 2).astype(float)
 
 
-def ld_comun(ld: pd.Series, censura: pd.Series) -> float:
-    """Percentil 95 de los LD de las filas censuradas por la izquierda (NaN si no hay)."""
-    lds = pd.Series(ld)[(pd.Series(censura) == "izq").to_numpy()].dropna()
+def ld_comun(ld: pd.Series, censura: pd.Series, ldni: pd.Series | None = None) -> float:
+    """Percentil 95 de los LD de las filas 'izq' (NaN si no hay). Excluye las filas con `ldni`
+    (LD no informativo): valen NaN en todos los escenarios y sus LD altos degenerarían la
+    referencia (Ruling R14)."""
+    usar = (pd.Series(censura) == "izq").to_numpy()
+    if ldni is not None:
+        usar &= ~(pd.Series(ldni) == True).to_numpy(dtype=bool, na_value=False)  # noqa: E712
+    lds = pd.Series(ld)[usar].dropna()
     return float(np.percentile(lds, PERCENTIL_LD_COMUN)) if len(lds) else float("nan")
 
 
@@ -58,13 +63,15 @@ def valor_escenario(valor: pd.Series, ld: pd.Series, censura: pd.Series, escenar
     """Valor de una serie (una variable) en un escenario determinista.
 
     `binario` vale 1/0 (detectado/no) solo si `binaria`; si no, cae en ld2. `recensura` usa
-    `ld_com` (por defecto, `ld_comun` de la propia serie). Las filas con `ldni` quedan en NaN.
+    `ld_com` (por defecto, `ld_comun` de la propia serie sin las filas `ldni`). Las filas con `ldni` quedan en NaN.
     """
     metodo = escenario
     if escenario == "binario":
         metodo = "binario" if binaria else "ld2"
     if metodo == "recensura":
-        res = recensurar(valor, ld, censura, ld_comun(ld, censura) if ld_com is None else ld_com)
+        if ld_com is None:
+            ld_com = ld_comun(ld, censura, ldni)
+        res = recensurar(valor, ld, censura, ld_com)
     else:
         res = aplicar_censura(valor, ld, censura, metodo)
     if ldni is not None:

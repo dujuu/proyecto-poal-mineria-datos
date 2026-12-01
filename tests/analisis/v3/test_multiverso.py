@@ -192,3 +192,12 @@ def test_ejecutar_multiverso_resumen_y_control_negativo():
     assert list(ej.columns) == ["analisis", "escenario", "variable", "n_mejora", "n_empeora"]
     fila = ej[(ej["escenario"] == "ld2") & (ej["variable"] == "aceites_grasas")].iloc[0]
     assert (fila["n_mejora"], fila["n_empeora"]) == (3, 0)
+
+
+def test_recensura_larga_excluye_ld_no_informativo_del_ld_comun():
+    filas = [dict(valor=nan, ld=1.0, censura="izq", variable="cobre_total")] * 19
+    filas += [dict(valor=nan, ld=50.0, censura="izq", variable="cobre_total"),
+              dict(valor=3.0, censura="ninguna", variable="cobre_total")]
+    larga = construir_larga(filas).assign(ld_no_informativo=[False] * 19 + [True, False])
+    r = aplicar_escenario_larga(larga, "recensura")
+    np.testing.assert_allclose(r["valor_esc"], [0.5] * 19 + [nan, 3.0])

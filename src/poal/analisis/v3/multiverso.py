@@ -12,7 +12,7 @@ from scipy.stats import false_discovery_control, kendalltau, spearmanr
 
 from poal.analisis.config import SEMILLA
 from poal.analisis.datos import cargar_larga
-from poal.analisis.escenarios import ld_comun, valor_escenario
+from poal.analisis.escenarios import valor_escenario
 from poal.analisis.v3.excedencias import COLUMNAS_LARGA_V3, tabla_excedencias
 from poal.lectura import leer_original
 from poal.rutas import CRUDO, LARGA
@@ -97,7 +97,7 @@ def aplicar_escenario_larga(larga: pd.DataFrame, escenario: str,
 
     Usa `escenarios.valor_escenario` por variable: `binario` es detectado (1) / no (0) en
     todas las variables y `recensura` usa el p95 de los LD censurados de cada variable en
-    la larga recibida. `oficial` toma `valor_oficial` (o la Series `oficial` dada) y no aplica
+    la larga recibida, sin las filas `ld_no_informativo` (Ruling R14). `oficial` toma `valor_oficial` (o la Series `oficial` dada) y no aplica
     `ld_no_informativo`, porque representa al usuario del dato abierto.
     """
     if escenario not in ESCENARIOS_V3:
@@ -111,8 +111,7 @@ def aplicar_escenario_larga(larga: pd.DataFrame, escenario: str,
         for _, g in out.groupby("variable", sort=False):
             out.loc[g.index, "valor_esc"] = valor_escenario(
                 g["valor"], g["ld"], g["censura"], escenario, binaria=True,
-                ldni=None if ldni is None else ldni.loc[g.index],
-                ld_com=ld_comun(g["ld"], g["censura"])).to_numpy()
+                ldni=None if ldni is None else ldni.loc[g.index]).to_numpy()
     out["escenario"] = escenario
     return out
 

@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from poal.analisis.escenarios import (aplicar_escenario, fraccion_censura, recensurar,
+from poal.analisis.escenarios import (aplicar_escenario, fraccion_censura, ld_comun, recensurar,
                                       valor_escenario, variables_binarias)
 
 nan = np.nan
@@ -89,3 +89,15 @@ def test_valor_escenario_por_serie_respeta_ld_no_informativo():
                         pd.Series(["izq", "ninguna"]), "ld",
                         ldni=pd.Series([True, False]))
     assert np.isnan(r.iloc[0]) and r.iloc[1] == 4.0
+
+
+def test_ld_comun_excluye_ld_no_informativo(hacer_muestras):
+    ld = pd.Series([1.0] * 19 + [50.0])
+    cens = pd.Series(["izq"] * 20)
+    ldni = pd.Series([False] * 19 + [True])
+    assert ld_comun(ld, cens) > 1.0
+    assert ld_comun(ld, cens, ldni=ldni) == 1.0
+    m = hacer_muestras(cobre_total=[(nan, l, "izq") for l in ld] + [(3.0, nan, "ninguna")])
+    m.loc[19, "cobre_total__ldni"] = True
+    r = aplicar_escenario(m, "recensura", ["cobre_total"], binarias=[])
+    np.testing.assert_allclose(r.cobre_total, [0.5] * 19 + [nan, 3.0])
