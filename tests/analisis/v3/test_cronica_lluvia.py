@@ -108,6 +108,16 @@ def test_mixto_separa_cronica_de_lluvia():
     assert (r["log_or_lluvia"] <= r["lor_hi"]).all()
 
 
+def test_mixto_es_determinista_con_la_misma_semilla():
+    """`fit_vb` sortea sus valores iniciales: sin un `rng` fijo, dos ajustes difieren en ~1e-7."""
+    t = _estaciones_sinteticas(np.random.default_rng(SEMILLA))
+    a = modelo_mixto(t, SEMILLA)
+    b = modelo_mixto(t, SEMILLA)
+    pd.testing.assert_frame_equal(a, b, check_exact=True)
+    assert a.attrs["fe"] == b.attrs["fe"]
+    assert a.attrs["sd_aleatorios"] == b.attrs["sd_aleatorios"]
+
+
 def test_estacion_toda_seca_no_estimable():
     rng = np.random.default_rng(SEMILLA)
     seca = _tabla(_bernoulli(rng, 0.05, 40), np.zeros(40), estacion="SECA")

@@ -19,33 +19,33 @@
     "laboratorio_referencia": "SGS",
     "fe": {
       "Intercept": {
-        "media": -4.754036469171911,
-        "sd": 0.0914238690612664
+        "media": -4.754036765980757,
+        "sd": 0.09142381202254236
       },
       "C(laboratorio_norm, Treatment(reference='SGS'))[T.Ambiotec]": {
-        "media": 0.3068234488926127,
-        "sd": 0.29611450422751484
+        "media": 0.3068232603937937,
+        "sd": 0.2961144697498403
       },
       "C(laboratorio_norm, Treatment(reference='SGS'))[T.CENMA]": {
-        "media": -1.5674929618475297,
-        "sd": 0.8094791051684913
+        "media": -1.5674928203463927,
+        "sd": 0.8094789021952005
       },
       "C(laboratorio_norm, Treatment(reference='SGS'))[T.Fundación Chile]": {
-        "media": 1.2362149533887747,
-        "sd": 0.15231132477837006
+        "media": 1.236214941807136,
+        "sd": 0.15231135848269456
       },
       "C(laboratorio_norm, Treatment(reference='SGS'))[T.Ingemar]": {
-        "media": -0.30912377942630465,
-        "sd": 0.5890744383686372
+        "media": -0.30912364715398144,
+        "sd": 0.5890743911762327
       },
       "llovio": {
-        "media": 0.4900733759455986,
-        "sd": 0.15489329386907863
+        "media": 0.4900733722128265,
+        "sd": 0.15489325718140176
       }
     },
     "sd_aleatorios": {
-      "est": 1.5953625562258766,
-      "est_ll": 0.30111887727555636
+      "est": 1.595362539995645,
+      "est_ll": 0.301118851844228
     },
     "advertencias": []
   },

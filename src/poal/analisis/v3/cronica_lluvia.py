@@ -158,8 +158,10 @@ def modelo_mixto(t: pd.DataFrame, semilla: int, umbral_lluvia: float = UMBRAL_LL
                  ) -> pd.DataFrame:
     """Logística bayesiana mixta `exc ~ llovio + laboratorio`, intercepto y pendiente por estación.
 
-    Se ajusta con `fit_vb` (Bayes variacional de campo medio), que es determinista: `semilla`
-    se acepta por la convención del proyecto y no se usa. El laboratorio de referencia es SGS
+    Se ajusta con `fit_vb` (Bayes variacional de campo medio). `fit_vb` sortea los valores
+    iniciales de las desviaciones posteriores; sin un generador fijo, dos ajustes iguales difieren
+    en torno a 1e-7. Por eso se le pasa `np.random.default_rng(semilla)` y el resultado es
+    idéntico bit a bit con la misma `semilla`. El laboratorio de referencia es SGS
     (`attrs["laboratorio_referencia"]`); si no hay SGS, el más frecuente. Por eso `p_seco` es la
     probabilidad en seco **con SGS** para toda estación, también para las que solo midió otro
     laboratorio (el efecto del laboratorio se descuenta).
@@ -188,7 +190,7 @@ def modelo_mixto(t: pd.DataFrame, semilla: int, umbral_lluvia: float = UMBRAL_LL
         formula, {"est": "0 + C(id_estacion)", "est_ll": "0 + C(id_estacion):llovio"}, d)
     with warnings.catch_warnings(record=True) as avisos:
         warnings.simplefilter("always")
-        resultado = modelo.fit_vb()
+        resultado = modelo.fit_vb(rng=np.random.default_rng(semilla))
 
     fijos = pd.DataFrame({"media": resultado.fe_mean, "sd": resultado.fe_sd},
                          index=modelo.exog_names)

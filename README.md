@@ -23,7 +23,7 @@ Verifica el sha256 del CSV original (`data/raw/SHA256SUMS`), aplica las etapas E
 uv run pytest -m "lento or not lento"
 ```
 
-Las pruebas marcadas `lento` leen el CSV original completo (32 MB). `uv run pytest -q` corre las mismas: 328 pruebas.
+Las pruebas marcadas `lento` leen el CSV original completo (32 MB). `uv run pytest -q` corre las mismas: 329 pruebas.
 
 ## Salidas
 
@@ -51,6 +51,6 @@ uv run streamlit run app/Inicio.py    # app de 5 páginas; solo lee resultados/v
 
 La app muestra resultados ya calculados y no recalcula nada. Para leer otra carpeta de resultados, `POAL_RESULTADOS=/ruta/a/resultados uv run streamlit run app/Inicio.py`. Las conclusiones de la página 4 salen de `resultados/v3/conclusiones.md`, que escribe el equipo.
 
-Reproducibilidad: la semilla es `20261123` y `resultados/v3/meta.json` guarda versiones y sha256 de las entradas. Dos corridas limpias dan archivos idénticos salvo `rq1/estaciones_modelo.parquet` y `rq1/atributos.json`, que difieren en torno a 1e-7 porque el ajuste variacional del modelo mixto parte de valores iniciales sin semilla (ninguna estación cambia de clasificación).
+Reproducibilidad: la semilla es `20261123` y `resultados/v3/meta.json` guarda versiones y sha256 de las entradas. Dos corridas limpias dan archivos idénticos byte a byte (salvo `fecha` y `duracion_s` de `meta.json`); el ajuste variacional del modelo mixto usa un generador con esa semilla.
 
 `requirements.txt` se genera con `uv export --no-hashes --format requirements-txt > requirements.txt`; el entorno de referencia es el de `uv.lock`.
