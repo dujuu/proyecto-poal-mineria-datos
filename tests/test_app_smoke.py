@@ -155,6 +155,32 @@ def test_secciones_de_relevancia_son_los_cinco_puntos_del_md(rq):
     assert all(cuerpo for _, cuerpo in secciones)
 
 
+def _tablas_markdown(texto: str) -> list[list[str]]:
+    tablas, actual = [], []
+    for linea in texto.splitlines():
+        if linea.strip().startswith("|"):
+            actual.append(linea.strip())
+        elif actual:
+            tablas.append(actual)
+            actual = []
+    return tablas + ([actual] if actual else [])
+
+
+def _celdas(fila: str) -> int:
+    return len(fila.replace("\\|", "").strip("|").split("|"))
+
+
+@pytest.mark.parametrize("rq", ["rq1", "rq2"])
+def test_tablas_de_relevancia_con_un_solo_encabezado_y_columnas_parejas(rq):
+    texto = (REALES / rq / "relevancia.md").read_text(encoding="utf-8")
+    tablas = _tablas_markdown(texto)
+    assert tablas
+    for tabla in tablas:
+        separadores = [i for i, f in enumerate(tabla) if set(f) <= set("|-: ")]
+        assert separadores == [1], tabla[:3]
+        assert {_celdas(f) for f in tabla} == {_celdas(tabla[0])}, tabla[:3]
+
+
 def test_inicio_presenta_problema_las_dos_rq_y_a_quien_sirven(con_reales):
     at = _correr(INICIO)
     texto = _texto(at)

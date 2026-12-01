@@ -123,8 +123,8 @@ def descomponer_lluvia(t: pd.DataFrame,
     estaciones con fechas con y sin excedencia: las demás no informan del efecto dentro de la
     estación y harían diverger su efecto fijo. `crudo_misma_muestra` es el crudo sobre esas
     mismas filas, para separar cuánto del cambio viene de restringir la muestra y cuánto de
-    ajustar por estación. Mantel-Haenszel usa las estaciones con fechas en seco y con lluvia. `n` y `n_estaciones` dicen cuántas filas y estaciones entraron en cada
-    estimación.
+    ajustar por estación. Mantel-Haenszel usa las estaciones con fechas en seco y con lluvia.
+    `n` y `n_estaciones` dicen cuántas filas y estaciones entraron en cada estimación.
     `attrs["advertencias"]` guarda los avisos de los ajustes.
     """
     d = _con_exc(t, umbral_lluvia)

@@ -16,7 +16,7 @@ Evidencia: `../exploracion_v2/research/01–07` y `../exploracion_v2/results/tab
    - (b) Reclasificación del LD por año.
    - (c) `unidad_incierta` en ANAM.
    Para la lluvia solo sirven las fechas exactas: se excluye `fecha_aproximada == True`.
-7. **Ventanas:** RQ1 y RQ2 usan 1993–2017 con `laboratorio_norm` como control (la principal es SGS 2002–2017, la completa es sensibilidad). RQ3 usa SGS 2002–2017.
+7. **Ventanas:** RQ1 y RQ2 usan 1993–2017 con `laboratorio_norm` como control ~~(la principal es SGS 2002–2017, la completa es sensibilidad)~~ *(reemplazado por la nota de revisión de abajo)*. RQ3 usa SGS 2002–2017.
    - **Revisión 2026-12-01 (Ruling R21):** la lista base de crónicas de RQ1 (`conteo_estaciones`) usa 1993–2017 con todos los laboratorios y sin control por laboratorio; solo SGS es una variante de robustez (`solo_sgs`), no la ventana principal. Se mantiene así porque el conteo compara cada estación consigo misma y la regla necesita ≥ 10 fechas en seco: con solo SGS quedan 2.947 de las 4.112 fechas y 72 de las 153 excedencias. El laboratorio entra como control donde se estima el efecto de la lluvia (`+laboratorio` en la descomposición y el modelo mixto). La lista solo SGS (110-A-Pa, 120-A-Th, 150-A-Pa y 250-A-Vp) se informa en `rq1/relevancia.md`.
 8. `SEMILLA = 20261123`.
 9. **Criterio de relevancia**: todo resultado lleva `relevancia.md`.
@@ -49,6 +49,7 @@ Resultados reales de RQ1: el 64 % de las excedencias ocurre en seco (el 69,7 % d
 - **Se elimina la tipología por clustering** (antigua RQ2). RQ1 absorbe la priorización.
 - **RQ1 queda así:** ¿en qué estaciones la contaminación fecal es crónica (persiste en tiempo seco) y cuánto agrega la lluvia al riesgo? Herramienta principal: **conteo por estación con IC de Wilson** (estación crónica si tiene ≥ 10 fechas en seco y el IC de Wilson de la tasa en seco tiene límite inferior > 0,05). El modelo mixto de la Tarea 7 se usa solo para (i) el efecto de la lluvia ajustado y (ii) contrastar la lista (Jaccard entre conjuntos de crónicas). El efecto de la lluvia se descompone en crudo, ajustado por laboratorio y ajustado por estación (GLM con y sin cada término, más Mantel-Haenszel por estación), para no atribuir al laboratorio lo que es efecto de composición.
 - **Salida para decidir:** tabla priorizada de estaciones crónicas con intervención "fiscalizar descargas / revisar colector o emisario" (SISS, sanitaria) y con la recomendación de reincorporar los coliformes al POAL en esas estaciones (DIRECTEMAR), porque el POAL dejó de medirlos en 2019.
+  - **Revisión 2026-12-01 (Ruling R22):** una crónica cuyo límite inferior del IC de Wilson queda a menos de 0,01 sobre el umbral (`MARGEN_LIMITE`) lleva la acción "Límite: confirmar con nuevas mediciones antes de fiscalizar", antes que las demás reglas, porque con ~73 estaciones evaluadas se esperan ~1,8 crónicas por azar (`rq1/atributos.json`, `prioridad.multiplicidad`). Las demás: "Fiscalizar" si hubo excedencias desde 2012 y "Volver a medir antes de fiscalizar" si no las hubo o no hay datos desde 2012.
 - **La antigua RQ3 (multiverso del <LD) pasa a ser RQ2.**
 
 ## 3. RQ2 (antes RQ3) — ¿Qué del dato abierto es falso por el tratamiento del <LD?

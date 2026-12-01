@@ -41,14 +41,20 @@ El CSV original (CC0) está en `data/raw/` con su `SHA256SUMS`.
 
 Parte de `data/processed/mediciones_limpias.csv` (salida del pipeline de arriba) y de la lluvia diaria de CR2. Especificación: [`docs/spec-analisis-v3.md`](docs/spec-analisis-v3.md).
 
-Entradas que necesita (no se modifican):
+### Entradas
+
+El análisis necesita estos archivos (no los modifica):
 
 - `data/processed/mediciones_limpias.csv`, que genera `uv run python -m poal`.
 - El CSV crudo del MMA en `data/raw/calidad-de-aguas_-sedimentos-y-biota.csv`: RQ2 toma de ahí el `valor_criterio` oficial.
 - La lluvia diaria del CR2 (`cr2_prDaily_2018_ghcn`, licencia CC0, descargable desde cr2.cl), descomprimida fuera del repo en `../datos_externos/cr2_prdaily_2018/cr2_prDaily_2018_ghcn/`, con el archivo `cr2_prDaily_2018_ghcn.txt` (ruta `CR2` de `src/poal/rutas.py`).
 
+### Preguntas
+
 - **RQ1.** ¿En qué estaciones es crónica la contaminación fecal y cuánto agrega la lluvia?
 - **RQ2.** ¿Qué conclusiones del dato abierto cambian según el tratamiento de los valores bajo el límite de detección (< LD)?
+
+### Ejecutar
 
 ```bash
 uv run python -m poal.analisis.v3     # unos 2 a 3 minutos; escribe resultados/v3/ (versionado)

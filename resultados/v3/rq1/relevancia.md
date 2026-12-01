@@ -71,8 +71,6 @@
    - **Robustez del contraste:** el Jaccard es 0,50 en la base (justo en el borde de 0,5) y con lluvia ≥ 5 mm. En las otras 6 variantes baja a entre 0,17 y 0,43 (radio 10 km 0,25; umbral 500 0,43; umbral 2000 0,33; solo SGS 0,40; solo superficie 0,17; sin conflictos 0,38). El modelo mixto no concuerda con el conteo de forma estable, así que no hay razón para reemplazar el conteo, que es más simple.
    - **Descomposición del OR de la lluvia:**
 
-     | Ajuste | OR | IC | p |
-     |---|---|---|---|
      | Ajuste | Fechas (estaciones) | OR | IC | p |
      |---|---|---|---|---|
      | Crudo | 3.565 (217) | 1,29 | 0,92–1,82 | 0,14 |
@@ -82,10 +80,10 @@
      | Mantel-Haenszel por estación | 2.613 (149) | 2,03 | 1,26–3,29 | 0,004 |
 
      El crudo y el ajustado por estación no se calculan sobre la misma muestra, así que el paso de 1,29 a 2,07 tiene dos partes:
-     1. **Restringir** a las 57 estaciones con fechas con y sin excedencia (las únicas que informan el efecto dentro de la estación): el OR crudo ya sube de 1,29 a 1,68 (IC 1,17–2,42; p 0,005).
+     1. **Restringir** a las 57 estaciones con fechas con y sin excedencia (las únicas que informan el efecto dentro de la estación): el OR crudo sube de 1,29 a 1,68 (IC 1,17–2,42; p 0,005).
      2. **Ajustar por estación** en esa misma muestra: de 1,68 a 2,07.
 
-     El laboratorio no lo mueve. La segunda parte es el efecto de composición: las estaciones donde más llueve (el sur) tienen menos excedencias, con Spearman −0,26 entre la tasa en seco y la fracción de fechas con lluvia. La primera dice que las 160 estaciones sin excedencias (o con todas) diluyen el crudo. Dentro de cada estación, la lluvia duplica la odds (OR ≈ 2).
+     El laboratorio no lo mueve. Los dos pasos son efectos de composición: las estaciones donde más llueve tienen menos excedencias. En el primero, las 160 estaciones que quedan fuera (2.276 fechas) tienen el 31,9 % de sus fechas con lluvia y solo 7 excedencias (0,3 %; todas de 030-A-Ar), y las 57 incluidas (1.289 fechas), el 27,5 % con lluvia y 144 excedencias. En el segundo, ajustar por estación separa esa diferencia entre estaciones (Spearman −0,26 entre la tasa en seco y la fracción de fechas con lluvia) del efecto dentro de cada una. Dentro de cada estación, la lluvia duplica la odds (OR ≈ 2).
    - Este efecto dentro de cada estación es real, pero **solo 57 estaciones tienen fechas con y sin excedencia** y lo informan (58 tienen alguna excedencia; 030-A-Ar las tiene todas). Además, parte de una base baja.
 4. **¿Ya se sabía?**
    - Que las playas urbanas de Valparaíso y Viña del Mar (Marga-Marga) tienen problemas fecales asociados a colectores y emisarios es conocido. Viene de estudios antiguos y del estado del arte de la propuesta; la fuente no se verificó en esta tarea.

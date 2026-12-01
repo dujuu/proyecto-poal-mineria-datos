@@ -129,7 +129,7 @@ desaparece sin ldni (108).
     2002–2004, salvo una fila de 2014). Casi todos son también filas ldni (353 y 253), que
     `ld2` también anula; por eso `ld2` da las mismas mejoras que `recensura` en Cd, Cr y Pb.
   - Esa censura es informativa: quita los valores bajos de los años tempranos, sube la mediana
-    de esos años y empuja hacia "mejora" también en la referencia. Parte de las 43, 72 y 66
+    de esos años y puede empujar hacia "mejora" también en la referencia. Parte de las 43, 72 y 66
     mejoras de `recensura` puede venir de ahí.
 - **Correlación espuria que `recensura` no quita.** Cd total ~ Pb total da ρ = 0,87 con `ld2`,
   `oficial` y `recensura`, y 0,05 con solo detectados (`na`). Cr total ~ Pb total baja de 0,92
@@ -150,8 +150,9 @@ desaparece sin ldni (108).
      qué tendencias y correlaciones puede afirmar.
 2. **Qué haría distinto si sale A y qué si sale B.**
    - Si las conclusiones no cambiaran (A), `valor_criterio` se podría usar tal cual. Cambian
-     (B), con dos causas documentadas (abajo). Con `ld2`, esas dos causas explican 132 de las
-     272 mejoras que agrega sobre `recensura`. HAPs (77) y el exceso de amonio (+63) quedan sin
+     (B), con dos causas documentadas (abajo). Con `ld2`, la deriva del LD explica 132 de las
+     272 mejoras que agrega sobre `recensura` (Hg disuelto 113 + fosfato 19); el probable
+     defecto del archivo (Hg total) da 0 con `ld2`. HAPs (77) y el exceso de amonio (+63) quedan sin
      causa atribuida. El exceso de Cd, Cr y Pb total con `oficial` (+37, +8 y +14) desaparece
      al quitar las filas de LD no informativo.
    - **Deriva del LD.** Explica 113 mejoras de Hg disuelto, 57 de aceites y grasas y 35 de
