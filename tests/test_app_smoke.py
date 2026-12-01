@@ -1,7 +1,8 @@
-"""Prueba de humo de la app Streamlit (páginas 1 a 3): cada página corre sin excepciones, ni
+"""Prueba de humo de la app Streamlit (páginas 1 a 5): cada página corre sin excepciones, ni
 errores ni advertencias, sobre resultados generados por `ejecutar(rapido=True)` y sobre los
 resultados reales commiteados en `resultados/v3/`. La app solo lee esos archivos."""
 import json
+import shutil
 from pathlib import Path
 
 import pandas as pd
@@ -14,8 +15,15 @@ REALES = RAIZ / "resultados" / "v3"
 INICIO = "Inicio.py"
 DATOS = "pages/1_Datos_y_calidad.py"
 RQ1 = "pages/2_Donde_es_cronica.py"
-PAGINAS = [INICIO, DATOS, RQ1]
+RQ2 = "pages/3_Tratamiento_LD.py"
+CONCLUSIONES = "pages/4_Conclusiones.py"
+CON_RESULTADOS = [INICIO, DATOS, RQ1, RQ2]
+PAGINAS = [*CON_RESULTADOS, CONCLUSIONES]
 COMANDO = "poal.analisis.v3"
+CRITERIO = ["Qué decisión habilita y quién la toma",
+            "Qué haría distinto si sale A y qué si sale B",
+            "¿Se podía responder sin el algoritmo?", "¿Ya se sabía?",
+            "Variables que faltaron y cómo podrían cambiar la conclusión"]
 
 
 def _correr(pagina: str) -> AppTest:
@@ -35,6 +43,11 @@ def _tabla(at: AppTest, columna: str) -> pd.DataFrame:
         if columna in tabla.columns:
             return tabla
     raise AssertionError(f"ninguna tabla tiene la columna {columna!r}")
+
+
+def _figuras(at: AppTest) -> list[dict]:
+    """Especificación plotly (JSON) de cada gráfico que dibujó la página."""
+    return [json.loads(g.proto.spec) for g in at.get("plotly_chart")]
 
 
 def _sin_problemas(at: AppTest) -> None:
@@ -75,7 +88,7 @@ def test_paginas_cargan_con_resultados_reales(con_reales, pagina):
     assert at.title and at.title[0].value
 
 
-@pytest.mark.parametrize("pagina", PAGINAS)
+@pytest.mark.parametrize("pagina", CON_RESULTADOS)
 def test_sin_resultados_avisa_como_generarlos_y_no_falla(tmp_path, monkeypatch, pagina):
     monkeypatch.setenv("POAL_RESULTADOS", str(tmp_path))
     at = _correr(pagina)
@@ -138,11 +151,7 @@ def test_secciones_de_relevancia_son_los_cinco_puntos_del_md(rq):
     import estilo
     secciones = estilo.secciones_relevancia(
         (REALES / rq / "relevancia.md").read_text(encoding="utf-8"))
-    assert [titulo for titulo, _ in secciones] == [
-        "Qué decisión habilita y quién la toma",
-        "Qué haría distinto si sale A y qué si sale B",
-        "¿Se podía responder sin el algoritmo?", "¿Ya se sabía?",
-        "Variables que faltaron y cómo podrían cambiar la conclusión"]
+    assert [titulo for titulo, _ in secciones] == CRITERIO
     assert all(cuerpo for _, cuerpo in secciones)
 
 
@@ -206,11 +215,7 @@ def test_rq1_muestra_mapa_forest_contraste_y_robustez(con_reales):
 
 def test_rq1_trae_el_criterio_de_relevancia_en_cinco_desplegables(con_reales):
     at = _correr(RQ1)
-    assert [e.label for e in at.expander][-5:] == [
-        "Qué decisión habilita y quién la toma",
-        "Qué haría distinto si sale A y qué si sale B",
-        "¿Se podía responder sin el algoritmo?", "¿Ya se sabía?",
-        "Variables que faltaron y cómo podrían cambiar la conclusión"]
+    assert [e.label for e in at.expander][-5:] == CRITERIO
 
 
 def test_rq1_sin_relevancia_md_igual_carga(con_fixture):
@@ -228,3 +233,174 @@ def test_rq1_filtro_por_macrozona_recorta_tabla_y_mapa(con_reales):
     at = at.multiselect(key="filtro_macrozona").set_value(["norte"]).run()
     _sin_problemas(at)
     assert at.info and "No hay estaciones crónicas" in _texto(at)
+
+
+def test_rq1_la_leyenda_de_la_robustez_distingue_el_si_del_or_y_el_del_jaccard(con_reales):
+    texto = _texto(_correr(RQ1))
+    assert "En las columnas de OR, «Sí» significa OR mayor que 1 con p < 0,05" in texto
+    assert "en la de Jaccard, «Sí» significa Jaccard ≥ 0,5" in texto
+
+
+def test_rq1_las_marcas_del_forest_usan_dos_decimales_para_0_25_y_0_75(tmp_path, monkeypatch):
+    shutil.copytree(REALES, tmp_path / "v3")
+    ruta = tmp_path / "v3" / "rq1" / "descomposicion.parquet"
+    descomposicion = pd.read_parquet(ruta)
+    descomposicion.loc[descomposicion["modelo"] == "crudo", "ic_lo"] = 0.2
+    descomposicion.to_parquet(ruta)
+    monkeypatch.setenv("POAL_RESULTADOS", str(tmp_path / "v3"))
+    at = _correr(RQ1)
+    _sin_problemas(at)
+    forest = next(f for f in _figuras(at) if f["layout"].get("xaxis", {}).get("type") == "log")
+    assert forest["layout"]["xaxis"]["ticktext"] == ["0,25", "0,5", "0,75", "1", "1,5", "2", "3"]
+
+
+def _rq2_modificada(tmp_path, monkeypatch, cambiar) -> None:
+    """Copia los resultados reales de RQ2 a una carpeta temporal y deja `cambiar(resumen)`
+    aplicado al resumen, para ver cómo reacciona la página a otras cifras."""
+    shutil.copytree(REALES / "rq2", tmp_path / "rq2")
+    ruta = tmp_path / "rq2" / "resumen.parquet"
+    resumen = pd.read_parquet(ruta)
+    cambiar(resumen)
+    resumen.to_parquet(ruta)
+    monkeypatch.setenv("POAL_RESULTADOS", str(tmp_path))
+
+
+def test_rq2_resumen_con_las_cifras_del_archivo_oficial(con_reales):
+    at = _correr(RQ2)
+    etiquetas = {m.label: m.value for m in at.metric}
+    assert list(etiquetas.values()) == ["66,7 %", "61,3 %", "26,1 %"]
+    texto = _texto(at)
+    assert "66,7 % de las tendencias" in texto and "61,3 % de las correlaciones" in texto
+    assert "26,1 % de las bahías del top 10" in texto
+
+
+def test_rq2_barras_de_pct_cambia_por_analisis_y_escenario(con_reales):
+    at = _correr(RQ2)
+    barras = _figuras(at)[0]["data"]
+    assert [b["name"] for b in barras] == ["Oficial", "LD", "LD/2", "LD/√2", "Solo detectados",
+                                           "Binario"]
+    assert barras[0]["x"] == ["Tendencias", "Correlaciones",
+                              "Ranking top 10 de bahías (Cu total y Pb total)"]
+    texto = {b["name"]: b["text"] for b in barras}
+    assert texto["Oficial"] == ["66,7 %", "61,3 %", "26,1 %"]
+    assert texto["LD/2"] == ["54,9 %", "25,0 %", "0,0 %"]
+    assert texto["Solo detectados"] == ["100,0 %", "75,7 %", "40,0 %"]
+    assert texto["Binario"] == ["32,3 %", "57,5 %", "75,0 %"]
+
+
+def test_rq2_rq1_se_rotula_invariante_por_construccion_y_no_como_control(con_reales):
+    at = _correr(RQ2)
+    texto = _texto(at)
+    assert "invariante por construcción (no evaluado)" in texto and "153" in texto
+    assert "control negativo" not in texto
+    assert not any("RQ1" in x for b in _figuras(at)[0]["data"] for x in b["x"])
+
+
+def test_rq2_zinc_queda_indeterminado_y_sale_del_ranking(con_reales):
+    texto = _texto(_correr(RQ2))
+    assert "El ranking de Zn total queda **indeterminado**" in texto
+    assert "compara solo Cu total y Pb total" in texto
+
+
+def test_rq2_ranking_igual_con_los_rellenos_y_distinto_con_oficial_na_y_binario(con_reales):
+    texto = _texto(_correr(RQ2))
+    assert ("coincide con la referencia con LD, LD/2 y LD/√2 (0,0 % de cambio) y cambia con "
+            "Oficial (26,1 %), Solo detectados (40,0 %) y Binario (75,0 %)") in texto
+
+
+def test_rq2_el_100_por_ciento_de_na_es_perdida_de_datos_no_un_efecto(con_reales):
+    texto = _texto(_correr(RQ2))
+    assert "Con solo detectados quedan 2 tendencias significativas frente a 226" in texto
+    assert "pérdida de datos" in texto
+
+
+def test_rq2_de_donde_sale_el_porcentaje_de_tendencias(con_reales):
+    t = _tabla(_correr(RQ2), "Escenario").set_index("Escenario")
+    assert t.loc["Referencia (re-censura)", "Tendencias significativas"] == "226"
+    oficial = t.loc["Oficial"]
+    assert oficial["Tendencias significativas"] == "678"
+    assert oficial["En común con la referencia"] == "226"
+    assert oficial["Solo en el escenario"] == "452" and oficial["Solo en la referencia"] == "0"
+    assert oficial["% que cambia"] == "66,7 %"
+    assert t.loc["LD/2", "En común con la referencia"] == "225"
+    assert t.loc["Solo detectados", "En común con la referencia"] == "0"
+    assert t.loc["Binario", "Tendencias significativas"] == "324"
+    assert t.loc["Binario", "En común con la referencia"] == "222"
+
+
+def test_rq2_tabla_de_ejemplos_por_variable_y_escenario(con_reales):
+    t = _tabla(_correr(RQ2), "Variable").set_index("Variable")
+    assert list(t.columns) == ["Oficial", "Oficial sin ldni (diagnóstico)", "LD", "LD/2",
+                               "LD/√2", "Solo detectados", "Binario", "Referencia (re-censura)"]
+    assert list(t.loc[["Aceites y grasas", "Fósforo total", "Hg total"], "Oficial"]) == [
+        "57", "35", "34"]
+    assert list(t.loc[["Aceites y grasas", "Fósforo total", "Hg total"],
+                      "Oficial sin ldni (diagnóstico)"]) == ["0", "0", "34"]
+    assert t.loc["Hg total", "LD/2"] == "0" and t.loc["Hg total", "Referencia (re-censura)"] == "0"
+    assert t.loc["Hg disuelto", "LD/2"] == "113"
+    assert t.loc["Hg disuelto", "Referencia (re-censura)"] == "0"
+    assert t.loc["Cd total", "Binario"] == "73"
+    assert t.loc["Fosfato", "Binario"] == "0 (+25 empeoran)"
+    assert t.loc["Total", "Oficial"] == "678"
+    assert t.loc["Total", "Binario"] == "299 (+25 empeoran)"
+    assert "Zn total" not in t.index
+
+
+def test_rq2_atribuye_las_mejoras_a_su_causa_con_las_cifras_y_con_cautela(con_reales):
+    texto = _texto(_correr(RQ2))
+    assert ("desaparecen al quitar las filas de LD no informativo: Aceites y grasas (57), "
+            "Fósforo total (35)") in texto
+    assert "persisten sin esas filas: Hg total (34)" in texto
+    assert "probablemente" in texto and "no demuestra" in texto
+    assert "Hg disuelto (113)" in texto
+    assert "Cd total (43)" in texto and "Pb total (66)" in texto
+
+
+def test_rq2_trae_el_criterio_de_relevancia_en_cinco_desplegables(con_reales):
+    at = _correr(RQ2)
+    assert [e.label for e in at.expander][-5:] == CRITERIO
+
+
+def test_rq2_el_veredicto_sigue_a_las_cifras_y_no_es_texto_fijo(con_reales, tmp_path,
+                                                                  monkeypatch):
+    assert "no se deben afirmar tendencias ni correlaciones" in _texto(_correr(RQ2))
+
+    def sin_cambios(resumen):
+        resumen.loc[resumen["escenario"] == "oficial", "pct_cambia"] = 0.0
+
+    _rq2_modificada(tmp_path, monkeypatch, sin_cambios)
+    texto = _texto(_correr(RQ2))
+    assert "Con el archivo oficial no cambian" in texto
+    assert "no se deben afirmar" not in texto
+
+
+def test_rq2_sobre_la_corrida_rapida_no_inventa_porcentajes_sin_conclusiones(con_fixture):
+    at = _correr(RQ2)
+    _sin_problemas(at)
+    barras = {b["name"]: b["text"] for b in _figuras(at)[0]["data"]}
+    assert barras["Oficial"] == ["100,0 %", "sin datos", "sin datos"]
+    texto = _texto(at)
+    assert "No hay correlaciones ni bahías del top 10 que comparar" in texto
+    assert not any(e.label.startswith("Qué decisión") for e in at.expander)
+
+
+def test_conclusiones_muestra_el_texto_que_escribio_el_equipo(tmp_path, monkeypatch):
+    (tmp_path / "conclusiones.md").write_text(
+        "## Hallazgo del equipo\n\nLa lluvia importa dentro de cada estación.",
+        encoding="utf-8")
+    monkeypatch.setenv("POAL_RESULTADOS", str(tmp_path))
+    at = _correr(CONCLUSIONES)
+    _sin_problemas(at)
+    assert at.title[0].value == "Conclusiones"
+    texto = _texto(at)
+    assert "## Hallazgo del equipo" in texto
+    assert "La lluvia importa dentro de cada estación." in texto
+    assert not at.info
+
+
+def test_conclusiones_sin_el_archivo_avisa_que_lo_escribe_el_equipo(tmp_path, monkeypatch):
+    monkeypatch.setenv("POAL_RESULTADOS", str(tmp_path))
+    at = _correr(CONCLUSIONES)
+    _sin_problemas(at)
+    assert len(at.info) == 1
+    assert "conclusiones.md" in at.info[0].value and "equipo" in at.info[0].value

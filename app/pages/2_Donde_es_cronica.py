@@ -127,7 +127,7 @@ def _mapa(c: pd.DataFrame) -> go.Figure:
 
 
 def _marca(valor: float) -> str:
-    return num(valor, 2 if (4 * valor) % 1 else 1 if valor % 1 else 0)
+    return num(valor, 2 if (2 * valor) % 1 else 1 if valor % 1 else 0)
 
 
 def _forest(d: pd.DataFrame) -> go.Figure:
@@ -304,7 +304,8 @@ tabla_texto, tabla_igual = _tabla_robustez(robustez)
 colores = tabla_igual.map(lambda i: f"background-color: {estilo.CELESTE if i else estilo.NARANJA};"
                                     f" color: {estilo.TEXTO}")
 st.table(tabla_texto.style.apply(lambda _: colores, axis=None))
-st.caption("Celeste: igual a la base. Naranja: cambia. «Sí» significa OR mayor que 1 con p < 0,05.")
+st.caption("Celeste: igual a la base. Naranja: cambia. En las columnas de OR, «Sí» significa OR "
+           "mayor que 1 con p < 0,05; en la de Jaccard, «Sí» significa Jaccard ≥ 0,5.")
 otras = robustez[robustez["variante"] != "base"]
 mantiene = otras.groupby("conclusion")["igual_a_base"].agg(["sum", "count"])
 st.markdown("\n".join(
