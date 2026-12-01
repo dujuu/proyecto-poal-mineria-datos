@@ -1,6 +1,9 @@
 import numpy as np
 import pandas as pd
 import pytest
+import statsmodels.api as sm
+import statsmodels.formula.api as smf
+from scipy.stats import binom
 
 from poal.analisis.v3.prioridad import (
     COLUMNAS_CONTEO,
@@ -69,13 +72,31 @@ def _simpson(rng) -> pd.DataFrame:
 
 def test_descomponer_simpson():
     r = descomponer_lluvia(_simpson(np.random.default_rng(SEMILLA))).set_index("modelo")
-    assert list(r.index) == ["crudo", "+laboratorio", "+estacion", "+laboratorio+estacion",
-                             "mantel_haenszel"]
+    assert list(r.index) == ["crudo", "+laboratorio", "crudo_misma_muestra", "+estacion",
+                             "+laboratorio+estacion", "mantel_haenszel"]
     assert {"or", "ic_lo", "ic_hi", "p"} <= set(r.columns)
     assert r.loc["crudo", "or"] > 1.5 and r.loc["crudo", "ic_lo"] > 1
     for modelo in ("+estacion", "mantel_haenszel"):
         assert r.loc[modelo, "ic_lo"] < 1 < r.loc[modelo, "ic_hi"]
     assert (r["ic_lo"] <= r["or"]).all() and (r["or"] <= r["ic_hi"]).all()
+
+
+def test_descomponer_crudo_en_la_misma_muestra_que_el_ajuste_por_estacion():
+    rng = np.random.default_rng(SEMILLA)
+    sin_exc = [_estacion(f"S{i}", [False] * 40, np.where(rng.random(40) < 0.7, 5.0, 0.0))
+               for i in range(6)]
+    t = pd.concat([_simpson(rng), *sin_exc], ignore_index=True)
+    r = descomponer_lluvia(t).set_index("modelo")
+    misma = r.loc["crudo_misma_muestra"]
+    assert misma["n"] == r.loc["+estacion", "n"] < r.loc["crudo", "n"]
+    varia = t.groupby("id_estacion")["exc"].transform("nunique") > 1
+    assert misma["n_estaciones"] == r.loc["+estacion", "n_estaciones"]
+    assert misma["n_estaciones"] == t.loc[varia, "id_estacion"].nunique()
+    d = t[varia].assign(
+        exc=lambda x: x["exc"].astype(float), llovio=lambda x: (x["pr3"] >= 1).astype(float))
+    ajuste = smf.glm("exc ~ llovio", d, family=sm.families.Binomial()).fit()
+    assert misma["or"] == pytest.approx(np.exp(ajuste.params["llovio"]))
+    assert misma["or"] != pytest.approx(r.loc["crudo", "or"])
 
 
 def test_descomponer_con_laboratorio_constante_no_falla():
@@ -133,6 +154,28 @@ def test_prioridad_volver_a_medir_sin_excedencias_recientes():
     p = tabla_prioridad(conteo_estaciones(_con_anios("A", exc, [2005] * 18 + [2013, 2014])))
     assert p["intervencion"].tolist() == [
         "Volver a medir antes de fiscalizar (sin excedencias desde 2012)"]
+
+
+def test_prioridad_en_el_limite_si_ic_lo_queda_a_menos_de_0_01_del_umbral():
+    exc = [False] * 9 + [True, True]
+    p = tabla_prioridad(conteo_estaciones(_con_anios("A", exc, [2005] * 9 + [2013, 2014])))
+    assert p["ic_lo"].iloc[0] == pytest.approx(0.0514, abs=1e-4)
+    assert p["intervencion"].tolist() == [
+        "Límite: confirmar con nuevas mediciones antes de fiscalizar"]
+    assert p["responsable"].iloc[0] == "SISS / sanitaria"
+
+
+def test_prioridad_multiplicidad_contra_la_tasa_base():
+    t = pd.concat([_con_anios("A", [False] * 9 + [True, True], [2005] * 9 + [2013, 2014]),
+                   _con_anios("B", [False] * 5, [2005] * 5)], ignore_index=True)
+    p = tabla_prioridad(conteo_estaciones(t))
+    base = 2 / 16
+    assert p["p_tasa_base"].iloc[0] == pytest.approx(binom.sf(1, 11, base))
+    m = p.attrs["multiplicidad"]
+    assert m["n_evaluables"] == 1
+    assert m["tasa_base"] == pytest.approx(base)
+    assert m["cronicas_falsas_esperadas"] == pytest.approx(binom.sf(1, 11, base))
+    assert m["margen_limite"] == pytest.approx(0.01)
 
 
 def test_prioridad_volver_a_medir_sin_datos_recientes():

@@ -54,5 +54,13 @@
   },
   "descomposicion": {
     "advertencias": []
+  },
+  "prioridad": {
+    "multiplicidad": {
+      "n_evaluables": 73,
+      "tasa_base": 0.039065646395489324,
+      "cronicas_falsas_esperadas": 1.7809975418721526,
+      "margen_limite": 0.01
+    }
   }
 }

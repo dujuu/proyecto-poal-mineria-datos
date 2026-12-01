@@ -90,6 +90,8 @@ def test_atributos_de_rq1_y_rq2_quedan_en_json(corrida):
     assert "p_tendencia" in a1["dosis"]
     assert a1["estaciones_modelo"]["laboratorio_referencia"] == "SGS"
     assert "advertencias" in a1["descomposicion"]
+    assert {"n_evaluables", "tasa_base", "cronicas_falsas_esperadas", "margen_limite"} <= set(
+        a1["prioridad"]["multiplicidad"])
     a2 = json.loads((salida / "rq2" / "atributos.json").read_text(encoding="utf-8"))
     assert a2["variables"] == ["aceites_grasas"]
     assert set(a2["ranking_indeterminadas"]) == {"oficial", "ld", "ld2", "ldraiz2", "na",
@@ -103,6 +105,9 @@ def test_contraste_y_prioridad_coinciden_con_el_conteo(corrida):
     contraste = json.loads((salida / "rq1" / "contraste.json").read_text(encoding="utf-8"))
     cronicas = conteo.loc[conteo["cronica"], "id_estacion"].tolist()
     assert prioridad["id_estacion"].tolist() == cronicas
+    assert prioridad["p_tasa_base"].between(0, 1).all()
+    descomposicion = pd.read_parquet(salida / "rq1" / "descomposicion.parquet")
+    assert "crudo_misma_muestra" in set(descomposicion["modelo"])
     assert contraste["n_conteo"] == int(conteo["cronica"].sum())
 
 

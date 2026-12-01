@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 import statsmodels.formula.api as smf
+from scipy.stats import binom
 from statsmodels.stats.contingency_tables import StratifiedTable
 from statsmodels.stats.proportion import proportion_confint
 
@@ -12,10 +13,12 @@ from poal.analisis.v3.lluvia import UMBRAL_LLUVIA_MM
 
 MIN_SECO = 10
 UMBRAL_CRONICA = 0.05
+MARGEN_LIMITE = 0.01
 CORTE_RECIENTE = 2012
 INTERVENCION = "Fiscalizar descargas y revisar colector/emisario"
 VOLVER_SIN_EXC = f"Volver a medir antes de fiscalizar (sin excedencias desde {CORTE_RECIENTE})"
 VOLVER_SIN_DATOS = f"Volver a medir antes de fiscalizar (sin datos desde {CORTE_RECIENTE})"
+LIMITE = "Límite: confirmar con nuevas mediciones antes de fiscalizar"
 RESPONSABLE = "SISS / sanitaria"
 RECOMENDACION_POAL = "Reincorporar coliformes fecales al POAL en esta estación"
 COLUMNAS_CONTEO = [
@@ -24,10 +27,12 @@ COLUMNAS_CONTEO = [
     "anios_con_exc", "ultimo_anio", "n_recientes", "k_recientes", "cronica",
 ]
 MODELOS = {
-    "crudo": "exc ~ llovio",
-    "+laboratorio": "exc ~ llovio + C(laboratorio_norm)",
-    "+estacion": "exc ~ llovio + C(id_estacion)",
-    "+laboratorio+estacion": "exc ~ llovio + C(laboratorio_norm) + C(id_estacion)",
+    "crudo": ("exc ~ llovio", "todas"),
+    "+laboratorio": ("exc ~ llovio + C(laboratorio_norm)", "todas"),
+    "crudo_misma_muestra": ("exc ~ llovio", "varia_exc"),
+    "+estacion": ("exc ~ llovio + C(id_estacion)", "varia_exc"),
+    "+laboratorio+estacion": ("exc ~ llovio + C(laboratorio_norm) + C(id_estacion)",
+                              "varia_exc"),
 }
 
 
@@ -116,8 +121,9 @@ def descomponer_lluvia(t: pd.DataFrame,
     `+laboratorio+estacion` (IC y p de Wald), más Mantel-Haenszel estratificado por estación
     (p de la prueba CMH). Sin las filas sin `pr3`. Los modelos con estación usan solo las
     estaciones con fechas con y sin excedencia: las demás no informan del efecto dentro de la
-    estación y harían diverger su efecto fijo. Mantel-Haenszel usa las estaciones con fechas en
-    seco y con lluvia. `n` y `n_estaciones` dicen cuántas filas y estaciones entraron en cada
+    estación y harían diverger su efecto fijo. `crudo_misma_muestra` es el crudo sobre esas
+    mismas filas, para separar cuánto del cambio viene de restringir la muestra y cuánto de
+    ajustar por estación. Mantel-Haenszel usa las estaciones con fechas en seco y con lluvia. `n` y `n_estaciones` dicen cuántas filas y estaciones entraron en cada
     estimación.
     `attrs["advertencias"]` guarda los avisos de los ajustes.
     """
@@ -127,12 +133,12 @@ def descomponer_lluvia(t: pd.DataFrame,
     d["exc"] = d["exc"].astype(float)
     d["id_estacion"] = d["id_estacion"].astype(str)
     por_est = d.groupby("id_estacion")
-    varia_exc = d[por_est["exc"].transform("nunique") > 1]
+    muestras = {"todas": d, "varia_exc": d[por_est["exc"].transform("nunique") > 1]}
     ambas = d[por_est["llovio"].transform("nunique") > 1]
 
     filas, advertencias = [], []
-    for modelo, formula in MODELOS.items():
-        datos = varia_exc if "id_estacion" in formula else d
+    for modelo, (formula, muestra) in MODELOS.items():
+        datos = muestras[muestra]
         fila, avisos = _glm(formula, datos)
         advertencias += avisos
         filas.append({"modelo": modelo, **fila, "n": len(datos),
@@ -154,15 +160,51 @@ def contraste_modelo(conteo: pd.DataFrame, mixto: pd.DataFrame) -> dict:
             "n_conteo": len(a), "n_modelo": len(b)}
 
 
-def tabla_prioridad(conteo: pd.DataFrame) -> pd.DataFrame:
+def _minimo_cronico(n: int, umbral_cronica: float) -> int | None:
+    k = np.arange(n + 1)
+    lo, _ = proportion_confint(k, n, alpha=0.05, method="wilson")
+    sobre = k[lo > umbral_cronica]
+    return int(sobre.min()) if len(sobre) else None
+
+
+def multiplicidad(conteo: pd.DataFrame, min_seco: int = MIN_SECO,
+                  umbral_cronica: float = UMBRAL_CRONICA) -> dict:
+    """Cuántas crónicas saldrían por azar si todas las estaciones tuvieran la tasa base.
+
+    `tasa_base` = excedencias en seco / fechas en seco de todas las estaciones. Para cada
+    estación evaluable (`n_seco` >= min_seco) se suma P(Binomial(n_seco, tasa_base) da un
+    `ic_lo` > umbral_cronica): `cronicas_falsas_esperadas`.
+    """
+    tasa_base = float(conteo["k_seco"].sum() / conteo["n_seco"].sum())
+    evaluables = conteo.loc[conteo["n_seco"] >= min_seco, "n_seco"].astype(int)
+    esperadas = 0.0
+    for n in evaluables:
+        k = _minimo_cronico(n, umbral_cronica)
+        if k is not None:
+            esperadas += float(binom.sf(k - 1, n, tasa_base))
+    return {"n_evaluables": int(len(evaluables)), "tasa_base": tasa_base,
+            "cronicas_falsas_esperadas": esperadas, "margen_limite": MARGEN_LIMITE}
+
+
+def tabla_prioridad(conteo: pd.DataFrame, min_seco: int = MIN_SECO,
+                    umbral_cronica: float = UMBRAL_CRONICA) -> pd.DataFrame:
     """Solo las estaciones crónicas, en el orden del conteo, con la acción y su responsable.
 
-    Se fiscaliza solo si hubo excedencias desde CORTE_RECIENTE; si no las hubo, o si no hay
+    Si el `ic_lo` de la crónica queda a menos de MARGEN_LIMITE sobre el umbral, la acción es
+    confirmar con nuevas mediciones antes de fiscalizar (está en el límite). Si no, se
+    fiscaliza solo si hubo excedencias desde CORTE_RECIENTE; si no las hubo, o si no hay
     fechas desde ese año, la acción es volver a medir antes de fiscalizar.
+    `p_tasa_base` = P(Binomial(n_seco, tasa_base) >= k_seco), sin corregir por multiplicidad.
+    `attrs["multiplicidad"]` trae lo que calcula `multiplicidad`.
     """
+    mult = multiplicidad(conteo, min_seco, umbral_cronica)
     cronicas = conteo[conteo["cronica"].astype(bool)].reset_index(drop=True)
     intervencion = np.select(
-        [cronicas["k_recientes"] > 0, cronicas["n_recientes"] > 0],
-        [INTERVENCION, VOLVER_SIN_EXC], VOLVER_SIN_DATOS)
-    return cronicas.assign(intervencion=intervencion, responsable=RESPONSABLE,
-                           recomendacion_poal=RECOMENDACION_POAL)
+        [cronicas["ic_lo"] - umbral_cronica < MARGEN_LIMITE, cronicas["k_recientes"] > 0,
+         cronicas["n_recientes"] > 0],
+        [LIMITE, INTERVENCION, VOLVER_SIN_EXC], VOLVER_SIN_DATOS)
+    p_base = binom.sf(cronicas["k_seco"] - 1, cronicas["n_seco"], mult["tasa_base"])
+    salida = cronicas.assign(p_tasa_base=p_base.astype(float), intervencion=intervencion,
+                             responsable=RESPONSABLE, recomendacion_poal=RECOMENDACION_POAL)
+    salida.attrs = {"multiplicidad": mult}
+    return salida

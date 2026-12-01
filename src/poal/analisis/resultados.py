@@ -91,7 +91,7 @@ ESQUEMAS_V3: dict[str, list[str]] = {
     "rq1/conteo.parquet": _CONTEO_V3,
     "rq1/descomposicion.parquet": ["modelo", "or", "ic_lo", "ic_hi", "p", "n",
                                    "n_estaciones"],
-    "rq1/prioridad.parquet": [*_CONTEO_V3, "intervencion", "responsable",
+    "rq1/prioridad.parquet": [*_CONTEO_V3, "p_tasa_base", "intervencion", "responsable",
                               "recomendacion_poal"],
     "robustez.parquet": ["variante", "conclusion", "valor", "valor_num", "igual_a_base"],
     "rq2/resumen.parquet": ["analisis", "escenario", "pct_cambia", "n_conclusiones", "nota"],
@@ -102,7 +102,7 @@ ESQUEMAS_V3: dict[str, list[str]] = {
 JSON_V3: dict[str, list[str]] = {
     "rq1/contraste.json": ["jaccard", "solo_conteo", "solo_modelo", "n_conteo", "n_modelo"],
     "rq1/atributos.json": ["global", "dosis", "ventanas", "estaciones_modelo", "conteo",
-                           "descomposicion"],
+                           "descomposicion", "prioridad"],
     "rq2/atributos.json": ["variables", "ranking", "ranking_indeterminadas", "oficial"],
     "robustez_detalle.json": ["base"],
     "meta.json": ["semilla", "rapido", "versiones", "entradas", "fecha", "duracion_s"],

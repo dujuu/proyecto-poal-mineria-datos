@@ -119,10 +119,10 @@ def _rq1(larga: pd.DataFrame, pr: pd.DataFrame, estaciones: pd.DataFrame,
         "estaciones_modelo": mixto,
         "conteo": conteo,
         "descomposicion": descomponer_lluvia(t),
+        "prioridad": tabla_prioridad(conteo),
     }
     for nombre, tabla in tablas.items():
         _escribir(tabla, salida, f"rq1/{nombre}.parquet")
-    _escribir(tabla_prioridad(conteo), salida, "rq1/prioridad.parquet")
     guardar_json(contraste_modelo(conteo, mixto), salida / "rq1/contraste.json")
     guardar_json(_attrs_rq1(tablas), salida / "rq1/atributos.json")
 
