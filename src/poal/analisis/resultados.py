@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pyarrow.parquet as pq
 
 from poal.analisis.config import ESCENARIOS, SEMILLA, ConfigAnalisis
 
@@ -64,6 +65,47 @@ ESQUEMAS: dict[str, list[str]] = {
     "arica/pareado.parquet": [
         "estacion_presion", "variable", "n_pares", "n_mas", "n_menos", "n_indeterminados", "p"],
     "arica/contexto.parquet": ["rq", "periodo", "descripcion", "valor"],
+}
+
+
+_CONTEO_V3 = [
+    "id_estacion", "cuerpo_agua", "macrozona", "latitud", "longitud", "n_seco", "k_seco",
+    "tasa_seco", "ic_lo", "ic_hi", "n_lluvia", "k_lluvia", "tasa_lluvia", "anios",
+    "anios_con_exc", "ultimo_anio", "n_recientes", "k_recientes", "cronica"]
+_TASA_V3 = ["n", "k", "tasa", "ic_lo", "ic_hi"]
+
+# Columnas exactas por archivo relativo a resultados/v3/ (spec-analisis-v3).
+ESQUEMAS_V3: dict[str, list[str]] = {
+    "eda/calidad.parquet": ["laboratorio_norm", "anio", "n", "n_censurado", "pct_censurado"],
+    "eda/lluvia_cobertura.parquet": [
+        "macrozona", "n", "n_con_pluviometro", "pct_con_pluviometro", "mediana_dist_km"],
+    "eda/sesgo_muestreo.parquet": [
+        "macrozona", "frac_muestras_con_lluvia", "frac_dias_con_lluvia_climatologia"],
+    "rq1/global.parquet": ["grupo", *_TASA_V3, "or", "p"],
+    "rq1/dosis.parquet": ["categoria", *_TASA_V3, "z_tendencia", "p_tendencia"],
+    "rq1/ventanas.parquet": ["ventana", "or", "ic_lo", "ic_hi", "p", "mejor"],
+    "rq1/estaciones_modelo.parquet": [
+        "id_estacion", "cuerpo_agua", "n", "k", "n_lluvia", "p_seco", "p_seco_lo",
+        "p_seco_hi", "log_or_lluvia", "lor_lo", "lor_hi", "cronica", "por_lluvia",
+        "estimable"],
+    "rq1/conteo.parquet": _CONTEO_V3,
+    "rq1/descomposicion.parquet": ["modelo", "or", "ic_lo", "ic_hi", "p", "n",
+                                   "n_estaciones"],
+    "rq1/prioridad.parquet": [*_CONTEO_V3, "intervencion", "responsable",
+                              "recomendacion_poal"],
+    "robustez.parquet": ["variante", "conclusion", "valor", "valor_num", "igual_a_base"],
+    "rq2/resumen.parquet": ["analisis", "escenario", "pct_cambia", "n_conclusiones", "nota"],
+    "rq2/ejemplos.parquet": ["analisis", "escenario", "variable", "n_mejora", "n_empeora"],
+}
+
+# Claves obligatorias de cada JSON de resultados/v3/.
+JSON_V3: dict[str, list[str]] = {
+    "rq1/contraste.json": ["jaccard", "solo_conteo", "solo_modelo", "n_conteo", "n_modelo"],
+    "rq1/atributos.json": ["global", "dosis", "ventanas", "estaciones_modelo", "conteo",
+                           "descomposicion"],
+    "rq2/atributos.json": ["variables", "ranking", "ranking_indeterminadas", "oficial"],
+    "robustez_detalle.json": ["base"],
+    "meta.json": ["semilla", "rapido", "versiones", "entradas", "fecha", "duracion_s"],
 }
 
 
@@ -138,3 +180,32 @@ def escribir_manifiesto(salida: Path, cfg: ConfigAnalisis, entradas: list[Path])
     }
     guardar_json(manifiesto, Path(salida) / "manifiesto.json")
     return manifiesto
+
+
+def validar_v3(salida: Path) -> None:
+    """Comprueba que `salida` tenga cada archivo de ESQUEMAS_V3 con exactamente sus columnas
+    y cada JSON de JSON_V3 con sus claves; lanza ValueError con todos los problemas juntos."""
+    salida = _ruta(salida)
+    problemas = []
+    for clave, columnas in ESQUEMAS_V3.items():
+        ruta = salida / clave
+        if not ruta.exists():
+            problemas.append(f"{clave}: no existe")
+            continue
+        reales = pq.read_schema(ruta).names
+        faltan = [c for c in columnas if c not in reales]
+        sobran = [c for c in reales if c not in columnas]
+        if faltan:
+            problemas.append(f"{clave}: faltan columnas {', '.join(faltan)}")
+        if sobran:
+            problemas.append(f"{clave}: columnas no declaradas {', '.join(sobran)}")
+    for clave, claves in JSON_V3.items():
+        ruta = salida / clave
+        if not ruta.exists():
+            problemas.append(f"{clave}: no existe")
+            continue
+        faltan = [c for c in claves if c not in leer_json(ruta)]
+        if faltan:
+            problemas.append(f"{clave}: faltan claves {', '.join(faltan)}")
+    if problemas:
+        raise ValueError("resultados v3 inválidos:\n" + "\n".join(problemas))

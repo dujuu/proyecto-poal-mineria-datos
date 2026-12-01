@@ -1,0 +1,13 @@
+{
+  "jaccard": 0.5,
+  "solo_conteo": [
+    "110-A-Pa"
+  ],
+  "solo_modelo": [
+    "010-A-Sv",
+    "010-A-Th",
+    "030-A-Ar"
+  ],
+  "n_conteo": 5,
+  "n_modelo": 7
+}

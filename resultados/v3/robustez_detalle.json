@@ -1,0 +1,74 @@
+{
+  "base": {
+    "n_fechas": 4112,
+    "n_exc": 153,
+    "or_crudo": 1.2921095912390965,
+    "p_crudo": 0.14042129919544882,
+    "or_mantel_haenszel": 2.034381408657189,
+    "p_mantel_haenszel": 0.004188722771260145,
+    "jaccard": 0.5
+  },
+  "radio_10km": {
+    "n_fechas": 4112,
+    "n_exc": 153,
+    "or_crudo": 1.195562806916507,
+    "p_crudo": 0.355584354326016,
+    "or_mantel_haenszel": 1.655625700389564,
+    "p_mantel_haenszel": 0.07214235715588535,
+    "jaccard": 0.25
+  },
+  "lluvia_5mm": {
+    "n_fechas": 4112,
+    "n_exc": 153,
+    "or_crudo": 1.5819438625889721,
+    "p_crudo": 0.01475089255493268,
+    "or_mantel_haenszel": 2.131764955455181,
+    "p_mantel_haenszel": 0.0017142998816310762,
+    "jaccard": 0.5
+  },
+  "umbral_500": {
+    "n_fechas": 4112,
+    "n_exc": 223,
+    "or_crudo": 1.175166556546618,
+    "p_crudo": 0.2771681977988325,
+    "or_mantel_haenszel": 1.9174236718989894,
+    "p_mantel_haenszel": 0.0029931246847387794,
+    "jaccard": 0.42857142857142855
+  },
+  "umbral_2000": {
+    "n_fechas": 4087,
+    "n_exc": 77,
+    "or_crudo": 0.9154795821462473,
+    "p_crudo": 0.7290670551416876,
+    "or_mantel_haenszel": 1.595730542998362,
+    "p_mantel_haenszel": 0.20581619300675036,
+    "jaccard": 0.3333333333333333
+  },
+  "solo_sgs": {
+    "n_fechas": 2947,
+    "n_exc": 72,
+    "or_crudo": 1.5955093063716632,
+    "p_crudo": 0.05816192806052007,
+    "or_mantel_haenszel": 2.571850313580159,
+    "p_mantel_haenszel": 0.005679198616514336,
+    "jaccard": 0.4
+  },
+  "superficie": {
+    "n_fechas": 2818,
+    "n_exc": 120,
+    "or_crudo": 1.2121212121212066,
+    "p_crudo": 0.33202236695595644,
+    "or_mantel_haenszel": 1.9194025765006086,
+    "p_mantel_haenszel": 0.022739732991893802,
+    "jaccard": 0.16666666666666666
+  },
+  "sin_conflictos": {
+    "n_fechas": 4064,
+    "n_exc": 153,
+    "or_crudo": 1.293849982225358,
+    "p_crudo": 0.13846165745954905,
+    "or_mantel_haenszel": 2.0058767649073777,
+    "p_mantel_haenszel": 0.005080581026124409,
+    "jaccard": 0.375
+  }
+}

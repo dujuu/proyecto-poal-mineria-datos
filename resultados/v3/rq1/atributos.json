@@ -1,0 +1,58 @@
+{
+  "global": {
+    "n_sin_lluvia": 547,
+    "n_exc_indeterminada": 0,
+    "or": 1.2920126565466081,
+    "p": 0.14798274889321095
+  },
+  "dosis": {
+    "n_sin_lluvia": 547,
+    "z_tendencia": 2.47265985835086,
+    "p_tendencia": 0.013411171894854274
+  },
+  "ventanas": {
+    "n": 3565,
+    "n_descartadas": 547
+  },
+  "estaciones_modelo": {
+    "n_sin_lluvia": 547,
+    "laboratorio_referencia": "SGS",
+    "fe": {
+      "Intercept": {
+        "media": -4.754036469171911,
+        "sd": 0.0914238690612664
+      },
+      "C(laboratorio_norm, Treatment(reference='SGS'))[T.Ambiotec]": {
+        "media": 0.3068234488926127,
+        "sd": 0.29611450422751484
+      },
+      "C(laboratorio_norm, Treatment(reference='SGS'))[T.CENMA]": {
+        "media": -1.5674929618475297,
+        "sd": 0.8094791051684913
+      },
+      "C(laboratorio_norm, Treatment(reference='SGS'))[T.Fundación Chile]": {
+        "media": 1.2362149533887747,
+        "sd": 0.15231132477837006
+      },
+      "C(laboratorio_norm, Treatment(reference='SGS'))[T.Ingemar]": {
+        "media": -0.30912377942630465,
+        "sd": 0.5890744383686372
+      },
+      "llovio": {
+        "media": 0.4900733759455986,
+        "sd": 0.15489329386907863
+      }
+    },
+    "sd_aleatorios": {
+      "est": 1.5953625562258766,
+      "est_ll": 0.30111887727555636
+    },
+    "advertencias": []
+  },
+  "conteo": {
+    "n_sin_lluvia": 547
+  },
+  "descomposicion": {
+    "advertencias": []
+  }
+}

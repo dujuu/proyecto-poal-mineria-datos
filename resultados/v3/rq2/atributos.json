@@ -1,0 +1,41 @@
+{
+  "variables": [
+    "aceites_grasas",
+    "cadmio_disuelto",
+    "cadmio_total",
+    "cobre_disuelto",
+    "cobre_total",
+    "cromo_total",
+    "fosfato_p",
+    "fosforo_total",
+    "haps_total",
+    "mercurio_disuelto",
+    "mercurio_total",
+    "n_amonio",
+    "nitrogeno_kjeldahl",
+    "plomo_disuelto",
+    "plomo_total",
+    "solidos_suspendidos",
+    "zinc_total"
+  ],
+  "ranking": [
+    "cobre_total",
+    "zinc_total",
+    "plomo_total"
+  ],
+  "ranking_indeterminadas": {
+    "oficial": [],
+    "ld": [],
+    "ld2": [],
+    "ldraiz2": [],
+    "na": [],
+    "binario": [],
+    "recensura": [
+      "zinc_total"
+    ]
+  },
+  "oficial": {
+    "no_convertidos": 0,
+    "con_factor_unidad": 8741
+  }
+}
