@@ -52,10 +52,10 @@ def tabla_variante(larga: pd.DataFrame, pr: pd.DataFrame, estaciones: pd.DataFra
     return asignar_lluvia(tabla, pr, estaciones, **cfg["lluvia"])
 
 
-def _significativo(razon: float, p: float) -> bool | float:
-    """OR > 1 con p < 0,05; NaN si el cálculo no produjo ninguno de los dos."""
+def _significativo(razon: float, p: float) -> bool | None:
+    """OR > 1 con p < 0,05; None si el cálculo no produjo alguno de los dos."""
     if pd.isna(razon) or pd.isna(p):
-        return np.nan
+        return None
     return bool(razon > 1 and p < ALFA)
 
 
@@ -89,7 +89,7 @@ def _calcular(t: pd.DataFrame, umbral_lluvia: float, semilla: int) -> tuple[dict
     """(valor de cada conclusión, números detrás de ellas) para la tabla de una variante."""
     detalle = {**dict.fromkeys(COLUMNAS_DETALLE, np.nan), "n_fechas": len(t),
                "n_exc": int(t["exc"].sum())}
-    valores = dict.fromkeys(CONCLUSIONES, np.nan)
+    valores = dict.fromkeys(CONCLUSIONES)
     if t["pr3"].isna().all():
         return valores, detalle
     detalle.update(_descomposicion(t, umbral_lluvia))
@@ -117,7 +117,7 @@ def evaluar_robustez(larga: pd.DataFrame, pr: pd.DataFrame, estaciones: pd.DataF
     Una fila por (variante, conclusión). `valor` es de tipo object: bool para `or_lluvia_*`
     (OR > 1 con p < 0,05) y `jaccard_conteo_modelo` (Jaccard >= 0,5), int para
     `n_cronicas_conteo` y texto para `top5_cronicas` (las 5 primeras crónicas del conteo, sus
-    ids ordenados y unidos por ","). Si una variante no permite calcular algo, `valor` es NaN
+    ids ordenados y unidos por ","). Si una variante no permite calcular algo, `valor` es None
     y `igual_a_base` es False. En `base`, `igual_a_base` es siempre True.
 
     `attrs["detalle"]` es un dict por variante (apto para JSON y para el parquet) con las

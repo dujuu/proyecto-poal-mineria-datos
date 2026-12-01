@@ -168,28 +168,28 @@ def test_detalle_respalda_los_booleanos_y_las_variantes_lo_mueven(corrida):
     assert not valor["umbral_500", "or_lluvia_crudo"] and valor["base", "or_lluvia_crudo"]
 
 
-def test_calculo_imposible_da_nan_y_no_se_cae():
+def test_calculo_imposible_da_none_y_no_se_cae():
     filas, pr, est = _escenario(construir_cr2)
     for f in filas:
         f["laboratorio_norm"] = "AAA"
     r = evaluar_robustez(construir_larga(filas), pr, est, SEMILLA)
     sgs = r[r["variante"] == "solo_sgs"]
     assert len(sgs) == 5
-    assert sgs["valor"].isna().all()
+    assert all(v is None for v in sgs["valor"])
     assert not sgs["igual_a_base"].any()
     assert r.loc[r["variante"] == "base", "valor"].notna().all()
     assert r.attrs["detalle"]["solo_sgs"]["n_fechas"] == 0
 
 
-def test_variante_sin_excedencias_deja_los_modelos_en_nan():
+def test_variante_sin_excedencias_deja_los_modelos_en_none():
     filas, pr, est = _escenario(construir_cr2)
     for f in filas:
         f["valor"] = min(f["valor"], 1500.0)
     r = evaluar_robustez(construir_larga(filas), pr, est, SEMILLA)
     u2000 = r[r["variante"] == "umbral_2000"].set_index("conclusion")
     assert r.attrs["detalle"]["umbral_2000"]["n_exc"] == 0
-    assert u2000.loc[["or_lluvia_crudo", "or_lluvia_mantel_haenszel",
-                      "jaccard_conteo_modelo"], "valor"].isna().all()
+    sin_modelo = ["or_lluvia_crudo", "or_lluvia_mantel_haenszel", "jaccard_conteo_modelo"]
+    assert all(v is None for v in u2000.loc[sin_modelo, "valor"])
     assert u2000.loc["n_cronicas_conteo", "valor"] == 0
     assert u2000.loc["top5_cronicas", "valor"] == ""
     assert not u2000.loc[["or_lluvia_crudo", "jaccard_conteo_modelo"], "igual_a_base"].any()
