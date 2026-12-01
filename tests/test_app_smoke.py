@@ -438,4 +438,7 @@ def test_conclusiones_sin_el_archivo_avisa_que_lo_escribe_el_equipo(tmp_path, mo
     at = _correr(CONCLUSIONES)
     _sin_problemas(at)
     assert len(at.info) == 1
-    assert "conclusiones.md" in at.info[0].value and "equipo" in at.info[0].value
+    aviso = at.info[0].value
+    assert "equipo" in aviso
+    assert "`resultados/v3/conclusiones.md`" in aviso
+    assert str(tmp_path) not in aviso and "/home/" not in aviso
