@@ -1,7 +1,9 @@
 import numpy as np
+import pandas as pd
 import pytest
 
-from poal.analisis.escenarios import aplicar_escenario, fraccion_censura, variables_binarias
+from poal.analisis.escenarios import (aplicar_escenario, fraccion_censura, recensurar,
+                                      valor_escenario, variables_binarias)
 
 nan = np.nan
 CASOS = [(0.5, nan, "ninguna"), (nan, 2.0, "izq"), (1600.0, nan, "der")]
@@ -62,3 +64,28 @@ def test_no_modifica_entrada(hacer_muestras):
     copia = m.copy()
     aplicar_escenario(m, "ld2", ["cobre_total"], binarias=[])
     assert m.equals(copia)
+
+
+def test_recensura():
+    valor = pd.Series([3.0, 20.0, nan, nan, 1600.0, nan])
+    ld = pd.Series([nan, nan, 5.0, 50.0, nan, nan])
+    cens = pd.Series(["ninguna", "ninguna", "izq", "izq", "der", "ninguna"])
+    r = recensurar(valor, ld, cens, ld_comun=10.0)
+    np.testing.assert_allclose(r, [5.0, 20.0, 5.0, nan, 1600.0, nan])
+
+
+def test_aplicar_escenario_recensura_usa_p95_de_los_ld_censurados(hacer_muestras):
+    filas = [(nan, float(ld), "izq") for ld in range(1, 21)] + [(3.0, nan, "ninguna"),
+                                                                 (50.0, nan, "ninguna")]
+    m = hacer_muestras(cobre_total=filas)
+    p95 = np.percentile(np.arange(1, 21), 95)
+    r = aplicar_escenario(m, "recensura", ["cobre_total"], binarias=[])
+    esperado = [p95 / 2] * 19 + [nan, p95 / 2, 50.0]
+    np.testing.assert_allclose(r.cobre_total, esperado)
+
+
+def test_valor_escenario_por_serie_respeta_ld_no_informativo():
+    r = valor_escenario(pd.Series([nan, 4.0]), pd.Series([2.0, nan]),
+                        pd.Series(["izq", "ninguna"]), "ld",
+                        ldni=pd.Series([True, False]))
+    assert np.isnan(r.iloc[0]) and r.iloc[1] == 4.0

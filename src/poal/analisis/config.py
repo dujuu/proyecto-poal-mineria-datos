@@ -2,7 +2,7 @@
 from dataclasses import dataclass, replace
 
 SEMILLA = 20261123
-ESCENARIOS = ("ld", "ld2", "ldraiz2", "binario", "na", "estocastica")
+ESCENARIOS = ("ld", "ld2", "ldraiz2", "binario", "na", "estocastica", "recensura")
 REFERENCIA = "ld2"
 
 PERIODOS: dict[str, tuple[int, int]] = {
