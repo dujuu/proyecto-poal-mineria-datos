@@ -1,3 +1,5 @@
+> **RQ reemplazadas por [`spec-analisis-v3.md`](spec-analisis-v3.md).** Este documento queda como antecedente; las preguntas, los análisis y la app vigentes están en ese spec.
+
 # Spec — Análisis RQ1–RQ4 y aplicación Streamlit (fase 2; RQ1 y RQ2 reformuladas)
 
 Continúa `docs/spec-tratamiento-datos.md`. Parte de sus salidas (`data/processed/mediciones_limpias.csv`, `data/processed/muestras.csv`, `poal.e6_censura.aplicar_censura`) y no repite sus decisiones. Las referencias se citan por autor-año. El detalle bibliográfico está en `../reports/Estado del arte calidad costera Chile.md`, sección "La literatura fija umbrales concretos…", que es la base metodológica de este documento.
