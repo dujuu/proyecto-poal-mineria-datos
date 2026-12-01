@@ -71,6 +71,14 @@ def cat():
     return cargar_catalogos()
 
 
+@pytest.fixture(scope="session")
+def corrida_v3(tmp_path_factory):
+    """(carpeta de resultados, vista larga, rutas de entrada) de ejecutar(rapido=True) sobre
+    la fixture sintética de analisis/v3/corrida.py; se genera una sola vez por sesión."""
+    from analisis.v3.corrida import generar_corrida
+    return generar_corrida(tmp_path_factory.mktemp("v3"))
+
+
 def R():
     """Atajo: Registro() vacío."""
     from poal.registro import Registro
