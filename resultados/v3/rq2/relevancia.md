@@ -1,19 +1,18 @@
 # RQ2 — Criterio de relevancia
 
-> Tarea 10 (2026-11-30), con la ronda R14 aplicada. Los números salen de una corrida de
-> `ejecutar_multiverso` con los datos reales, solo lectura (9,9 s; no se escribió parquet). La
-> Tarea 11 revisa este archivo con la corrida final.
->
+> Tarea 10 (2026-11-30), con las rondas R14 y R15 aplicadas. Corrida de `ejecutar_multiverso` con
+> los datos reales, solo lectura (10,5 s; no se escribió parquet). La Tarea 11 revisa este
+> archivo con la corrida final.
 > - **Ventana:** agua de mar, SGS, 2002–2017, sin filas excluidas. Las correlaciones usan el
 >   panel 2007–2011.
-> - **Referencia:** `recensura`. Su LD común es el p95 de los LD censurados de cada variable,
->   **sin las filas `ld_no_informativo`** (Ruling R14).
-> - **Variables:** entran 17 por la regla de `variables_censuradas` (≥ 5 % censurado, ≥ 500
->   mediciones, ≥ 8 años y sin censura por la derecha): aceites y grasas, Cd (disuelto y total),
->   Cu (disuelto y total), Cr total, fosfato, fósforo total, HAPs, Hg (disuelto y total), amonio,
->   NTK, Pb (disuelto y total), sólidos suspendidos y Zn total.
-> - **`valor_criterio`:** se convirtió completo (0 valores no numéricos) y 8.741 filas se
->   llevaron a la unidad de la larga (sobre todo amonio, fosfato y nitrato).
+> - **Referencia:** `recensura`, con un LD común igual al p95 de los LD censurados de cada
+>   variable, calculado sin las filas `ld_no_informativo` (ldni).
+> - **Variables:** 17, según la regla de `variables_censuradas`: ≥ 5 % censurado, ≥ 500
+>   mediciones, ≥ 8 años y sin censura por la derecha. Son aceites y grasas, Cd (disuelto y
+>   total), Cu (disuelto y total), Cr total, fosfato, fósforo total, HAPs, Hg (disuelto y
+>   total), amonio, NTK, Pb (disuelto y total), sólidos suspendidos y Zn total.
+> - **`valor_criterio`:** se convirtió completo (0 valores no numéricos). 8.741 filas se
+>   llevaron a la unidad de la larga.
 
 **% de conclusiones que cambian respecto de `recensura`.** La fórmula es
 100 · |R Δ O| / |R ∪ O|; entre paréntesis va el tamaño de la unión.
@@ -22,131 +21,139 @@
 |---|---|---|---|---|---|---|
 | Tendencias (estación, variable, signo) | 66,7 (678) | 59,5 (538) | 54,9 (499) | 56,8 (519) | 100 (228) | 32,3 (328) |
 | Correlaciones \|ρ\| ≥ 0,3 | 61,3 (62) | 31,0 (29) | 25,0 (28) | 27,6 (29) | 75,7 (37) | 57,5 (40) |
-| Ranking top 10 de Cu, Zn y Pb total | 58,0 (69) | 54,5 (66) | 54,5 (66) | 54,5 (66) | 64,8 (71) | 76,9 (78) |
-| RQ1 `exc` (control negativo) | 0 (153) | 0 (153) | 0 (153) | 0 (153) | 0 (153) | 0 (153) |
+| Ranking top 10 de Cu y Pb total* | 26,1 (23) | 0 (20) | 0 (20) | 0 (20) | 40,0 (25) | 75,0 (32) |
+| RQ1 `exc` | 0 (153)** | 0 (153)** | 0 (153)** | 0 (153)** | 0 (153)** | 0 (153)** |
 
-**De dónde sale cada porcentaje** (desglose de la misma corrida):
+\* Zn total queda **indeterminado** con `recensura`: su LD común (5 µg/L) está sobre el 59 % de
+los exactos y el corte del top 10 empata hasta llegar a 46 bahías (más de 2 × 10). Por eso sale
+de la comparación en todos los escenarios (columna `nota` del `resumen`).
+\*\* **Invariante por construcción, no evaluado.** RQ1 clasifica contra el umbral con `valor`,
+`ld` y `censura`, sin valores imputados. El 0 se fija en el código: no es un control que se
+haya puesto a prueba.
 
-- **Tendencias significativas por escenario:**
+**De dónde sale cada porcentaje:**
+- **Tendencias.** Cuántas tendencias significativas hay en cada escenario y cuántas comparte con
+  la referencia:
 
-  | Escenario | Tendencias significativas | En común con `recensura` |
+  | Escenario | Significativas | En común con `recensura` |
   |---|---|---|
   | `recensura` | 226 | — |
   | `ld2` | 498 | 225 |
-  | `ld` | 530 | 218 |
-  | `ldraiz2` | 517 | 224 |
   | `oficial` | 678 | 226 |
   | `binario` | 324 | 222 |
   | `na` | 2 | 0 |
 
-  Casi todo lo que `recensura` concluye también lo concluyen los demás. El % alto sale de lo
-  que **los otros escenarios agregan**: 273 tendencias de más con `ld2` y 452 con `oficial`. No
-  es un efecto de conjuntos chicos. El 100 % de `na` sí es un artefacto de la pérdida de datos:
-  con `na` solo se pueden evaluar 445 series (1.194 con `ld2` o `recensura` y 1.614 con
-  `oficial`, que no anula los LD no informativos) y quedan 2
-  tendencias significativas.
-- **Correlaciones (pares con \|ρ\| ≥ 0,3):**
+  Casi todo lo que concluye `recensura` también lo concluyen los demás. El porcentaje alto
+  viene de lo que agregan los otros escenarios. El 100 % de `na` es un artefacto: con `na` solo
+  se evalúan 445 series (1.194 con `ld2` y 1.614 con `oficial`) y quedan 2 tendencias.
+- **Correlaciones.** `ld2` comparte con `recensura` 21 de sus 25 pares con \|ρ\| ≥ 0,3, y
+  `recensura` tiene 24. El cambio es del 25 %: coinciden en la mayoría, no en todo. `oficial`
+  agrega 38 pares a los 24 de la referencia.
+- **Ranking (Cu y Pb).** `ld`, `ld2` y `ldraiz2` dan el mismo top 10 que `recensura`. `oficial`
+  comparte 9 de 10 bahías en Cu y 8 en Pb. `binario` comparte 4 y 4.
 
-  | Escenario | Pares | En común con `recensura` |
-  |---|---|---|
-  | `recensura` | 24 | — |
-  | `ld2` | 25 | 21 |
-  | `oficial` | 62 | 24 |
-  | `na` | 22 | 9 |
-  | `binario` | 33 | 17 |
+**Ejemplos y su causa.** Para separar dos efectos se calculó el diagnóstico `oficial_sin_ldni`:
+`oficial` con las filas ldni en NaN. Está en `ejemplos` y no es un escenario del multiverso.
 
-  `oficial` agrega 38 pares. `ld2` y `recensura` coinciden casi del todo.
-- **Ranking:** en Cu y Pb total, el top 10 de `recensura` es idéntico al de `ld`, `ld2` y
-  `ldraiz2`. En Zn total, el LD común (5 µg/L) queda sobre el 59 % de los exactos: 38 bahías
-  empatan en la mediana en el corte y **el top 10 de `recensura` crece a 46 bahías**. El 54,5 % de
-  cambio sale entero de ese empate: (46 − 10) / 66.
-  Es un artefacto de los empates, no un cambio de ranking. Con `oficial`, el top 10 comparte 9
-  bahías con `recensura` en Cu y 8 en Pb; con `binario`, solo 4 y 4.
-- **LD comunes resultantes:** Cu total 1, Zn total 5, Pb total 0,05 y Cr total 0,05 µg/L. En
-  Pb y Cr total ningún exacto queda bajo el LD común. Lo que hace `recensura` es dejar en NaN
-  el 12 % y el 9 % de las filas, que son los censurados con LD 5 a 50.
-- **Control negativo:** se cumple. RQ1 clasifica contra el umbral con `valor`, `ld` y
-  `censura`, sin valores imputados, así que sus 153 excedencias no cambian.
+| Variable | Mejoras con `oficial` | Con `oficial_sin_ldni` | Con `ld2` | Con `recensura` |
+|---|---|---|---|---|
+| Aceites y grasas | 57 | 0 | 0 | 0 |
+| Fósforo total | 35 | 0 | 0 | 0 |
+| Hg total | 34 | 34 | 0 | 0 |
+| Hg disuelto | 113 | 113 | 113 | 0 |
+| Fosfato | 14 | 14 | 19 | 0 |
 
-**Ejemplos concretos** (tabla `ejemplos`):
-- **Aceites y grasas mejora en 57 estaciones con `oficial` y en 0 con todos los demás
-  escenarios.**
-  - En el CSV del MMA, el 19 % de los censurados de aceites de SGS (casi todos de 2002–2007)
-    viene sin "<": `valor_lab` = "10" y `valor_criterio` = 10, que es el LD.
-  - Los de 2008–2011 vienen como "<5", con `valor_criterio` 2,5 (LD/2).
-  - El archivo oficial mezcla LD y LD/2, y esa mezcla fabrica la mejora.
-  - Pasa lo mismo con Hg total (34 mejoras, solo con `oficial`; el 23,6 % de sus censurados
-    viene sin "<") y con fósforo total (35; 28,2 %).
-  - En toda la ventana, 4.940 de 61.592 censurados (8 %) vienen sin "<".
-- **Hg disuelto mejora en 113 estaciones con `ld`, `ld2`, `ldraiz2` y `oficial`, y en 0 con
-  `recensura` y `na`.** Es la deriva del LD (1 → 0,5 → 0,1 → 0,0005 µg/L) en una variable con
-  el 99,97 % de censura. Coincide con las 80 a 113 "mejoras" de la exploración previa. Pasa lo
-  mismo con los HAPs (77 mejoras contra 0) y con el fosfato (57 con `ld`, 0 con `recensura`).
-  Las tendencias del amonio bajan de 109 (`ld2`) a 45 (`recensura`).
-- **Lo que no separa ningún tratamiento del <LD:** Cd, Cr y Pb total mejoran en 43, 72 y 66
-  estaciones con `recensura`, y en cifras parecidas con `ld2`. En Pb total, el dato pasa de
-  exactos con una mediana de alrededor de 0,5–1 µg/L (2005–2008) a un 98–100 % "<0,05" en
-  2010–2011, con el mismo laboratorio. Esto parece un **cambio de método** más que una mejora
-  real, y el multiverso no lo puede distinguir. En los años con LD 50 (2002–2003), los
-  censurados quedan en NaN y solo sobreviven los exactos altos, lo que también empuja hacia una
-  "mejora".
-- **Correlación espuria que `recensura` no quita:** Cd total ~ Pb total tiene ρ = 0,87 con
-  `ld2`, `oficial` y `recensura`, y 0,05 con solo detectados (`na`). Cr total ~ Pb total baja
-  de 0,92 a 0,46. Con un LD común de 0,05, los dos metales quedan censurados juntos en el mismo
-  valor. La re-censura corrige la deriva del LD, pero no la censura compartida.
+- **Aceites y grasas y fósforo total: deriva del LD que el usuario del archivo oficial no
+  puede ver.**
+  - Aceites: entre 2002 y 2007, 828 de los 1.046 censurados tienen LD 10 y el pipeline los
+    marca ldni. Entre 2008 y 2017 el LD es 5 y no hay ninguna fila ldni.
+  - Fósforo total: entre 2002 y 2007, 1.030 de 1.199 son ldni con LD 0,2. Después el LD baja a
+    0,02, una deriva de 10 veces.
+  - El usuario ingenuo usa esas filas y ve una mejora. Sin ellas, la mejora desaparece (0 en
+    las dos variables).
+  - **No es un defecto del archivo:** el archivo trae el LD/2 de cada informe. Es la deriva
+    del LD.
+- **Hg total: defecto del archivo oficial.** El LD es 1 µg/L en todos los años y no hay
+  ninguna fila ldni. Aun así hay 34 mejoras solo con `oficial`, y siguen siendo 34 sin ldni.
+  - El 23,6 % de los censurados de Hg total viene sin "<", con `valor_criterio` = 1
+    (probablemente el LD completo). El resto viene como "<1" con 0,5.
+  - El archivo mezcla LD y LD/2, y la proporción cambia con los años.
+- **Hg disuelto: deriva del LD.** Hay 113 mejoras con `ld`, `ld2`, `ldraiz2` y `oficial`, y 0
+  con `recensura` y `na`.
+  - El LD mediano de los censurados pasa de 1 µg/L (2006–2011) a 0,5 (2013) y a 0,0005
+    (2014–2017).
+  - El 99,97 % de las mediciones está censurado.
+  - Coincide con las 80 a 113 "mejoras" de la exploración previa.
+- **Cd, Cr y Pb total: probable cambio de método.** Mejoran en 43, 72 y 66 estaciones con
+  `recensura`, y en cifras parecidas con `ld2`.
+  - En Pb total, entre 2005 y 2008 los valores son exactos con una mediana de alrededor de
+    0,5–1 µg/L. En 2010–2011, entre el 98 y el 100 % viene como "<0,05", con el mismo
+    laboratorio.
+  - Parece un cambio de método, y ningún tratamiento del <LD puede separarlo.
+  - Con LD común 0,05, `recensura` deja en NaN el 11,9 % de las filas de Pb total y el 8,5 %
+    de las de Cr total. Son las de LD 5 a 50.
+- **Correlación espuria que `recensura` no quita.** Cd total ~ Pb total da ρ = 0,87 con `ld2`,
+  `oficial` y `recensura`, y 0,05 con solo detectados (`na`). Cr total ~ Pb total baja de 0,92
+  a 0,46.
+  - Con LD común 0,05, ambos metales quedan censurados juntos en el mismo valor.
+  - La re-censura corrige la deriva del LD, pero no la censura compartida.
 
 1. **Qué decisión habilita y quién la toma.**
-   - El **MMA**, como publicador del dato abierto, decide si `valor_criterio` se sigue
-     publicando así o si la censura y el LD se publican en columnas propias, y si corrige el
-     8 % de censurados sin "<".
-   - **DIRECTEMAR**, que opera el POAL, decide si exige a los laboratorios un LD y un método
-     fijos por variable.
-   - Quien informa el estado del mar con el POAL (el MMA en sus reportes, una **Seremi** o un
-     consultor) decide qué tendencias y correlaciones puede afirmar.
+   - El **MMA**, como publicador, decide cómo publica `valor_criterio`. Hay evidencia de un
+     defecto del archivo en un caso, el Hg total. En general, en la ventana SGS 2002–2017 hay
+     4.940 de 61.592 censurados (8,0 %) sin "<", y en toda la larga son 7,6 %.
+   - **DIRECTEMAR**, que opera el POAL, decide si exige un LD y un método fijos por variable.
+     La deriva del LD explica las mejoras de Hg disuelto, aceites y grasas, fósforo total y
+     fosfato.
+   - Quien informa el estado del mar con el POAL (el MMA, una **Seremi** o un consultor) decide
+     qué tendencias y correlaciones puede afirmar.
 2. **Qué haría distinto si sale A y qué si sale B.**
-   - Si las conclusiones no cambiaran entre escenarios (A), se podría usar `valor_criterio` tal
-     cual. Cambian (B) en dos puntos concretos:
-     - Con el archivo oficial se reportarían mejoras de aceites y grasas (57 estaciones), Hg
-       total (34) y fósforo total (35) que ningún otro tratamiento produce. La decisión que
-       corresponde es que el MMA corrija o documente el archivo, y que quien informa no afirme
-       esas tendencias.
-     - Con LD/2 se reportarían 113 mejoras de Hg disuelto, 77 de HAPs y 57 de fosfato que
-       desaparecen con un LD común. No se afirman, y DIRECTEMAR fija el LD.
-   - Las 226 tendencias que `recensura` sí sostiene (amonio, y Cd, Cr y Pb total) **tampoco se
-     pueden afirmar como mejoras sin revisar el cambio de método de 2009–2010**. El multiverso
-     no las valida: solo dice que no dependen del tratamiento del <LD.
-   - Ranking de bahías por Cu y Pb total: la lista no depende del tratamiento (igual con
-     `ld2` y `recensura`), así que quien priorice bahías por esos metales puede usarla. En Zn
-     total, con un LD común, 38 bahías empatan en el corte, así que el top 10 de Zn no se sostiene.
-   - Correlaciones entre metales muy censurados (Cd, Cr, Pb): no se interpretan como fuentes
-     comunes, porque con solo detectados caen a 0,05–0,46.
+   - Si las conclusiones no cambiaran (A), `valor_criterio` se podría usar tal cual. Cambian
+     (B), y hay dos causas.
+   - **Deriva del LD.** Explica 113 mejoras de Hg disuelto, 57 de aceites y grasas y 35 de
+     fósforo total (estas dos, en las filas con LD no informativo), además de 19 de fosfato con
+     `ld2`. Quien informa no las afirma. DIRECTEMAR fija el LD por variable. El MMA podría
+     publicar una marca de LD no informativo.
+   - **Defecto del archivo.** Las 34 mejoras de Hg total salen de mezclar LD y LD/2 en
+     `valor_criterio`. En este caso sí corresponde que el MMA corrija el archivo o documente
+     qué significa un censurado sin "<".
+   - Las 226 tendencias que `recensura` sostiene (amonio, y Cd, Cr y Pb total) tampoco se
+     afirman sin revisar el cambio de método de 2009–2010. El multiverso solo dice que no
+     dependen del tratamiento del <LD.
+   - **Ranking por Cu y Pb.** El top 10 es igual con `ld`, `ld2`, `ldraiz2` y `recensura`, y
+     cambia un poco con `oficial` (9 y 8 de 10) y bastante con `binario` (4 y 4). Quien
+     priorice por esos metales puede usar el ranking por concentración, sabiendo que el archivo
+     oficial mueve 1 o 2 bahías.
+   - **Ranking por Zn.** Con un LD común no se puede definir el top 10 de Zn total.
+   - **Correlaciones entre Cd, Cr y Pb.** No se interpretan como fuentes comunes: con solo
+     detectados caen a entre 0,05 y 0,46.
 3. **¿Se podía responder sin el algoritmo?** En parte, sí.
-   - El defecto del archivo oficial se ve contando: hay 4.940 censurados sin "<" con el LD
-     completo. Eso muestra que el archivo está mal, pero no qué conclusiones cambian.
-   - El multiverso aporta cuáles se mueven: 57, 34 y 35 tendencias fabricadas por el archivo
-     oficial, y 113, 77 y 57 por la deriva del LD. También muestra que el ranking de Cu y Pb no
-     se mueve.
+   - Contando se ve que hay censurados sin "<" y que el LD cambia con los años. Pero eso no dice
+     qué conclusiones se mueven ni por qué causa.
+   - El multiverso, con el diagnóstico sin ldni, atribuye cada tendencia falsa a su causa. Por
+     ejemplo, en Hg total es el archivo, y en aceites y grasas es la deriva del LD. Además
+     muestra que el ranking de Cu y Pb se mueve poco.
    - Se usan Mann-Kendall y Spearman porque son las herramientas estándar de quien analiza el
-     POAL. El objetivo es mostrar qué les pasa a esas herramientas, no proponer otras.
+     POAL.
 4. **¿Ya se sabía?**
-   - En general, sí: que sustituir los no detectados por LD/2 fabrica tendencias y
-     correlaciones está documentado (Helsel 2006 y 2012, ya citados en
-     `docs/spec-analisis.md`).
-   - En este dataset, la exploración previa ya había encontrado las correlaciones de hasta 0,98
-     y las 80 a 113 mejoras (`../exploracion_v2/research/03_descubrimiento_patrones.md`).
+   - Que sustituir los no detectados por LD/2 fabrica tendencias y correlaciones está
+     documentado (Helsel 2006 y 2012, citados en `docs/spec-analisis.md`).
+   - En este dataset, la exploración previa ya había visto las correlaciones de hasta 0,98 y las
+     80 a 113 mejoras (`../exploracion_v2/research/03_descubrimiento_patrones.md`).
    - **Lo nuevo:**
-     - `valor_criterio` del MMA no es un LD/2 consistente, porque el 8 % de los censurados
-       viene con el LD completo. Eso agrega tendencias falsas propias del archivo.
-     - Con un LD común, el ranking de Cu y Pb total no cambia, pero el de Zn total queda
-       indeterminado.
-     - Las correlaciones Cd–Cr–Pb sobreviven a la re-censura, pero no al análisis con solo
-       detectados.
+     - `valor_criterio` mezcla LD y LD/2: el 8 % de los censurados viene sin "<" y,
+       probablemente, con el LD completo. En Hg total esto fabrica 34 mejoras.
+     - El usuario del archivo oficial ve como mejora la deriva del LD en las filas que el
+       pipeline marca como LD no informativo: 57 estaciones en aceites y grasas y 35 en fósforo
+       total.
+     - Con un LD común, el top 10 de Zn total queda indeterminado.
+     - Las correlaciones entre Cd, Cr y Pb sobreviven a la re-censura, pero no al análisis con
+       solo detectados.
 5. **Variables que faltaron y cómo podrían cambiar la conclusión.**
-   - **El método analítico de cada informe de laboratorio.** Separaría el cambio de método del
-     cambio de LD. Si en 2009–2010 cambió el método de Cd, Cr y Pb, sus "mejoras" serían
-     artefactos y no habría ninguna tendencia de metales defendible.
-   - **Las fichas de los censurados sin "<"**, para confirmar si son "< LD" o exactos
-     redondeados. Si fueran exactos, parte de las mejoras que solo aparecen con `oficial`
-     serían reales.
+   - **El método analítico de cada informe.** Si en 2009–2010 cambió el método de Cd, Cr y Pb,
+     sus mejoras serían artefactos y no quedaría ninguna tendencia de metales defendible.
+   - **Las fichas de los censurados sin "<".** Permitirían confirmar si son "< LD"
+     (probablemente el LD completo) o exactos redondeados. Si fueran exactos, parte de las 34
+     mejoras de Hg total serían reales.
    - **Otros laboratorios y años** (ANAM, Fundación Chile y el período posterior a 2017): la
-     ventana es solo SGS 2002–2017, para no mezclar el cambio de laboratorio con la censura.
+     ventana es solo SGS 2002–2017.

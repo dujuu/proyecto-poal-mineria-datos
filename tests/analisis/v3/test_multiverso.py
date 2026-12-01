@@ -11,6 +11,7 @@ from poal.analisis.v3.multiverso import (
     ejecutar_multiverso,
     pct_cambia,
     ranking_bahias,
+    ranking_indeterminadas,
     tendencias,
     valor_oficial,
     variables_censuradas,
@@ -181,17 +182,19 @@ def test_ejecutar_multiverso_resumen_y_control_negativo():
     crudo = _crudo([("<1", "0.5")] * 1004)
     r = ejecutar_multiverso(larga, SEMILLA, crudo=crudo, min_n=10)
     res = r["resumen"]
-    assert list(res.columns) == ["analisis", "escenario", "pct_cambia", "n_conclusiones"]
+    assert list(res.columns) == ["analisis", "escenario", "pct_cambia", "n_conclusiones", "nota"]
     assert set(res["escenario"]) == set(ESCENARIOS_V3) - {"recensura"}
     assert set(res["analisis"]) == {"tendencias", "correlaciones", "ranking", "rq1_exc"}
     exc = res[res["analisis"] == "rq1_exc"]
     assert (exc["pct_cambia"] == 0).all() and (exc["n_conclusiones"] == 2).all()
+    assert (exc["nota"] == "invariante por construcción (no evaluado)").all()
     tend = res[res["analisis"] == "tendencias"].set_index("escenario")["pct_cambia"]
     assert tend["ld2"] == 100.0 and tend["oficial"] == 100.0 and tend["na"] == 0.0
     ej = r["ejemplos"]
     assert list(ej.columns) == ["analisis", "escenario", "variable", "n_mejora", "n_empeora"]
     fila = ej[(ej["escenario"] == "ld2") & (ej["variable"] == "aceites_grasas")].iloc[0]
     assert (fila["n_mejora"], fila["n_empeora"]) == (3, 0)
+    assert "oficial_sin_ldni" in set(ej["escenario"])
 
 
 def test_recensura_larga_excluye_ld_no_informativo_del_ld_comun():
@@ -201,3 +204,22 @@ def test_recensura_larga_excluye_ld_no_informativo_del_ld_comun():
     larga = construir_larga(filas).assign(ld_no_informativo=[False] * 19 + [True, False])
     r = aplicar_escenario_larga(larga, "recensura")
     np.testing.assert_allclose(r["valor_esc"], [0.5] * 19 + [nan, 3.0])
+
+
+def test_pct_cambia_ranking_excluye_variables_indeterminadas_por_empates():
+    muchas = [f"B{i:02d}" for i in range(25)]
+    ref = {"zinc_total": muchas, "cobre_total": ["A", "B"]}
+    otro = {"zinc_total": muchas[:10], "cobre_total": ["B", "C"]}
+    assert ranking_indeterminadas(ref) == ["zinc_total"]
+    assert ranking_indeterminadas({"zinc_total": muchas[:20]}) == []
+    assert pct_cambia(ref, otro, "ranking") == pytest.approx(100 * 2 / 3)
+
+
+def test_oficial_sin_ldni_separa_el_efecto_del_ld_no_informativo():
+    larga = _deriva_ld(estaciones=("E1", "E2", "E3"))
+    larga["ld_no_informativo"] = larga["anio"] < 2016
+    crudo = _crudo([("<1", "0.5")] * len(larga))
+    ej = ejecutar_multiverso(larga, SEMILLA, crudo=crudo, min_n=10)["ejemplos"]
+    fila = ej[(ej["escenario"] == "oficial_sin_ldni")].iloc[0]
+    of = ej[(ej["escenario"] == "oficial")].iloc[0]
+    assert of["n_mejora"] == 3 and fila["n_mejora"] == 0

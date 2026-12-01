@@ -32,6 +32,8 @@ TOP = 10
 MIN_PCT_CENSURA = 0.05
 MIN_N_VARIABLE = 500
 RANKING = ("cobre_total", "zinc_total", "plomo_total")
+NOTA_RQ1 = "invariante por construcción (no evaluado)"
+DIAGNOSTICO_OFICIAL = "oficial_sin_ldni"
 COLUMNAS_LARGA_RQ2 = [*COLUMNAS_LARGA_V3, "id_fila", "ld_no_informativo"]
 
 
@@ -194,6 +196,11 @@ def ranking_bahias(larga_esc: pd.DataFrame, variables: list[str], top: int = TOP
     return out
 
 
+def ranking_indeterminadas(ranking: dict[str, list[str]], top: int = TOP) -> list[str]:
+    """Variables cuyo top tiene más de 2·top bahías por empates en el corte: indeterminadas."""
+    return sorted(v for v, bahias in ranking.items() if len(bahias) > 2 * top)
+
+
 def _conclusiones(obj, tipo: str) -> set:
     if tipo == "tendencias":
         s = obj[obj["signo"] != 0]
@@ -213,14 +220,32 @@ def pct_cambia(ref, otro, tipo: str) -> float:
     |rho| >= 0,3 en correlaciones; (variable, bahía) en el top del ranking. Con R y O los
     conjuntos de ambos escenarios: pct = 100 · |R Δ O| / |R ∪ O| (= 100 · (1 − Jaccard)),
     0 si la unión es vacía. Un cambio de signo cuenta como dos conclusiones distintas.
+    En ranking, una variable indeterminada (`ranking_indeterminadas`) en cualquiera de los
+    dos escenarios sale de ambos lados.
     """
+    if tipo == "ranking":
+        fuera = set(ranking_indeterminadas(ref)) | set(ranking_indeterminadas(otro))
+        ref = {v: b for v, b in ref.items() if v not in fuera}
+        otro = {v: b for v, b in otro.items() if v not in fuera}
     r, o = _conclusiones(ref, tipo), _conclusiones(otro, tipo)
     union = r | o
     return 100.0 * len(r ^ o) / len(union) if union else 0.0
 
 
 def _n_union(ref, otro, tipo: str) -> int:
+    if tipo == "ranking":
+        fuera = set(ranking_indeterminadas(ref)) | set(ranking_indeterminadas(otro))
+        ref = {v: b for v, b in ref.items() if v not in fuera}
+        otro = {v: b for v, b in otro.items() if v not in fuera}
     return len(_conclusiones(ref, tipo) | _conclusiones(otro, tipo))
+
+
+def _nota(ref, otro, tipo: str, esc: str) -> str:
+    if tipo != "ranking":
+        return ""
+    partes = [f"{v} indeterminada en {e}" for e, rk in ((REFERENCIA_V3, ref), (esc, otro))
+              for v in ranking_indeterminadas(rk)]
+    return "; ".join(partes)
 
 
 def ejecutar_multiverso(larga: pd.DataFrame, semilla: int = SEMILLA,
@@ -232,9 +257,12 @@ def ejecutar_multiverso(larga: pd.DataFrame, semilla: int = SEMILLA,
     (análisis, escenario distinto de la referencia) más `rq1_exc`: el conjunto de
     fechas-estación con `exc` de `tabla_excedencias` sobre `larga` completa. RQ1 clasifica
     con `valor`, `ld` y `censura` contra el umbral y no usa valores imputados, así que es
-    el mismo en todos los escenarios: `pct_cambia` = 0 por construcción (control negativo)
-    y `n_conclusiones` = nº de excedencias. `ejemplos` cuenta, por escenario y variable, las
-    estaciones con mejora y empeora significativa.
+    el mismo en todos los escenarios: `pct_cambia` = 0 por construcción, sin evaluarlo, y
+    `n_conclusiones` = nº de excedencias; la columna `nota` lo dice. En ranking, `nota`
+    registra las variables indeterminadas por empates. `ejemplos` cuenta, por escenario y
+    variable, las estaciones con mejora y empeora significativa; agrega el diagnóstico
+    `oficial_sin_ldni` (oficial con las filas `ld_no_informativo` en NaN), que no es un
+    escenario del multiverso: separa el efecto del archivo del efecto del LD no informativo.
     """
     base = ventana(larga)
     variables = variables_censuradas(base, min_n=min_n)
@@ -247,6 +275,10 @@ def ejecutar_multiverso(larga: pd.DataFrame, semilla: int = SEMILLA,
         res[esc] = {"tendencias": tendencias(le, variables),
                     "correlaciones": correlaciones(le, variables),
                     "ranking": ranking_bahias(le, ranking_vars)}
+    ldni = base["ld_no_informativo"].fillna(False).astype(bool) \
+        if "ld_no_informativo" in base else pd.Series(False, index=base.index)
+    diag = aplicar_escenario_larga(base, "oficial", oficial=oficial.mask(ldni))
+    tend_diag = tendencias(diag, variables)
     ref = res[REFERENCIA_V3]
     n_exc = int(tabla_excedencias(larga)["exc"].sum())
     filas = []
@@ -256,19 +288,22 @@ def ejecutar_multiverso(larga: pd.DataFrame, semilla: int = SEMILLA,
         for an in ANALISIS:
             filas.append(dict(analisis=an, escenario=esc,
                               pct_cambia=pct_cambia(ref[an], res[esc][an], an),
-                              n_conclusiones=_n_union(ref[an], res[esc][an], an)))
+                              n_conclusiones=_n_union(ref[an], res[esc][an], an),
+                              nota=_nota(ref[an], res[esc][an], an, esc)))
         filas.append(dict(analisis="rq1_exc", escenario=esc, pct_cambia=0.0,
-                          n_conclusiones=n_exc))
+                          n_conclusiones=n_exc, nota=NOTA_RQ1))
     ejemplos = []
-    for esc in ESCENARIOS_V3:
-        t = res[esc]["tendencias"]
+    tends = {e: res[e]["tendencias"] for e in ESCENARIOS_V3} | {DIAGNOSTICO_OFICIAL: tend_diag}
+    for esc, t in tends.items():
         for v in variables:
             s = t.loc[t["variable"] == v, "signo"]
             ejemplos.append(dict(analisis="tendencias", escenario=esc, variable=v,
                                  n_mejora=int((s == -1).sum()), n_empeora=int((s == 1).sum())))
     resumen = pd.DataFrame(filas, columns=["analisis", "escenario", "pct_cambia",
-                                           "n_conclusiones"])
+                                           "n_conclusiones", "nota"])
     resumen.attrs = {"variables": variables, "ranking": ranking_vars,
+                     "ranking_indeterminadas": {e: ranking_indeterminadas(res[e]["ranking"])
+                                                for e in ESCENARIOS_V3},
                      "oficial": dict(oficial.attrs)}
     return {"resumen": resumen,
             "ejemplos": pd.DataFrame(ejemplos, columns=["analisis", "escenario", "variable",
