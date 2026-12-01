@@ -71,13 +71,19 @@ haya puesto a prueba.
     0,02, una deriva de 10 veces.
   - El usuario ingenuo usa esas filas y ve una mejora. Sin ellas, la mejora desaparece (0 en
     las dos variables).
-  - **No es un defecto del archivo:** el archivo trae el LD/2 de cada informe. Es la deriva
-    del LD.
-- **Hg total: defecto del archivo oficial.** El LD es 1 µg/L en todos los años y no hay
+  - **El archivo también tiene el defecto, pero no es lo que causa la mejora.** El 19,0 % de
+    los censurados de aceites y el 28,2 % de los de fósforo total vienen sin "<", y parte de las
+    filas ldni trae el LD completo (316 de 828 en aceites y 496 de 1.030 en fósforo total). Aun
+    así, con un LD/2 consistente que conserva las filas ldni, las mejoras siguen (59 y 78
+    estaciones). La causa es la deriva del LD en las filas ldni, no la mezcla de LD y LD/2.
+- **Hg total: probable defecto del archivo oficial.** El LD es 1 µg/L en todos los años y no hay
   ninguna fila ldni. Aun así hay 34 mejoras solo con `oficial`, y siguen siendo 34 sin ldni.
   - El 23,6 % de los censurados de Hg total viene sin "<", con `valor_criterio` = 1
     (probablemente el LD completo). El resto viene como "<1" con 0,5.
-  - El archivo mezcla LD y LD/2, y la proporción cambia con los años.
+  - La proporción de censurados sin "<" cambia con los años: 29–44 % en 2002–2006, 99 % en
+    2007 y 0 % en 2008–2012. Si esas filas son "< LD", el archivo mezcla LD y LD/2 y eso
+    fabrica la mejora. Podrían ser exactos redondeados, aunque un exacto igual al LD en el 99 %
+    de los censurados de 2007 es poco plausible.
 - **Hg disuelto: deriva del LD.** Hay 113 mejoras con `ld`, `ld2`, `ldraiz2` y `oficial`, y 0
   con `recensura` y `na`.
   - El LD mediano de los censurados pasa de 1 µg/L (2006–2011) a 0,5 (2013) y a 0,0005
@@ -114,9 +120,10 @@ haya puesto a prueba.
      fósforo total (estas dos, en las filas con LD no informativo), además de 19 de fosfato con
      `ld2`. Quien informa no las afirma. DIRECTEMAR fija el LD por variable. El MMA podría
      publicar una marca de LD no informativo.
-   - **Defecto del archivo.** Las 34 mejoras de Hg total salen de mezclar LD y LD/2 en
-     `valor_criterio`. En este caso sí corresponde que el MMA corrija el archivo o documente
-     qué significa un censurado sin "<".
+   - **Probable defecto del archivo.** Las 34 mejoras de Hg total salen, probablemente, de
+     mezclar LD y LD/2 en `valor_criterio`: los censurados sin "<" pasan del 29–44 % al 99 % y
+     después al 0 %, y podrían ser exactos redondeados. En este caso sí corresponde que el MMA
+     revise el archivo y documente qué significa un censurado sin "<".
    - Las 226 tendencias que `recensura` sostiene (amonio, y Cd, Cr y Pb total) tampoco se
      afirman sin revisar el cambio de método de 2009–2010. El multiverso solo dice que no
      dependen del tratamiento del <LD.
@@ -131,8 +138,10 @@ haya puesto a prueba.
    - Contando se ve que hay censurados sin "<" y que el LD cambia con los años. Pero eso no dice
      qué conclusiones se mueven ni por qué causa.
    - El multiverso, con el diagnóstico sin ldni, atribuye cada tendencia falsa a su causa. Por
-     ejemplo, en Hg total es el archivo, y en aceites y grasas es la deriva del LD. Además
-     muestra que el ranking de Cu y Pb se mueve poco.
+     ejemplo, en Hg total es probablemente el archivo, y en aceites y grasas es la deriva del
+     LD. En el ranking de Cu y Pb, el top 10 no cambia con `ld`, `ld2` ni `ldraiz2`, y cambia
+     el 26 % con `oficial`, el 40 % con `na` y el 75 % con `binario`: el resultado depende del
+     tratamiento.
    - Se usan Mann-Kendall y Spearman porque son las herramientas estándar de quien analiza el
      POAL.
 4. **¿Ya se sabía?**
@@ -141,8 +150,9 @@ haya puesto a prueba.
    - En este dataset, la exploración previa ya había visto las correlaciones de hasta 0,98 y las
      80 a 113 mejoras (`../exploracion_v2/research/03_descubrimiento_patrones.md`).
    - **Lo nuevo:**
-     - `valor_criterio` mezcla LD y LD/2: el 8 % de los censurados viene sin "<" y,
-       probablemente, con el LD completo. En Hg total esto fabrica 34 mejoras.
+     - `valor_criterio` mezcla LD y LD/2: el 8 % de los censurados de la ventana SGS
+       2002–2017 (7,6 % en toda la larga) viene sin "<" y, probablemente, con el LD completo.
+       En Hg total, esto probablemente fabrica 34 mejoras.
      - El usuario del archivo oficial ve como mejora la deriva del LD en las filas que el
        pipeline marca como LD no informativo: 57 estaciones en aceites y grasas y 35 en fósforo
        total.

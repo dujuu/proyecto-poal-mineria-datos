@@ -58,7 +58,7 @@ Escenarios: `oficial` (el `valor_criterio` del CSV del MMA: LD/2 redondeado), `l
 | Tendencias por estación (Mann-Kendall sobre la mediana anual, SGS 2002–2017, FDR 0,05) | Estaciones con "mejora" o "empeora" significativa |
 | Correlaciones de Spearman del panel 2007–2011 | Pares con \|ρ\| ≥ 0,3 y su signo |
 | Ranking de bahías por mediana de Cu, Zn y Pb total | Solapamiento del top 10 |
-| RQ1 (`exc`) | Se espera invariante (control negativo) |
+| RQ1 (`exc`) | Se espera invariante (invariante por construcción) |
 
 Salida: el % de conclusiones que cambian respecto de `recensura`, por análisis y escenario, con ejemplos concretos (por ejemplo, "aceites y grasas mejora en N estaciones con `oficial`, y en M con `recensura`").
 

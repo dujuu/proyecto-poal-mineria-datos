@@ -173,7 +173,7 @@ def test_variables_censuradas_regla_explicita():
     assert variables_censuradas(larga, min_n=601) == []
 
 
-def test_ejecutar_multiverso_resumen_y_control_negativo():
+def test_ejecutar_multiverso_resumen_e_invariante_por_construccion():
     larga = _deriva_ld(estaciones=("E1", "E2", "E3"))
     cf = [dict(id_estacion="E1", fecha=f"2010-0{m}-10", valor=v)
           for m, v in zip(range(1, 5), [2000.0, 10.0, 5000.0, 20.0])]
@@ -216,10 +216,39 @@ def test_pct_cambia_ranking_excluye_variables_indeterminadas_por_empates():
 
 
 def test_oficial_sin_ldni_separa_el_efecto_del_ld_no_informativo():
-    larga = _deriva_ld(estaciones=("E1", "E2", "E3"))
-    larga["ld_no_informativo"] = larga["anio"] < 2016
-    crudo = _crudo([("<1", "0.5")] * len(larga))
-    ej = ejecutar_multiverso(larga, SEMILLA, crudo=crudo, min_n=10)["ejemplos"]
-    fila = ej[(ej["escenario"] == "oficial_sin_ldni")].iloc[0]
-    of = ej[(ej["escenario"] == "oficial")].iloc[0]
-    assert of["n_mejora"] == 3 and fila["n_mejora"] == 0
+    """Aceites: LD 20 (ldni) hasta 2009 y LD 5 después; sin ldni quedan 8 años constantes.
+    Hg total: LD 1 siempre, pero el crudo trae el LD completo hasta 2009 y LD/2 después."""
+    filas, crudo = [], []
+    for est in ("E1", "E2", "E3"):
+        for anio in range(2002, 2018):
+            for mes in (3, 9):
+                antes = anio < 2010
+                ld = 20.0 if antes else 5.0
+                filas.append(dict(id_estacion=est, fecha=f"{anio}-{mes:02d}-10",
+                                  variable="aceites_grasas", valor=nan, ld=ld, censura="izq",
+                                  ld_no_informativo=antes))
+                crudo.append((f"<{ld:g}", str(ld / 2)))
+                filas.append(dict(id_estacion=est, fecha=f"{anio}-{mes:02d}-10",
+                                  variable="mercurio_total", valor=nan, ld=1.0, censura="izq",
+                                  ld_no_informativo=False))
+                crudo.append(("1", "1.0") if antes else ("<1", "0.5"))
+    r = ejecutar_multiverso(construir_larga(filas), SEMILLA, crudo=_crudo(crudo), min_n=10)
+    ej = r["ejemplos"].set_index(["escenario", "variable"])["n_mejora"]
+    assert ej[("oficial", "aceites_grasas")] == 3 and ej[("oficial_sin_ldni", "aceites_grasas")] == 0
+    assert ej[("oficial", "mercurio_total")] == 3 and ej[("oficial_sin_ldni", "mercurio_total")] == 3
+    assert ej[("ld2", "mercurio_total")] == 0
+
+
+def test_ranking_indeterminado_queda_en_nota_y_attrs():
+    filas = [dict(id_estacion=f"E{i}", cuerpo_agua=f"B{i:02d}", variable="cobre_total",
+                  fecha=f"2010-0{m}-10", valor=nan, ld=1.0, censura="izq")
+             for i in range(25) for m in (1, 2)]
+    filas += [dict(id_estacion="E0", cuerpo_agua="B00", variable="cobre_total",
+                   fecha="2010-05-10", valor=3.0, censura="ninguna")]
+    r = ejecutar_multiverso(construir_larga(filas), SEMILLA,
+                            crudo=_crudo([("<1", "0.5")] * len(filas)), min_n=10)
+    res = r["resumen"]
+    nota = res[(res["analisis"] == "ranking") & (res["escenario"] == "ld")]["nota"].iloc[0]
+    assert nota == "cobre_total indeterminada en recensura; cobre_total indeterminada en ld"
+    assert res.attrs["ranking_indeterminadas"]["recensura"] == ["cobre_total"]
+    assert res.attrs["ranking_indeterminadas"]["binario"] == ["cobre_total"]
