@@ -39,7 +39,7 @@ VARIABLES = {"aceites_grasas": "Aceites y grasas", "cadmio_disuelto": "Cd disuel
              "zinc_total": "Zn total"}
 TRATAMIENTOS = pd.DataFrame({
     "Tratamiento": ["Oficial", "LD", "LD/2", "LD/√2", "Solo detectados", "Binario",
-                    "Referencia (re-censura)"],
+                    "Referencia (re-censura)", "Todos menos Oficial"],
     "Qué hace con un valor «< LD»": [
         "Usa `valor_criterio` tal como lo publica el MMA, sin apartar las filas con LD no "
         "informativo (ldni).",
@@ -47,7 +47,9 @@ TRATAMIENTOS = pd.DataFrame({
         "Lo reemplaza por el LD dividido por √2.", "Lo descarta: solo cuentan los detectados.",
         "Detectado (1) o no detectado (0).",
         "Lleva cada variable a un LD común (percentil 95 de sus LD censurados): lo que queda "
-        "bajo ese LD pasa a LD común/2 y lo censurado con un LD mayor se descarta."]})
+        "bajo ese LD pasa a LD común/2 y lo censurado con un LD mayor se descarta.",
+        "Antes de aplicar su regla anulan (NaN) las filas con LD no informativo (ldni); solo "
+        "el Oficial las conserva."]})
 
 estilo.configurar("Tratamiento del LD (RQ2)")
 st.title("RQ2. ¿Qué conclusiones del dato abierto cambian según cómo se trate el < LD?")
@@ -362,9 +364,9 @@ st.markdown(
     "de detección (< LD) por otro valor. Aquí se repiten tres análisis (tendencias por estación, "
     "correlaciones entre variables y ranking de bahías) con distintos tratamientos del < LD y se "
     "mide qué porcentaje de las conclusiones cambia respecto de una **referencia**: la "
-    "re-censura a un LD común por variable (`recensura`), que no inventa valores bajo el LD. La "
-    "referencia no es la verdad: es el tratamiento que menos depende de decisiones arbitrarias, "
-    "y sirve para comparar.")
+    "re-censura a un LD común por variable (`recensura`), que usa un único valor bajo un LD "
+    "común, que no cambia con los años. La referencia no es la verdad: es el tratamiento que "
+    "menos depende de que el LD cambie, y sirve para comparar.")
 st.caption("Ventana: agua de mar, laboratorio SGS, 2002–2017 (las correlaciones, el panel "
            f"2007–2011). Variables con censura suficiente ({len(atributos['variables'])}): "
            f"{', '.join(_nombre(v) for v in atributos['variables'])}.")
@@ -387,8 +389,9 @@ estilo.significado(
     "Cada barra es el porcentaje de conclusiones que difieren de las de la referencia cuando el "
     "< LD se trata de otra forma: 100 · conclusiones distintas / conclusiones que aparecen en "
     f"alguno de los dos tratamientos. {_veredicto()} Que una conclusión cambie no dice cuál es "
-    "la correcta: la referencia no inventa valores bajo el LD, pero no es la verdad. Sirve a "
-    "quien usa el dato abierto para saber qué análisis no dar por buenos con `valor_criterio`.")
+    "la correcta: la referencia usa un único valor bajo un LD común, pero no es la verdad. "
+    "Sirve a quien usa el dato abierto para saber qué análisis no dar por buenos con "
+    "`valor_criterio`.")
 exc = resumen[resumen["analisis"] == "rq1_exc"]
 if not exc.empty:
     st.markdown(

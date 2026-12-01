@@ -13,13 +13,14 @@ estilo.configurar("Inicio")
 st.title("Contaminación fecal en las bahías de Chile y calidad del dato abierto del POAL")
 st.caption("Proyecto final de Minería de datos (UTA) con datos del POAL de DIRECTEMAR, "
            "publicados como dato abierto por el MMA.")
-estilo.requerir("meta", "robustez_detalle", "rq1/prioridad", "rq1/descomposicion",
-                "rq1/contraste", "rq2/resumen")
+estilo.requerir("meta", "robustez", "robustez_detalle", "rq1/prioridad",
+                "rq1/descomposicion", "rq1/contraste", "rq2/resumen")
 
 meta = lectura.leer_json("meta")
 base = lectura.leer_json("robustez_detalle")["base"]
 prioridad = lectura.leer("rq1/prioridad")
 descomposicion = lectura.leer("rq1/descomposicion").set_index("modelo")
+robustez = lectura.leer("robustez")
 contraste = lectura.leer_json("rq1/contraste")
 resumen = lectura.leer("rq2/resumen")
 
@@ -47,18 +48,22 @@ with izquierda, st.container(border=True):
         "- **Seremi de Salud:** si hay base para un aviso de no bañarse después de llover.\n"
         "- **DIRECTEMAR:** en qué estaciones volver a medir coliformes en el POAL.")
     intervencion = prioridad["intervencion"]
-    n_fiscalizar = int(intervencion.str.startswith("Fiscalizar").sum())
-    columnas = st.columns(3)
+    columnas = st.columns(4)
     columnas[0].metric("Estaciones crónicas", entero(len(prioridad)))
-    columnas[1].metric("Para fiscalizar", entero(n_fiscalizar))
-    columnas[2].metric("Para volver a medir", entero(len(prioridad) - n_fiscalizar))
+    columnas[1].metric("Para fiscalizar", entero(intervencion.str.startswith("Fiscalizar").sum()))
+    columnas[2].metric("En el límite", entero(intervencion.str.startswith("Límite").sum()),
+                       help="Crónicas con el límite inferior del IC a menos de 0,01 del umbral: "
+                            "confirmar con nuevas mediciones antes de fiscalizar.")
+    columnas[3].metric("Para volver a medir",
+                       entero(intervencion.str.startswith("Volver a medir").sum()))
     por_estacion = descomposicion.loc["+estacion"]
     st.markdown(
         f"Dentro de cada estación, la lluvia multiplica por **{num(por_estacion['or'])}** la "
-        f"odds de superar la norma (IC {num(por_estacion['ic_lo'])}–{num(por_estacion['ic_hi'])}); "
-        f"el OR crudo, {num(descomposicion.loc['crudo', 'or'])}, mezcla estaciones. Un aviso "
-        "general por lluvia queda **sin utilidad demostrada**, y el modelo mixto no mejora al "
-        f"conteo (Jaccard {num(contraste['jaccard'])}).")
+        f"odds de superar la norma (IC {num(por_estacion['ic_lo'])}–{num(por_estacion['ic_hi'])}), "
+        f"pero {estilo.significancia_lluvia(robustez)}. "
+        f"{estilo.composicion_lluvia(descomposicion)} Un aviso general por lluvia queda **sin "
+        "utilidad demostrada**, y el modelo mixto no mejora al conteo (Jaccard "
+        f"{num(contraste['jaccard'])}).")
 
 with derecha, st.container(border=True):
     st.subheader("RQ2. ¿Qué del dato abierto cambia según el tratamiento del < LD?")
@@ -70,15 +75,17 @@ with derecha, st.container(border=True):
         "- **DIRECTEMAR:** si exige un límite de detección y un método fijos por variable.\n"
         "- **Usuarios del dato abierto** (Seremi, consultoras, investigadores): qué "
         "tendencias y correlaciones pueden afirmar.")
-    fila = resumen[(resumen["analisis"] == "tendencias") & (resumen["escenario"] == "oficial")]
-    if not fila.empty:
-        cambia = porcentaje(fila["pct_cambia"].iloc[0])
+    tendencias = resumen[resumen["analisis"] == "tendencias"].set_index("escenario")
+    if "oficial" in tendencias.index:
+        cambia = porcentaje(tendencias.loc["oficial", "pct_cambia"])
         st.metric("Tendencias que cambian con el valor oficial", cambia)
+        con_ld2 = (f" ({porcentaje(tendencias.loc['ld2', 'pct_cambia'])} con LD/2)"
+                   if "ld2" in tendencias.index else "")
         st.markdown(
             f"Con el `valor_criterio` del archivo oficial, {cambia} de las "
-            f"{entero(fila['n_conclusiones'].iloc[0])} conclusiones de tendencia difieren "
-            "de las de la referencia (re-censura al p95 de los LD). El detalle y los ejemplos "
-            "están en la página de RQ2.")
+            f"{entero(tendencias.loc['oficial', 'n_conclusiones'])} conclusiones de tendencia "
+            f"difieren de las de la referencia, la re-censura al p95 de los LD{con_ld2}. El "
+            "detalle por tratamiento y los ejemplos están en la página de RQ2.")
 
 st.header("Cómo recorrer la app")
 st.markdown(

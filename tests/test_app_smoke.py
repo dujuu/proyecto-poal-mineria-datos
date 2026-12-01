@@ -164,6 +164,19 @@ def test_inicio_presenta_problema_las_dos_rq_y_a_quien_sirven(con_reales):
     etiquetas = {m.label: m.value for m in at.metric}
     assert etiquetas["Semilla"] == str(meta["semilla"])
     assert "Estaciones crónicas" in etiquetas and etiquetas["Estaciones crónicas"] == "5"
+    assert etiquetas["Para fiscalizar"] == "1" and etiquetas["En el límite"] == "1"
+    assert etiquetas["Para volver a medir"] == "3"
+
+
+def test_inicio_compone_el_or_en_dos_pasos_con_la_advertencia_de_robustez(con_reales):
+    texto = _texto(_correr(INICIO))
+    for cifra in ("1,29", "1,68", "2,07", "57 estaciones"):
+        assert cifra in texto, cifra
+    assert "se pierde en 2 de las 8 variantes" in texto
+
+
+def test_inicio_da_el_contexto_de_ld2_junto_al_porcentaje_oficial(con_reales):
+    assert "(54,9 % con LD/2)" in _texto(_correr(INICIO))
 
 
 def test_inicio_dice_si_la_corrida_fue_rapida(con_fixture):
@@ -189,7 +202,9 @@ def test_rq1_tabla_priorizada_con_wilson_intervencion_responsable_y_recencia(con
     assert {"IC 95 % de Wilson", "Recientes (k/n)", "Responsable"} <= set(tabla.columns)
     fiscalizar = tabla[tabla["Intervención"].str.startswith("Fiscalizar")]
     volver = tabla[tabla["Intervención"].str.startswith("Volver a medir")]
-    assert sorted(fiscalizar["Estación"]) == ["040-A-Pm", "150-A-Pa"]
+    limite = tabla[tabla["Intervención"].str.startswith("Límite")]
+    assert sorted(fiscalizar["Estación"]) == ["150-A-Pa"]
+    assert limite["Estación"].tolist() == ["040-A-Pm"]
     assert sorted(volver["Estación"]) == ["110-A-Pa", "140-A-Vp", "250-A-Vp"]
     bellavista = tabla[tabla["Estación"] == "250-A-Vp"].iloc[0]
     assert bellavista["IC 95 % de Wilson"] == "16,7 – 47,9 %"
@@ -199,9 +214,24 @@ def test_rq1_tabla_priorizada_con_wilson_intervencion_responsable_y_recencia(con
 
 def test_rq1_mensaje_central_con_cifras_de_los_resultados(con_reales):
     texto = _texto(_correr(RQ1))
-    for cifra in ("2,07", "1,29", "0,50", "3,9 %", "5,0 %"):
+    for cifra in ("2,07", "1,29", "1,68", "0,50", "3,9 %", "5,0 %"):
         assert cifra in texto, cifra
     assert "sin utilidad demostrada" in texto
+    assert "1 en el límite" in texto
+    assert "se pierde en 2 de las 8 variantes" in texto
+
+
+def test_rq1_nota_de_multiplicidad_con_cifras_calculadas(con_reales):
+    texto = _texto(_correr(RQ1))
+    assert "73 estaciones" in texto and "1,8 crónicas" in texto and "3,9 %" in texto
+    assert "040-A-Pm (2/11" in texto and "p = 0,066" in texto
+
+
+def test_rq1_el_forest_muestra_el_crudo_en_la_misma_muestra(con_reales):
+    forest = next(f for f in _figuras(_correr(RQ1))
+                  if f["layout"].get("xaxis", {}).get("type") == "log")
+    filas = [y for traza in forest["data"] for y in traza["y"]]
+    assert any(y.startswith("Crudo en las 57 estaciones") and "1,68" in y for y in filas)
 
 
 def test_rq1_muestra_mapa_forest_contraste_y_robustez(con_reales):
@@ -272,6 +302,16 @@ def test_rq2_resumen_con_las_cifras_del_archivo_oficial(con_reales):
     texto = _texto(at)
     assert "66,7 % de las tendencias" in texto and "61,3 % de las correlaciones" in texto
     assert "26,1 % de las bahías del top 10" in texto
+
+
+def test_rq2_la_referencia_no_se_describe_como_sin_valores_inventados(con_reales):
+    at = _correr(RQ2)
+    texto = _texto(at)
+    assert "no inventa valores" not in texto
+    assert "usa un único valor bajo un LD común, que no cambia con los años" in texto
+    tratamientos = _tabla(at, "Tratamiento").set_index("Tratamiento")
+    fila = tratamientos.loc["Todos menos Oficial"].iloc[0]
+    assert "LD no informativo" in fila
 
 
 def test_rq2_barras_de_pct_cambia_por_analisis_y_escenario(con_reales):

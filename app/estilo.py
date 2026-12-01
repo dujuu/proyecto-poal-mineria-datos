@@ -12,6 +12,7 @@ NEUTRO = "#8A8F98"
 TEXTO = "#1a1a1a"
 CELESTE = "#DCE6F4"
 NARANJA = "#F7D9C4"
+AMARILLO = "#F6EBC8"
 ESCALA_SECUENCIAL = ["#A9BFDD", "#5B7FB5", PRIMARIO]
 SERIE = ["#1F3F73", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#7F7F7F"]
 
@@ -49,6 +50,29 @@ def intervalo(inferior: float, superior: float, decimales: int = 1) -> str:
 
 def valor_p(p: float) -> str:
     return "—" if pd.isna(p) else "< 0,001" if p < 0.001 else num(p, 3)
+
+
+def composicion_lluvia(descomposicion: pd.DataFrame) -> str:
+    """Los dos pasos que llevan del OR crudo al ajustado por estación, con las cifras leídas:
+    restringir a las estaciones con fechas con y sin excedencia y, en esa misma muestra,
+    ajustar por estación."""
+    d = descomposicion.set_index("modelo") if "modelo" in descomposicion else descomposicion
+    crudo, misma, est = d.loc["crudo"], d.loc["crudo_misma_muestra"], d.loc["+estacion"]
+    return (f"El OR crudo, {num(crudo['or'])}, mezcla {entero(crudo['n_estaciones'])} "
+            f"estaciones. Se llega a {num(est['or'])} en dos pasos: restringir la muestra a las "
+            f"{entero(misma['n_estaciones'])} estaciones con fechas con y sin excedencia ya lo "
+            f"sube a {num(misma['or'])} (IC {num(misma['ic_lo'])}–{num(misma['ic_hi'])}), y "
+            f"ajustar por estación en esa misma muestra lo lleva a {num(est['or'])}.")
+
+
+def significancia_lluvia(robustez: pd.DataFrame) -> str:
+    """En cuántas variantes de robustez el OR de Mantel-Haenszel deja de ser significativo."""
+    filas = robustez[robustez["conclusion"] == "or_lluvia_mantel_haenszel"]
+    pierde = int((filas["valor"] == "False").sum())
+    if not pierde:
+        return f"su significancia se mantiene en las {len(filas)} variantes de robustez"
+    return (f"su significancia (Mantel-Haenszel, p < 0,05) se pierde en {pierde} de las "
+            f"{len(filas)} variantes de robustez")
 
 
 def macrozona(codigo: str) -> str:

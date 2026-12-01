@@ -9,7 +9,9 @@ import estilo
 import lectura
 from estilo import entero, intervalo, num, porcentaje, valor_p
 
-MODELOS = {"crudo": "Crudo", "+laboratorio": "+ laboratorio", "+estacion": "+ estación",
+MODELOS = {"crudo": "Crudo", "+laboratorio": "+ laboratorio",
+           "crudo_misma_muestra": "Crudo en las {n} estaciones con y sin excedencia",
+           "+estacion": "+ estación",
            "+laboratorio+estacion": "+ laboratorio + estación",
            "mantel_haenszel": "Mantel-Haenszel por estación"}
 VARIANTES = {"base": "Base", "radio_10km": "Pluviómetro a 10 km (base: 30 km)",
@@ -28,7 +30,8 @@ ES_BOOLEANA = ("or_lluvia_crudo", "or_lluvia_mantel_haenszel", "jaccard_conteo_m
 estilo.configurar("Dónde es crónica (RQ1)")
 st.title("RQ1. ¿Dónde es crónica la contaminación fecal y cuánto agrega la lluvia?")
 estilo.requerir("rq1/conteo", "rq1/prioridad", "rq1/global", "rq1/dosis", "rq1/ventanas",
-                "rq1/descomposicion", "rq1/contraste", "robustez", "robustez_detalle")
+                "rq1/descomposicion", "rq1/contraste", "rq1/atributos", "robustez",
+                "robustez_detalle")
 
 conteo = lectura.leer("rq1/conteo")
 prioridad = lectura.leer("rq1/prioridad")
@@ -37,22 +40,27 @@ dosis = lectura.leer("rq1/dosis")
 ventanas = lectura.leer("rq1/ventanas")
 descomposicion = lectura.leer("rq1/descomposicion")
 contraste = lectura.leer_json("rq1/contraste")
+multiplicidad = lectura.leer_json("rq1/atributos")["prioridad"]["multiplicidad"]
 robustez = lectura.leer("robustez")
 detalle = lectura.leer_json("robustez_detalle")
 
 
 def _resumen() -> None:
     por_estacion = descomposicion.set_index("modelo").loc["+estacion"]
-    crudo = descomposicion.set_index("modelo").loc["crudo"]
-    fiscalizar = int(prioridad["intervencion"].str.startswith("Fiscalizar").sum())
+    intervencion = prioridad["intervencion"]
+    fiscalizar = int(intervencion.str.startswith("Fiscalizar").sum())
+    limite = int(intervencion.str.startswith("Límite").sum())
+    volver = int(intervencion.str.startswith("Volver a medir").sum())
     con_lluvia = global_.loc["lluvia"]
     st.markdown(
         f"- **{len(prioridad)} estaciones crónicas** por conteo con IC de Wilson: "
-        f"{fiscalizar} con excedencias recientes (**fiscalizar**) y {len(prioridad) - fiscalizar} "
-        "sin ellas (**volver a medir antes de fiscalizar**).\n"
+        f"{fiscalizar} con excedencias recientes (**fiscalizar**), {limite} en el límite "
+        "(**confirmar con nuevas mediciones antes de fiscalizar**) y "
+        f"{volver} sin excedencias recientes (**volver a medir antes de fiscalizar**).\n"
         f"- **La lluvia multiplica por {num(por_estacion['or'])} la odds de excedencia dentro de "
-        f"cada estación** (IC {num(por_estacion['ic_lo'])}–{num(por_estacion['ic_hi'])}). El OR "
-        f"crudo, {num(crudo['or'])}, está sesgado por composición: mezcla estaciones.\n"
+        f"cada estación** (IC {num(por_estacion['ic_lo'])}–{num(por_estacion['ic_hi'])}), pero "
+        f"{estilo.significancia_lluvia(robustez)}. "
+        f"{estilo.composicion_lluvia(descomposicion)}\n"
         "- **Un aviso general por lluvia queda sin utilidad demostrada.** Con lluvia la tasa de "
         f"excedencia pasa de {porcentaje(100 * global_.loc['seco', 'tasa'])} a "
         f"{porcentaje(100 * con_lluvia['tasa'])}: {porcentaje(100 * (1 - con_lluvia['tasa']))} de "
@@ -73,8 +81,30 @@ def _tabla_prioridad(p: pd.DataFrame) -> pd.DataFrame:
 
 
 def _color_intervencion(valor: str) -> str:
-    fondo = estilo.NARANJA if valor.startswith("Fiscalizar") else estilo.CELESTE
+    fondo = (estilo.NARANJA if valor.startswith("Fiscalizar") else
+             estilo.AMARILLO if valor.startswith("Límite") else estilo.CELESTE)
     return f"background-color: {fondo}; color: {estilo.TEXTO}"
+
+
+def _nota_multiplicidad() -> str:
+    limite = prioridad[prioridad["intervencion"].str.startswith("Límite")]
+    casos = _enumerar([f"{f['id_estacion']} ({f['k_seco']}/{f['n_seco']} en seco, "
+                       f"p = {valor_p(f['p_tasa_base'])} frente a la tasa base)"
+                       for _, f in limite.iterrows()])
+    nota = (f"La regla se aplica a {entero(multiplicidad['n_evaluables'])} estaciones con al "
+            "menos 10 fechas en seco: si todas tuvieran la tasa base en seco "
+            f"({porcentaje(100 * multiplicidad['tasa_base'])}), se esperarían "
+            f"{num(multiplicidad['cronicas_falsas_esperadas'], 1)} crónicas por azar.")
+    if not casos:
+        return nota
+    return (f"{nota} Por eso una crónica cuyo límite inferior queda a menos de "
+            f"{num(multiplicidad['margen_limite'])} del umbral pasa a **confirmar con nuevas "
+            f"mediciones antes de fiscalizar**: {casos}.")
+
+
+def _enumerar(items: list[str]) -> str:
+    return "" if not items else items[0] if len(items) == 1 else (
+        f"{', '.join(items[:-1])} y {items[-1]}")
 
 
 def _ajuste_mapa(lat: pd.Series, lon: pd.Series) -> tuple[dict, float]:
@@ -131,7 +161,8 @@ def _marca(valor: float) -> str:
 
 
 def _forest(d: pd.DataFrame) -> go.Figure:
-    d = d.assign(etiqueta=d["modelo"].map(MODELOS))
+    d = d.assign(etiqueta=[MODELOS.get(m, m).format(n=entero(n))
+                           for m, n in zip(d["modelo"], d["n_estaciones"])])
     d = d.assign(fila=d["etiqueta"] + "  ·  OR " + d["or"].map(num) + " ("
                  + d["ic_lo"].map(num) + "–" + d["ic_hi"].map(num) + ")")
     dentro = d["modelo"].str.contains("estacion") | (d["modelo"] == "mantel_haenszel")
@@ -223,10 +254,10 @@ else:
 estilo.significado(
     "Una estación es crónica si tiene al menos 10 fechas en seco y el límite inferior del IC de "
     "Wilson de su tasa en seco supera el 5 %. Se propone **fiscalizar** si hubo excedencias "
-    "desde 2012 y **volver a medir antes de fiscalizar** si no, porque el dato es viejo. Sirve a "
-    "la SISS y a las sanitarias para decidir dónde actuar sobre la fuente en tiempo seco, sin "
-    "esperar lluvia, y a DIRECTEMAR para decidir dónde reincorporar los coliformes al POAL. Las "
-    "tasas son históricas (1993–2017).")
+    "desde 2012 y **volver a medir antes de fiscalizar** si no, porque el dato es viejo. "
+    f"{_nota_multiplicidad()} Sirve a la SISS y a las sanitarias para decidir dónde actuar sobre "
+    "la fuente en tiempo seco, sin esperar lluvia, y a DIRECTEMAR para decidir dónde reincorporar "
+    "los coliformes al POAL. Las tasas son históricas (1993–2017).")
 
 conteo_vista = conteo[conteo["macrozona"].isin(elegidas)]
 if conteo_vista.empty:
@@ -247,13 +278,13 @@ estilo.mostrar(_forest(descomposicion), altura=340)
 con_estacion = descomposicion.set_index("modelo").loc["+estacion"]
 estilo.significado(
     "Compara cuánto sube la odds de superar la norma cuando llovió en los 3 días previos "
-    "(pr3 ≥ 1 mm), según qué se controle. El OR crudo y el ajustado por laboratorio mezclan "
-    "estaciones y casi no se distinguen de 1; al comparar cada estación consigo misma, el OR "
-    f"sube a {num(con_estacion['or'])}. Es un efecto de composición: las estaciones donde más "
-    "llueve tienen menos excedencias. Los modelos con estación usan solo las "
-    f"{entero(con_estacion['n_estaciones'])} estaciones que tienen fechas con y sin excedencia "
-    f"({entero(con_estacion['n'])} fechas). Sirve para no leer el efecto de la lluvia a nivel "
-    "nacional.")
+    f"(pr3 ≥ 1 mm), según qué se controle. {estilo.composicion_lluvia(descomposicion)} El "
+    "ajustado por laboratorio también mezcla estaciones y, como el crudo, casi no se distingue "
+    "de 1. Parte "
+    "del cambio viene de dejar fuera las estaciones sin excedencias y parte de comparar cada "
+    "estación consigo misma: las estaciones donde más llueve tienen menos excedencias. Los "
+    f"modelos con estación usan {entero(con_estacion['n'])} fechas. Sirve para no leer el efecto "
+    "de la lluvia a nivel nacional.")
 
 estilo.mostrar(_barras_dosis(dosis), altura=340)
 alta = dosis[dosis["categoria"] == ">10"]
