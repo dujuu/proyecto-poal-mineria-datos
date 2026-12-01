@@ -9,6 +9,10 @@
 > lista de variables coinciden con esos archivos. Las cifras de los censurados sin "<", de los
 > LD por año y de las series evaluadas no están en los parquet: vienen de la Tarea 10, con los
 > mismos archivos de entrada (sha256 en `meta.json`).
+> **Revisión final (2026-12-01):** la tabla de ejemplos y el punto 2 cubren todo el exceso de
+> `ld2` y de `oficial` sobre `recensura` (HAPs, amonio y Cd, Cr y Pb total incluidos), y se
+> precisa qué pasa con los censurados de LD alto en la referencia. Cifras de
+> `rq2/ejemplos.parquet`; las de Pb y Cr censurados, de la ventana de `mediciones_limpias.csv`.
 > - **Ventana:** agua de mar, SGS, 2002–2017, sin filas excluidas. Las correlaciones usan el
 >   panel 2007–2011.
 > - **Referencia:** `recensura`, con un LD común igual al p95 de los LD censurados de cada
@@ -61,13 +65,27 @@ haya puesto a prueba.
 **Ejemplos y su causa.** Para separar dos efectos se calculó el diagnóstico `oficial_sin_ldni`:
 `oficial` con las filas ldni en NaN. Está en `ejemplos` y no es un escenario del multiverso.
 
-| Variable | Mejoras con `oficial` | Con `oficial_sin_ldni` | Con `ld2` | Con `recensura` |
-|---|---|---|---|---|
-| Aceites y grasas | 57 | 0 | 0 | 0 |
-| Fósforo total | 35 | 0 | 0 | 0 |
-| Hg total | 34 | 34 | 0 | 0 |
-| Hg disuelto | 113 | 113 | 113 | 0 |
-| Fosfato | 14 | 14 | 19 | 0 |
+| Variable | Mejoras con `oficial` | Con `oficial_sin_ldni` | Con `ld2` | Con `recensura` | Causa |
+|---|---|---|---|---|---|
+| Aceites y grasas | 57 | 0 | 0 | 0 | deriva del LD en filas ldni |
+| Fósforo total | 35 | 0 | 0 | 0 | deriva del LD en filas ldni |
+| Hg total | 34 | 34 | 0 | 0 | probable defecto del archivo |
+| Hg disuelto | 113 | 113 | 113 | 0 | deriva del LD |
+| Fosfato | 14 | 14 | 19 | 0 | deriva del LD |
+| HAPs | 77 | 77 | 77 | 0 | sin causa atribuida |
+| Amonio | 108 | 108 | 108 | 45 | exceso de 63 sin causa atribuida |
+| Cd total | 80 | 43 | 43 | 43 | exceso de 37 con `oficial`: filas ldni |
+| Cr total | 80 | 72 | 72 | 72 | exceso de 8 con `oficial`: filas ldni |
+| Pb total | 80 | 66 | 66 | 66 | exceso de 14 con `oficial`: filas ldni |
+| **Total (17 variables)** | **678** | **527** | **498** | **226** | |
+
+`ld2` agrega 272 mejoras sobre `recensura` (498 − 226): 132 tienen causa documentada (Hg
+disuelto 113 y fosfato 19) y 140 no (HAPs 77 y el exceso de amonio, 108 − 45 = 63). `oficial`
+agrega 452 (678 − 226): las mismas de `ld2` en Hg disuelto (113), HAPs (77) y amonio (+63),
+14 de fosfato (19 con `ld2`), más aceites y grasas (57), fósforo total (35) y Hg total (34), y
+un exceso en Cd, Cr y Pb total (37, 8 y 14) que desaparece al quitar las filas ldni
+(`oficial_sin_ldni` da 43, 72 y 66, igual que `recensura`). El exceso de amonio, en cambio, no
+desaparece sin ldni (108).
 
 - **Aceites y grasas y fósforo total: deriva del LD que el usuario del archivo oficial no
   puede ver.**
@@ -105,8 +123,14 @@ haya puesto a prueba.
     0,5–1 µg/L. En 2010–2011, entre el 98 y el 100 % viene como "<0,05", con el mismo
     laboratorio.
   - Parece un cambio de método, y ningún tratamiento del <LD puede separarlo.
-  - Con LD común 0,05, `recensura` deja en NaN el 11,9 % de las filas de Pb total y el 8,5 %
-    de las de Cr total. Son las de LD 5 a 50.
+  - Con LD común 0,05, `recensura` deja en NaN los censurados con un LD mayor que el común:
+    el 11,9 % de las filas de Pb total (357 de 3.000) y el 8,5 % de las de Cr total (253 de
+    2.972), casi todos con LD 5 a 50 y concentrados en los primeros años (Pb, 2002–2006; Cr,
+    2002–2004, salvo una fila de 2014). Casi todos son también filas ldni (353 y 253), que
+    `ld2` también anula; por eso `ld2` da las mismas mejoras que `recensura` en Cd, Cr y Pb.
+  - Esa censura es informativa: quita los valores bajos de los años tempranos, sube la mediana
+    de esos años y empuja hacia "mejora" también en la referencia. Parte de las 43, 72 y 66
+    mejoras de `recensura` puede venir de ahí.
 - **Correlación espuria que `recensura` no quita.** Cd total ~ Pb total da ρ = 0,87 con `ld2`,
   `oficial` y `recensura`, y 0,05 con solo detectados (`na`). Cr total ~ Pb total baja de 0,92
   a 0,46.
@@ -126,7 +150,10 @@ haya puesto a prueba.
      qué tendencias y correlaciones puede afirmar.
 2. **Qué haría distinto si sale A y qué si sale B.**
    - Si las conclusiones no cambiaran (A), `valor_criterio` se podría usar tal cual. Cambian
-     (B), y hay dos causas.
+     (B), con dos causas documentadas (abajo). Con `ld2`, esas dos causas explican 132 de las
+     272 mejoras que agrega sobre `recensura`. HAPs (77) y el exceso de amonio (+63) quedan sin
+     causa atribuida. El exceso de Cd, Cr y Pb total con `oficial` (+37, +8 y +14) desaparece
+     al quitar las filas de LD no informativo.
    - **Deriva del LD.** Explica 113 mejoras de Hg disuelto, 57 de aceites y grasas y 35 de
      fósforo total (estas dos, en las filas con LD no informativo), además de 19 de fosfato con
      `ld2`. Quien informa no las afirma. DIRECTEMAR fija el LD por variable. El MMA podría

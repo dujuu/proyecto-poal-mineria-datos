@@ -17,6 +17,7 @@ Evidencia: `../exploracion_v2/research/01–07` y `../exploracion_v2/results/tab
    - (c) `unidad_incierta` en ANAM.
    Para la lluvia solo sirven las fechas exactas: se excluye `fecha_aproximada == True`.
 7. **Ventanas:** RQ1 y RQ2 usan 1993–2017 con `laboratorio_norm` como control (la principal es SGS 2002–2017, la completa es sensibilidad). RQ3 usa SGS 2002–2017.
+   - **Revisión 2026-12-01 (Ruling R21):** la lista base de crónicas de RQ1 (`conteo_estaciones`) usa 1993–2017 con todos los laboratorios y sin control por laboratorio; solo SGS es una variante de robustez (`solo_sgs`), no la ventana principal. Se mantiene así porque el conteo compara cada estación consigo misma y la regla necesita ≥ 10 fechas en seco: con solo SGS quedan 2.947 de las 4.112 fechas y 72 de las 153 excedencias. El laboratorio entra como control donde se estima el efecto de la lluvia (`+laboratorio` en la descomposición y el modelo mixto). La lista solo SGS (110-A-Pa, 120-A-Th, 150-A-Pa y 250-A-Vp) se informa en `rq1/relevancia.md`.
 8. `SEMILLA = 20261123`.
 9. **Criterio de relevancia**: todo resultado lleva `relevancia.md`.
 
