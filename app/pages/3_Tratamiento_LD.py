@@ -17,6 +17,10 @@ COLUMNAS_EJEMPLOS = {**ESCENARIOS, DIAGNOSTICO: "Oficial sin ldni (diagnóstico)
 ORDEN_COLUMNAS = ["oficial", DIAGNOSTICO, "ld", "ld2", "ldraiz2", "na", "binario", REFERENCIA]
 COLORES = {"oficial": estilo.ACENTO, "ld": estilo.SERIE[0], "ld2": estilo.SERIE[5],
            "ldraiz2": estilo.SERIE[2], "na": estilo.NEUTRO, "binario": estilo.SERIE[3]}
+# Variables cuyas mejoras `rq2/relevancia.md` atribuye a deriva del LD (cálculo aparte de los
+# parquet de RQ2). Las cifras de `ejemplos` no las separan de otras: HAPs total tiene el mismo
+# patrón que Hg disuelto (77 y 113 con los rellenos, 0 con la referencia).
+DERIVA_DEL_LD = ("mercurio_disuelto", "aceites_grasas", "fosforo_total", "fosfato_p")
 ANALISIS = ("tendencias", "correlaciones", "ranking")
 METRICAS = {"tendencias": "Tendencias que cambian con el archivo oficial",
             "correlaciones": "Correlaciones que cambian con el archivo oficial",
@@ -255,10 +259,22 @@ def _grupos(mejora: pd.DataFrame) -> dict[str, list[str]]:
     resto = [c for c in ORDEN_COLUMNAS if c not in ("oficial", DIAGNOSTICO)]
     ref = mejora[REFERENCIA]
     solo = (mejora["oficial"] > 0) & (mejora[resto].max(axis=1) == 0)
+    relleno = (ref == 0) & (mejora["ld2"] > 0)
+    documentada = mejora.index.isin(DERIVA_DEL_LD)
+    exceso = (ref > 0) & (mejora["oficial"] > ref)
     return {"desaparecen": list(mejora.index[solo & (mejora[DIAGNOSTICO] <= ref)]),
             "persisten": list(mejora.index[solo & (mejora[DIAGNOSTICO] > ref)]),
-            "relleno": list(mejora.index[(ref == 0) & (mejora["ld2"] > 0)]),
-            "referencia": list(mejora.index[ref > 0])}
+            "relleno": list(mejora.index[relleno & documentada]),
+            "sin_causa": list(mejora.index[relleno & ~documentada]),
+            "referencia": list(mejora.index[ref > 0]),
+            "exceso": sorted(mejora.index[exceso],
+                             key=lambda v: (ref[v] - mejora.loc[v, "oficial"], _nombre(v)))}
+
+
+def _deriva(grupos: dict[str, list[str]]) -> list[str]:
+    """Variables con mejora que depende del tratamiento y cuya causa respalda el criterio de
+    relevancia: las que desaparecen sin ldni o salen con LD/2 y están en `DERIVA_DEL_LD`."""
+    return [v for v in grupos["desaparecen"] if v in DERIVA_DEL_LD] + grupos["relleno"]
 
 
 def _lectura_de_la_tabla(grupos: dict[str, list[str]], mejora: pd.DataFrame) -> list[str]:
@@ -280,38 +296,64 @@ def _lectura_de_la_tabla(grupos: dict[str, list[str]], mejora: pd.DataFrame) -> 
     if grupos["relleno"]:
         lineas.append(
             "- **Salen al rellenar el < LD con LD/2 y no con la referencia:** "
-            f"{_lista(grupos['relleno'], mejora['ld2'])}. Es lo esperable si el LD cambió entre "
-            "años, porque la re-censura a un LD común lo corrige; esta comparación no lo prueba.")
+            f"{_lista(grupos['relleno'], mejora['ld2'])}. El criterio de relevancia las atribuye "
+            "a una deriva del LD (el LD cambió entre años y la re-censura a un LD común lo "
+            "corrige); esta tabla sola no lo prueba.")
+    if grupos["sin_causa"]:
+        lineas.append(
+            "- **Salen al rellenar el < LD con LD/2 y no con la referencia, sin causa "
+            f"documentada:** {_lista(grupos['sin_causa'], mejora['ld2'])}. Los archivos no "
+            "distinguen si es deriva del LD o una serie que la referencia descarta, así que no "
+            "se atribuye.")
     if grupos["referencia"]:
         lineas.append(
-            "- **Salen también con la referencia:** "
-            f"{_lista(grupos['referencia'], mejora[REFERENCIA])}. No dependen del tratamiento "
-            "del < LD, así que este análisis no las explica ni las descarta: pueden tener otra "
-            "causa, como un cambio de método (ver el criterio de relevancia).")
+            "- **Salen también con la referencia** (entre paréntesis, las estaciones que da): "
+            f"{_lista(grupos['referencia'], mejora[REFERENCIA])}. Este análisis no las valida "
+            "ni las descarta: pueden tener otra causa, como un cambio de método (ver el "
+            "criterio de relevancia).")
+    if grupos["exceso"]:
+        diferencia = (mejora["oficial"] - mejora[REFERENCIA])[grupos["exceso"]]
+        lista = ", ".join(f"{_nombre(v)} (+{entero(diferencia[v])})" for v in grupos["exceso"])
+        lineas.append(f"- **El archivo oficial da más estaciones que la referencia en:** {lista}. "
+                      f"{_suma_del_exceso(int(diferencia.sum()))}Este análisis no atribuye esa "
+                      "diferencia a una causa.")
     return lineas
 
 
+def _suma_del_exceso(suma: int) -> str:
+    """Compara la diferencia con las tendencias que solo salen con el oficial; solo es exacto
+    si la referencia no tiene tendencias que el oficial no tenga."""
+    solo_oficial = _significativas("oficial") - _en_comun("oficial")
+    if _significativas(REFERENCIA) != _en_comun("oficial"):
+        return ""
+    return (f"Esa diferencia suma {entero(suma)} de las {entero(solo_oficial)} tendencias que "
+            "salen solo con el archivo oficial. ")
+
+
 def _utilidad(grupos: dict[str, list[str]], mejora: pd.DataFrame) -> str:
-    artefactos = grupos["desaparecen"] + grupos["relleno"]
+    deriva = _deriva(grupos)
     partes = []
-    if artefactos or grupos["persisten"]:
+    if deriva or grupos["persisten"]:
         partes.append("Una «mejora» que sale con el archivo oficial y no con la referencia es, "
                       "con estas cifras, más probablemente un efecto del tratamiento del < LD "
                       "que un cambio en el mar.")
-    if artefactos:
-        nombres = _enumerar([_nombre(v) for v in artefactos])
+    if deriva:
+        nombres = _enumerar([_nombre(v) for v in deriva])
         partes.append(f"A DIRECTEMAR le da cifras para decidir si exige un LD y un método fijos "
                       f"por variable ({nombres}).")
     if grupos["persisten"]:
         nombres = _enumerar([_nombre(v) for v in grupos["persisten"]])
         partes.append("Al MMA le da un motivo concreto, todavía por confirmar, para revisar cómo "
                       f"publica los censurados en `valor_criterio` ({nombres}).")
-    if artefactos or grupos["persisten"]:
+    if deriva or grupos["persisten"]:
         partes.append("A quien usa el dato abierto le dice qué mejoras no afirmar mientras no "
                       "salgan también con la referencia.")
+    if grupos["sin_causa"]:
+        partes.append("Las que salen con LD/2 y no con la referencia, pero no tienen causa "
+                      "documentada, no se usan para esa decisión.")
     if grupos["referencia"]:
-        partes.append("Las que sí salen con la referencia no dependen de este tratamiento, pero "
-                      "esta página tampoco las valida.")
+        partes.append("Las que salen también con la referencia no se pueden atribuir al "
+                      "tratamiento del < LD con estas cifras, y esta página tampoco las valida.")
     return " ".join(partes) or "No hay mejoras que comparar entre tratamientos."
 
 

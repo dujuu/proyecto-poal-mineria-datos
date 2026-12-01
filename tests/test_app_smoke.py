@@ -254,14 +254,14 @@ def test_rq1_las_marcas_del_forest_usan_dos_decimales_para_0_25_y_0_75(tmp_path,
     assert forest["layout"]["xaxis"]["ticktext"] == ["0,25", "0,5", "0,75", "1", "1,5", "2", "3"]
 
 
-def _rq2_modificada(tmp_path, monkeypatch, cambiar) -> None:
-    """Copia los resultados reales de RQ2 a una carpeta temporal y deja `cambiar(resumen)`
-    aplicado al resumen, para ver cómo reacciona la página a otras cifras."""
+def _rq2_modificada(tmp_path, monkeypatch, archivo, cambiar) -> None:
+    """Copia los resultados reales de RQ2 a una carpeta temporal y deja `cambiar(tabla)`
+    aplicado a `rq2/<archivo>.parquet`, para ver cómo reacciona la página a otras cifras."""
     shutil.copytree(REALES / "rq2", tmp_path / "rq2")
-    ruta = tmp_path / "rq2" / "resumen.parquet"
-    resumen = pd.read_parquet(ruta)
-    cambiar(resumen)
-    resumen.to_parquet(ruta)
+    ruta = tmp_path / "rq2" / f"{archivo}.parquet"
+    tabla = pd.read_parquet(ruta)
+    cambiar(tabla)
+    tabla.to_parquet(ruta)
     monkeypatch.setenv("POAL_RESULTADOS", str(tmp_path))
 
 
@@ -356,6 +356,41 @@ def test_rq2_atribuye_las_mejoras_a_su_causa_con_las_cifras_y_con_cautela(con_re
     assert "Cd total (43)" in texto and "Pb total (66)" in texto
 
 
+def test_rq2_el_exceso_del_oficial_sobre_la_referencia_se_lista_y_no_se_atribuye(con_reales):
+    texto = _texto(_correr(RQ2))
+    assert ("El archivo oficial da más estaciones que la referencia en:** Amonio (+63), "
+            "Cd total (+37), Pb total (+14), Cr total (+8)") in texto
+    assert "suma 122 de las 452 tendencias que salen solo con el archivo oficial" in texto
+    assert "Este análisis no atribuye esa diferencia a una causa" in texto
+    assert "No dependen del tratamiento" not in texto
+    assert "no dependen de este tratamiento" not in texto
+
+
+def test_rq2_el_exceso_sigue_a_las_cifras(con_reales, tmp_path, monkeypatch):
+    def amonio_como_la_referencia(ejemplos):
+        ejemplos.loc[(ejemplos["escenario"] == "oficial") & (ejemplos["variable"] == "n_amonio"),
+                     "n_mejora"] = 45
+
+    _rq2_modificada(tmp_path, monkeypatch, "ejemplos", amonio_como_la_referencia)
+    texto = _texto(_correr(RQ2))
+    assert ("da más estaciones que la referencia en:** Cd total (+37), Pb total (+14), "
+            "Cr total (+8)") in texto
+    assert "Amonio (+" not in texto
+
+
+def test_rq2_hap_no_se_atribuye_a_deriva_del_ld_ni_entra_en_la_decision_de_directemar(con_reales):
+    parrafos = [str(m.value) for m in _correr(RQ2).markdown]
+    lectura = next(t for t in parrafos if "Salen también con la referencia" in t)
+    assert "sin causa documentada:** HAPs (77)" in lectura
+    assert ("Los archivos no distinguen si es deriva del LD o una serie que la referencia "
+            "descarta") in lectura
+    assert ("Fosfato (19), Hg disuelto (113). El criterio de relevancia las atribuye a una "
+            "deriva del LD") in lectura
+    utilidad = next(t for t in parrafos if t.startswith("> **Qué significa") and "DIRECTEMAR" in t)
+    assert "(Aceites y grasas, Fósforo total, Fosfato y Hg disuelto)" in utilidad
+    assert "HAPs" not in utilidad and "no tienen causa documentada" in utilidad
+
+
 def test_rq2_trae_el_criterio_de_relevancia_en_cinco_desplegables(con_reales):
     at = _correr(RQ2)
     assert [e.label for e in at.expander][-5:] == CRITERIO
@@ -368,7 +403,7 @@ def test_rq2_el_veredicto_sigue_a_las_cifras_y_no_es_texto_fijo(con_reales, tmp_
     def sin_cambios(resumen):
         resumen.loc[resumen["escenario"] == "oficial", "pct_cambia"] = 0.0
 
-    _rq2_modificada(tmp_path, monkeypatch, sin_cambios)
+    _rq2_modificada(tmp_path, monkeypatch, "resumen", sin_cambios)
     texto = _texto(_correr(RQ2))
     assert "Con el archivo oficial no cambian" in texto
     assert "no se deben afirmar" not in texto
