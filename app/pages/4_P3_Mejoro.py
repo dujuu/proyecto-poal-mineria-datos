@@ -5,6 +5,7 @@ import streamlit as st
 import estilo
 import lectura
 from estilo import entero
+from poal.analisis.v4.p3_tendencias import ESCENARIOS_P3
 
 ESCENARIOS = {"oficial": "Oficial (valor del archivo)", "ld": "Límite de detección entero",
               "ld2": "Mitad del límite de detección", "na": "Solo valores detectados",
@@ -21,11 +22,17 @@ estilo.requerir("p3/hallazgo", "p3/relevancia", "p3/resumen_categorias", "p3/res
                 "p3/series", "p3/tendencias", "p3/mejoras_oficial_razones",
                 "p3/sensibilidad_sin_na", "p3/ld_variable_anio", "p3/cobertura_variable")
 estilo.hallazgo("p3/hallazgo")
-estilo.aviso("**No se puede afirmar que mejoró.** Las bajas del archivo oficial no resisten los "
-             "5 tratamientos del límite de detección. Aun con un criterio más relajado quedan 69 "
-             "series con baja, y de ellas ninguna se puede confirmar después de 2005: el método "
-             "de laboratorio cambió en 2004-2005 y varios metales se dejaron de medir después de "
-             "2011.")
+_sens = lectura.leer("p3/sensibilidad_sin_na").set_index("variable").loc["total"]
+_cob = lectura.leer("p3/cobertura_variable")
+_N = len(ESCENARIOS_P3)
+_sin_post = lectura.leer("p3/sensibilidad_sin_na").query("sin_datos_post > 0 and variable != 'total'")["variable"]
+_dejan = _cob[_cob["variable"].isin(_sin_post)]["ultimo_anio"].max()
+estilo.aviso(f"**No se puede afirmar que mejoró.** Las bajas del archivo oficial no resisten los "
+             f"{_N} tratamientos del límite de detección. Aun con un criterio más relajado quedan "
+             f"{entero(_sens['n_baja_en_evaluables'])} series con baja, y de ellas "
+             f"{entero(_sens['confirmadas_post'])} se pueden confirmar después de 2005: se ve un "
+             "cambio de método en 2004 y 2005, y varios metales se dejaron de medir después de "
+             f"{int(_dejan)}.")
 
 resumen = lectura.leer("p3/resumen_categorias").iloc[0]
 m = st.columns(4)
@@ -44,12 +51,12 @@ fig.update_layout(barmode="stack")
 fig.update_xaxes(title="Número de series (lugar × contaminante)")
 estilo.figura(fig, 560)
 estilo.significado(
-    "Cada serie es un contaminante en un lugar. «Mejora robusta» exige que baje en los 5 "
-    "tratamientos del límite de detección: ninguna lo logra. Gran parte de las series no se "
+    "Cada serie es un contaminante en un lugar. «Mejora robusta» exige que baje en los "
+    f"{_N} tratamientos del límite de detección: ninguna lo logra. Gran parte de las series no se "
     "puede evaluar en todos los tratamientos por falta de datos detectados, porque la mayoría de "
     "las mediciones está bajo el límite de detección.")
 
-st.header("2. Mira una serie en los 5 tratamientos")
+st.header(f"2. Mira una serie en los {_N} tratamientos")
 series = lectura.leer("p3/series")
 tend = lectura.leer("p3/tendencias")
 c1, c2, c3 = st.columns(3)
@@ -108,7 +115,7 @@ fig.update_xaxes(title="Año", tickformat="d")
 fig.update_yaxes(title=f"Límite de detección mediano ({g['unidad'].iloc[0]})", type="log")
 estilo.figura(fig, 300)
 
-st.header("4. El criterio relajado: 69 series")
+st.header(f"4. El criterio relajado: {entero(_sens['n_baja_en_evaluables'])} series")
 sens = lectura.leer("p3/sensibilidad_sin_na").rename(columns={
     "variable": "Contaminante", "n_baja_en_evaluables": "Series con baja en los tratamientos evaluables",
     "con_ld_cae": "Con límite de detección que bajó", "con_artefacto_ld": "Posible artefacto",
@@ -116,7 +123,7 @@ sens = lectura.leer("p3/sensibilidad_sin_na").rename(columns={
     "confirmadas_post": "Confirmadas después de 2005", "mejora_creible_relajada": "Mejora creíble"})
 st.dataframe(sens, hide_index=True, width="stretch")
 st.caption("La fila «total» suma las series con baja cuando se exigen al menos 3 tratamientos "
-           "evaluables en vez de 5. Ninguna se confirma en 2005-2017.")
+           f"evaluables en vez de {_N}. Confirmadas en 2005-2017: {entero(_sens['confirmadas_post'])}.")
 cob = lectura.leer("p3/cobertura_variable")
 with estilo.detalle_tecnico("Detalle técnico: años con datos y % bajo el límite por contaminante"):
     st.dataframe(cob.rename(columns={

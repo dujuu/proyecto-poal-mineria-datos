@@ -10,7 +10,7 @@ NOMBRES_MODELO = {"crudo": "Sin ajustar", "+laboratorio": "Ajustado por laborato
                   "crudo_misma_muestra": "Sin ajustar, solo estaciones con y sin episodios",
                   "+estacion": "Ajustado por estación",
                   "+laboratorio+estacion": "Ajustado por laboratorio y estación",
-                  "mantel_haenszel": "Mantel-Haenszel por estación"}
+                  "mantel_haenszel": "Comparando cada estación consigo misma"}
 TIPOS = {"total": "Total", "estacion_anio": "Época del año", "macrozona": "Macrozona",
          "tipo_sitio": "Tipo de sitio"}
 ESTRATOS = {"estacion_anio": "época", "macrozona": "macrozona", "tipo_sitio": "tipo de sitio"}
@@ -33,10 +33,15 @@ estilo.requerir("p2/hallazgo", "p2/relevancia", "p2/reglas_principal",
                 "p2/lluvia_por_estrato_todos_principal", "p2/estabilidad_principal",
                 "p2/heterogeneidad_principal", "p2/confirmacion_v3")
 estilo.hallazgo("p2/hallazgo")
-estilo.aviso("Los resultados por época, zona y tipo de sitio son pistas exploratorias con pocos "
-             "casos (8 episodios en invierno, 8 en centro-sur). En la zona central hubo solo 13 "
-             "muestras con lluvia fuerte: es un punto ciego, no se puede decir si después de "
-             "llover está más o menos segura.")
+_est = lectura.leer("p2/lluvia_por_estrato_principal").set_index(["tipo", "estrato"])
+_todos = lectura.leer("p2/lluvia_por_estrato_todos_principal").set_index(["tipo", "estrato"])
+_inv, _cs = _est.loc[("estacion_anio", "invierno")], _est.loc[("macrozona", "centro_sur")]
+_ce = _todos.loc[("macrozona", "centro")]
+estilo.aviso(f"Los resultados por época, zona y tipo de sitio son pistas exploratorias con pocos "
+             f"casos ({entero(_inv['k_fuerte'])} episodios en invierno, {entero(_cs['k_fuerte'])} "
+             f"en centro-sur). En la zona central hubo solo {entero(_ce['n_fuerte'])} muestras con "
+             "lluvia fuerte: es un punto ciego, no se puede decir si después de llover está más "
+             "o menos segura.")
 
 reglas = lectura.leer("p2/reglas_principal")
 estab = lectura.leer("p2/estabilidad_principal")
@@ -73,12 +78,12 @@ with estilo.detalle_tecnico("Detalle técnico: reglas, soporte, lift y estabilid
 
 st.header("2. ¿Cuántas reglas salen según qué tan exigentes seamos?")
 grilla = lectura.leer("p2/grilla_umbrales_principal").rename(columns={
-    "soporte_min": "Soporte mínimo", "lift_min": "Lift mínimo",
+    "soporte_min": "Proporción mínima de muestras que cumplen la regla", "lift_min": "Veces el promedio, como mínimo",
     "n_reglas_sin_condicion_confianza": "Reglas",
     "n_reglas_con_confianza_2x_base": "Reglas con riesgo al menos el doble del promedio"})
 st.dataframe(grilla, hide_index=True, width="stretch")
 estilo.significado(
-    "Al exigir más casos por regla (soporte) y más diferencia con el promedio (lift), quedan "
+    "Al exigir más casos por regla y más diferencia con el promedio, quedan "
     "menos reglas. Sirve para ver que las conclusiones no dependen de un umbral elegido a mano.")
 
 st.header("3. Lluvia fuerte por época, zona y tipo de sitio (exploratorio)")

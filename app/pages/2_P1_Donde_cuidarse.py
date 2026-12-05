@@ -85,8 +85,9 @@ with estilo.detalle_tecnico():
         "ic95_sup": "IC 95 % sup.", "supera_a_regla": "Supera a la regla"}),
         hide_index=True, width="stretch")
 
-st.header("3. Qué tan bien acierta con 20 puntos")
 conf = confusion[confusion["experimento"] == exp]
+K = int(confusion["top_estaciones"].iloc[0])
+st.header(f"3. Qué tan bien acierta con {K} puntos")
 if conf.empty:
     st.caption("La matriz de confusión se calculó solo para la prueba principal.")
 else:
@@ -95,9 +96,9 @@ else:
     st.dataframe(pd.DataFrame(
         {"Hubo episodio": [entero(c["vp"]), entero(c["fn"])],
          "No hubo episodio": [entero(c["fp"]), entero(c["vn"])]},
-        index=["Entre los 20 puntos elegidos", "Fuera de ellos"]), width="content")
+        index=[f"Entre los {K} puntos elegidos", "Fuera de ellos"]), width="content")
     st.caption(f"Se cubre {porcentaje(100 * c['sensibilidad'])} de los episodios; de las "
-               f"mediciones en los 20 puntos, {porcentaje(100 * c['precision'])} tuvo episodio.")
+               f"mediciones en los {K} puntos, {porcentaje(100 * c['precision'])} tuvo episodio.")
 
 st.header("4. El árbol de decisión")
 st.markdown("Un árbol es una cadena de preguntas de sí o no. El de aquí se apoya casi solo en el "
@@ -117,7 +118,7 @@ st.header("5. Puntos prioritarios para volver a medir")
 prio = lectura.leer("p1/prioridad")
 zonas = estilo.ordenar_macrozonas(prio["macrozona"].dropna().unique())
 elegidas = st.multiselect("Macrozona", zonas, default=zonas, format_func=estilo.macrozona)
-solo = st.checkbox("Mostrar solo los 20 prioritarios", value=True)
+solo = st.checkbox(f"Mostrar solo los {int(prio['prioritaria'].sum())} prioritarios", value=True)
 p = prio[prio["macrozona"].isin(elegidas)]
 if solo:
     p = p[p["prioritaria"]]
@@ -144,7 +145,7 @@ else:
     modelo_e = st.selectbox("Modelo", list(MODELOS), format_func=MODELOS.get, key="err")
     ee = e[e["modelo"] == modelo_e]
     nuevos = int(ee["estacion_nueva"].sum())
-    st.markdown(f"Con 20 puntos, **{len(ee)} episodios** quedan sin cubrir; **{nuevos}** ocurren "
+    st.markdown(f"Con {K} puntos, **{len(ee)} episodios** quedan sin cubrir; **{nuevos}** ocurren "
                 "en puntos sin historia previa, donde un modelo basado en el historial no puede "
                 "avisar.")
     por_zona = ee.groupby("macrozona").size().rename("Episodios sin cubrir").reset_index()
