@@ -45,6 +45,7 @@ def texto_hallazgo(res: dict) -> str:
     por_p, por_s = _fila(todos, "portuario"), _fila(s["estratos"], "portuario")
     r_c = _regla(sob, ("macrozona=centro",))
     r_ca = _regla(sob, ("macrozona=centro", "tipo_sitio=abierto"))
+    r_sca = _regla(sob, ("lluvia=seco", "macrozona=centro", "tipo_sitio=abierto"))
     f = [
         f"En el agua de mar medida por SGS entre 2002 y 2017, la lluvia fuerte (más de 10 mm "
         f"en los 3 días previos) más que duplica el riesgo promedio de superar la norma de "
@@ -67,8 +68,9 @@ def texto_hallazgo(res: dict) -> str:
         f"{int(ce['n_fuerte'])} muestras con lluvia fuerte, así que no se puede decir si "
         f"después de llover está más o menos segura.",
         "Con esto un aviso general de \"no bañarse después de llover\" no queda respaldado "
-        "por estos datos; lo que más pesa en los datos es el lugar, "
-        "llueva o no.",
+        "por estos datos; lo que más pesa en los datos es el lugar: en sitios abiertos de la "
+        f"zona central se supera la norma en {pct(100 * r_sca.confianza)} de las muestras "
+        "incluso en días secos.",
     ]
     return ("# P2: ¿Empeora cuando llueve? Hallazgo\n\n" + " ".join(f) +
             "\n\nFuentes: `lluvia_por_estrato_principal.parquet`, "

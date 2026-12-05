@@ -34,8 +34,9 @@ casos (8 episodios en invierno, 8 en centro-sur) y no hay evidencia formal de qu
 lugares. En la zona central hubo solo 13 muestras con lluvia fuerte.
 
 **Qué significa:** para la **Seremi de Salud**, un aviso general de "no bañarse después de llover"
-no queda respaldado por estos datos; lo que más pesa es el lugar (zona central, sitios abiertos),
-llueva o no, así que cualquier aviso conviene focalizarlo. Para **DIRECTEMAR/MMA** y los
+no queda respaldado por estos datos; lo que más pesa es el lugar (zona central, sitios abiertos;
+en estos, 18,9 % de las muestras pasa la norma incluso en días secos, `p2/reglas_principal.parquet`),
+así que cualquier aviso conviene focalizarlo. Para **DIRECTEMAR/MMA** y los
 municipios, eso apunta a señalizar y medir más en esos lugares.
 
 ## 3. ¿Mejoró el mar entre 2002 y 2017? (`p3/hallazgo.md`)

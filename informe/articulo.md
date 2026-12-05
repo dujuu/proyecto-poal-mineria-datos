@@ -88,7 +88,7 @@ El preprocesamiento es un flujo de siete etapas; cada regla registra cuántas fi
 
 Fuente: `data/processed/registro_preprocesamiento.md`.
 
-Dos decisiones del preprocesamiento condicionan todo lo que sigue. Las cinco fechas que corresponden a una campaña y no a un día de muestreo (1993-10-01, 1994-04-01, 2008-01-02, 2008-07-02 y 2009-01-01) quedan marcadas como aproximadas, igual que las fechas a nivel de mes de Fundación Chile; de las 21.026 filas con fecha aproximada del registro, 20.231 son de esas cinco fechas y el resto son de Fundación Chile (en la vista larga quedan 19.671 y 689). Todas se excluyen en el análisis que use la fecha exacta o la lluvia. Y un valor exacto igual a un LD frecuente del grupo se reclasifica como censurado, porque el laboratorio informó el límite como si fuera un valor medido.
+Dos decisiones del preprocesamiento condicionan todo lo que sigue. Las cinco fechas que corresponden a una campaña y no a un día de muestreo (1993-10-01, 1994-04-01, 2008-01-02, 2008-07-02 y 2009-01-01) quedan marcadas como aproximadas, igual que las fechas a nivel de mes de Fundación Chile; de las 21.026 filas con fecha aproximada del registro, 20.231 son de esas cinco fechas y las 795 restantes son fechas a nivel de mes de Fundación Chile (`registro_preprocesamiento.md`). Todas se excluyen en el análisis que use la fecha exacta o la lluvia. Y un valor exacto igual a un LD frecuente del grupo se reclasifica como censurado, porque el laboratorio informó el límite como si fuera un valor medido.
 
 ### 3.4 Vistas minables y metacaracterísticas
 
