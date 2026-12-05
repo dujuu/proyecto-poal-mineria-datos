@@ -36,6 +36,7 @@ TRAIN_TRANSFERENCIA, TEST_TRANSFERENCIA = (1993, 2001), (2002, 2017)
 VENTANA_PRIORIDAD = (2002, 2017)
 KS_CAPTURA = (5, 10, 20, 30)
 TOP_UMBRAL = 20
+ANIO_RECIENTE = 2012
 B_BOOTSTRAP = 1000
 N_PLIEGUES = 5
 N_REPETICIONES_PERMUTACION = 20
@@ -371,9 +372,11 @@ def prioridad(p1: pd.DataFrame, comunas: pd.Series, ventana=VENTANA_PRIORIDAD,
     t = t.sort_values(["riesgo_estimado", "id_estacion"], ascending=[False, True])
     t["rango"] = np.arange(1, len(t) + 1)
     t["prioritaria"] = t["rango"] <= top
+    # El ranking ignora cuán reciente es la última medición: se marca, no se descarta.
+    t["volver_a_medir_primero"] = t["ultimo_anio_medicion"] < ANIO_RECIENTE
     return t[["rango", "id_estacion", "comuna", "macrozona", "tipo_sitio", "riesgo_estimado",
               "excedencias_k", "mediciones_n", "ultimo_anio_excedencia", "ultimo_anio_medicion",
-              "prioritaria"]].reset_index(drop=True)
+              "prioritaria", "volver_a_medir_primero"]].reset_index(drop=True)
 
 
 # --------------------------------------------------------------------------- textos
@@ -409,7 +412,7 @@ def texto_hallazgo(res: dict, prior: pd.DataFrame, transf: dict | None = None) -
         f"puntos elegidos al azar cubrirían cerca de {_fmt(c20['pct_azar'] * n_exc / 100)}.")
     frases.append(
         f"{int(ref['excedencias_en_estaciones_nuevas'])} de esos {n_exc} episodios ocurrieron en "
-        f"puntos que no se habían medido antes, donde no hay historia que mirar.")
+        f"puntos no medidos en 2002-2009, donde no hay historia que mirar.")
     if transf is not None:
         mt = transf["metricas"].set_index("modelo")
         gana = mt.drop(REFERENCIA)
@@ -427,9 +430,14 @@ def texto_hallazgo(res: dict, prior: pd.DataFrame, transf: dict | None = None) -
                 f"historial.")
     top = prior[prior["prioritaria"]]
     comunas = ", ".join(pd.unique(top["comuna"].dropna())[:4])
+    n_viejos = int(top["volver_a_medir_primero"].sum())
     frases.append(
         f"La lista de los {len(top)} puntos donde conviene volver a medir coliformes está en "
-        f"`prioridad.parquet`; los primeros están en {comunas}.")
+        f"`prioridad.parquet` (los primeros están en {comunas}); "
+        + (f"{n_viejos} de ellos no tienen mediciones desde {ANIO_RECIENTE} y conviene volver a "
+           f"medirlos primero." if n_viejos != 1 else
+           f"1 de ellos no tiene mediciones desde {ANIO_RECIENTE} y conviene volver a medirlo "
+           f"primero."))
     fuentes = ("Fuentes: `metricas.parquet` y `captura.parquet` (prueba 2010-2017), "
                "`transferencia.parquet` y `transferencia_captura.parquet` (prueba 2002-2017) y "
                "`prioridad.parquet`.")
@@ -496,6 +504,17 @@ de medir coliformes en 2019, así que la lista sirve para decidir dónde retomar
 superara a la regla (A), convendría programar mediciones según el calendario y la lluvia.
 Si no (B), basta una lista fija ordenada por historial. {b} Los episodios que se escapan
 están en `errores.parquet`.
+
+**Chequeos y cautelas.** (1) Durante la revisión se comprobó que la codificación del historial
+con "dejar uno fuera" no cambia la conclusión al reemplazarla por una codificación fuera de
+pliegue por año: principal, logística +0,048 [-0,010; 0,117], sigue sin superar a la regla;
+transferencia, logística +0,052 [0,024; 0,085] (cifras de la revisión, no de las tablas de
+`resultados/v4/p1/`). (2) El riesgo por estación de los modelos aprendidos promedia sus
+predicciones sobre las filas de 2010-2017 (usa la lluvia y la época de ese período), algo que
+la regla simple no recibe; esto favorece levemente a los modelos y puede inflar la cobertura de
+la transferencia. (3) El ranking de `prioridad.parquet` no mira cuán reciente es la última
+medición: `ultimo_anio_medicion` va a la vista y las estaciones sin mediciones desde
+{ANIO_RECIENTE} quedan marcadas en `volver_a_medir_primero` (se mantienen en la lista).
 
 **(c) ¿Se podía sin algoritmo?** La regla simple es contar excedencias por punto y ordenar,
 sin algoritmo. El aporte de la minería es la evaluación honesta (entrenar en el pasado,

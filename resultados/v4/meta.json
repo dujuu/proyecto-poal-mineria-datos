@@ -1,0 +1,25 @@
+{
+  "semilla": 20261123,
+  "rapido": false,
+  "parametros": {
+    "bootstrap_p1": 1000,
+    "permutaciones_p2": 1000
+  },
+  "versiones": {
+    "python": "3.14.10",
+    "pandas": "2.3.3",
+    "numpy": "2.4.6",
+    "scipy": "1.17.0",
+    "statsmodels": "0.15.0",
+    "scikit-learn": "1.8.0",
+    "mlxtend": "0.23.4",
+    "pyarrow": "22.0.0"
+  },
+  "entradas": {
+    "mediciones_limpias.csv": "2eb25dc555bdcbabbfc7ef15f40466e3ba0831e20b9481b6dd54b8beb56310d6",
+    "cr2_prDaily_2018_ghcn.txt": "ea92d0b4c4e0df8e7ce0a128f998a905205de23ca8b6021ae35d5292ba65ee0f",
+    "calidad-de-aguas_-sedimentos-y-biota.csv": "e07b77e6beaea22c6fbc2d6d796ec855227b85a242ad14eed5c64edd12c9f071"
+  },
+  "fecha": "2026-12-05T18:55:08+00:00",
+  "duracion_s": 70.5
+}

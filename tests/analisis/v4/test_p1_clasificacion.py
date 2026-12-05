@@ -162,6 +162,7 @@ def test_evaluar_reproducible_y_textos():
     txt = texto_hallazgo(r1, prior)
     assert "El historial de cada playa basta para decidir dónde mirar" in txt
     assert "AUC" not in txt and "lift" not in txt.lower()
+    assert "no medidos en 2002-2009" in txt and "volver a medirlos primero" in txt
 
 
 def test_prioridad():
@@ -177,3 +178,10 @@ def test_prioridad():
     assert a["riesgo_estimado"] == pytest.approx((2 + M_SUAVIZADO * base) / (4 + M_SUAVIZADO))
     assert a["ultimo_anio_excedencia"] == 2010 and a["comuna"] == "Arica" and a["prioritaria"]
     assert pd.isna(t.iloc[1]["ultimo_anio_excedencia"]) and not t.iloc[1]["prioritaria"]
+    assert t["ultimo_anio_medicion"].tolist() == [2015, 2016]
+    assert not t["volver_a_medir_primero"].any()
+    p1.loc[p1["id_estacion"] == "B", "anio"] = [2004, 2008]
+    t2 = prioridad(p1, pd.Series({"A": "Arica", "B": "Iquique"}), top=1)
+    b = t2.set_index("id_estacion")
+    assert b.loc["B", "volver_a_medir_primero"] and not b.loc["A", "volver_a_medir_primero"]
+    assert len(t2) == 2  # no se descarta

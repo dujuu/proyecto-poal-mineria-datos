@@ -58,6 +58,7 @@ El análisis necesita estos archivos (no los modifica):
 
 ```bash
 uv run python -m poal.analisis.v3     # unos 2 a 3 minutos; escribe resultados/v3/ (versionado)
+uv run python -m poal.analisis.v4     # análisis v4 (3 preguntas), ~1 min; escribe resultados/v4/ (eda, p1, p2, p3, meta.json)
 uv run streamlit run app/Inicio.py    # app de 5 páginas; solo lee resultados/v3/
 ```
 
@@ -66,3 +67,7 @@ La app muestra resultados ya calculados y no recalcula nada. Para leer otra carp
 Reproducibilidad: la semilla es `20261123` y `resultados/v3/meta.json` guarda versiones y sha256 de las entradas. Dos corridas limpias dan archivos idénticos byte a byte (salvo `fecha` y `duracion_s` de `meta.json`); el ajuste variacional del modelo mixto usa un generador con esa semilla.
 
 `requirements.txt` se genera con `uv export --no-hashes --format requirements-txt > requirements.txt`; el entorno de referencia es el de `uv.lock`.
+
+## Análisis v4 (tres preguntas)
+
+`uv run python -m poal.analisis.v4` escribe `resultados/v4/{eda,p1,p2,p3}/` y `meta.json` (fecha, versiones, sha256 de las entradas, semilla). P1: dónde medir (clasificación), P2: ¿empeora con lluvia? (reglas de asociación), P3: ¿mejoró el mar? (tendencias). `resultados/v4/conclusiones.md` resume las tres respuestas, limitaciones y trabajo futuro. Con `--rapido` se reducen bootstrap y permutaciones (solo para pruebas). Las dos corridas dan tablas idénticas (semilla `20261123`).
