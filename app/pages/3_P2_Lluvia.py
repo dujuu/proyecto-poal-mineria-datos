@@ -63,11 +63,15 @@ if base is not None:
                   annotation_position="bottom right")
 fig.update_xaxes(title="% de las muestras en que se superó la norma de baño", rangemode="tozero")
 estilo.figura(fig, 380)
+_sin_centro = sob.loc[~sob["texto"].str.contains("central", case=False), "texto"].tolist()
+_frase_centro = ("Todas las situaciones que sobreviven a las pruebas incluyen la zona central."
+                 if not _sin_centro else
+                 "Las situaciones que sobreviven a las pruebas incluyen la zona central, salvo "
+                 + "; ".join(f"«{t}»" for t in _sin_centro) + ".")
 estilo.significado(
     "Cada barra es una situación (lugar, época, lluvia) y qué porcentaje de las muestras ahí "
-    "pasó la norma. Todas las situaciones que sobreviven a las pruebas incluyen la zona central; "
-    "la lluvia fuerte sola más que duplica el promedio, pero su riesgo absoluto sigue siendo "
-    "bajo. Sirve para saber dónde pesa más el lugar que la lluvia.")
+    "pasó la norma. " + _frase_centro + " La lluvia fuerte sola más que duplica el promedio, "
+    "pero su riesgo absoluto sigue siendo bajo. Sirve para saber dónde pesa más el lugar que la lluvia.")
 with estilo.detalle_tecnico("Detalle técnico: reglas, soporte, lift y estabilidad entre mitades"):
     st.markdown("Una regla es «si ocurre X, hay un episodio»; `confianza` es el % de episodios "
                 "cuando ocurre X, `lift` cuántas veces el promedio, `q_bh` el valor p de "

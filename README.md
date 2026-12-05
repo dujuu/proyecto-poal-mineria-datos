@@ -59,7 +59,7 @@ El análisis necesita estos archivos (no los modifica):
 ```bash
 uv run python -m poal.analisis.v3     # unos 2 a 3 minutos; escribe resultados/v3/ (versionado)
 uv run python -m poal.analisis.v4     # análisis v4 (3 preguntas), ~1 min; escribe resultados/v4/ (eda, p1, p2, p3, meta.json)
-uv run streamlit run app/Inicio.py    # app de 5 páginas; solo lee resultados/v3/
+uv run streamlit run app/Inicio.py    # app de 6 páginas; solo lee resultados/v4/
 ```
 
 La app muestra resultados ya calculados y no recalcula nada. Para leer otra carpeta de resultados, `POAL_RESULTADOS=/ruta/a/resultados uv run streamlit run app/Inicio.py`. Las conclusiones de la página 4 salen de `resultados/v3/conclusiones.md`, que escribe el equipo.

@@ -48,8 +48,8 @@ def texto_hallazgo(res: dict) -> str:
     r_sca = _regla(sob, ("lluvia=seco", "macrozona=centro", "tipo_sitio=abierto"))
     f = [
         f"En el agua de mar medida por SGS entre 2002 y 2017, la lluvia fuerte (más de 10 mm "
-        f"en los 3 días previos) más que duplica el riesgo promedio de superar la norma de "
-        f"baño ({pct(tot['riesgo_no_fuerte_pct'])} a {pct(tot['riesgo_fuerte_pct'])}), pero "
+        f"en los 3 días previos) más que duplica el riesgo de superar la norma de "
+        f"baño ({pct(tot['riesgo_no_fuerte_pct'])} sin lluvia fuerte a {pct(tot['riesgo_fuerte_pct'])} con ella), pero "
         f"el riesgo sigue siendo bajo: {pct(100 - tot['riesgo_fuerte_pct'], 0)} de las "
         f"muestras con lluvia fuerte cumplió.",
         f"El lugar pesa más que la lluvia: en la zona central se supera la norma en "

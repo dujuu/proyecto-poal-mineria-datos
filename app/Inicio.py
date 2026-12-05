@@ -48,7 +48,7 @@ st.markdown(
     f"- **POAL (DIRECTEMAR / MMA):** mediciones de calidad de agua, {PERIODO}. "
     "Los análisis principales usan agua de mar medida por el laboratorio SGS entre 2002 y 2017.\n"
     "- **CR2 (Centro de Ciencia del Clima y la Resiliencia):** lluvia diaria de pluviómetros, "
-    "hasta 2018. Se usa solo en la pregunta 2.\n"
+    "hasta 2018. Se usa en las preguntas 1 y 2.\n"
     "- **Subpesca:** solo como contexto; no se usó en los cálculos.")
 
 st.header("A quién le sirve cada respuesta")

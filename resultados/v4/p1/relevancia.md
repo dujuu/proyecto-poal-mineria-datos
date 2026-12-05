@@ -38,11 +38,8 @@ superara a la regla (A), convendría programar mediciones según el calendario y
 Si no (B), basta una lista fija ordenada por historial. En la prueba principal salió B (ningún modelo supera con seguridad a la regla): basta una lista fija ordenada por historial (`prioridad.parquet`). Pero en la transferencia (con muchos puntos nuevos y cambio de laboratorio) la regresión logística, que suma zona, tipo de sitio, época y lluvia, sí la supera. Esto sugiere usar el historial para los puntos que lo tienen y la zona y el tipo de sitio para decidir sobre los puntos sin historia; no es concluyente porque en la prueba principal la ventaja no se confirma. Los episodios que se escapan
 están en `errores.parquet`.
 
-**Chequeos y cautelas.** (1) Durante la revisión se comprobó que la codificación del historial
-con "dejar uno fuera" no cambia la conclusión al reemplazarla por una codificación fuera de
-pliegue por año: principal, logística +0,048 [-0,010; 0,117], sigue sin superar a la regla;
-transferencia, logística +0,052 [0,024; 0,085] (cifras de la revisión, no de las tablas de
-`resultados/v4/p1/`). (2) El riesgo por estación de los modelos aprendidos promedia sus
+**Chequeos y cautelas.** (1) Una verificación con codificación del historial fuera de la muestra por año no cambia
+la conclusión. (2) El riesgo por estación de los modelos aprendidos promedia sus
 predicciones sobre las filas de 2010-2017 (usa la lluvia y la época de ese período), algo que
 la regla simple no recibe; esto favorece levemente a los modelos y puede inflar la cobertura de
 la transferencia. (3) El ranking de `prioridad.parquet` no mira cuán reciente es la última

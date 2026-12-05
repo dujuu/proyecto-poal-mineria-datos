@@ -26,7 +26,7 @@ retomar. La lista no mira cuán reciente es la última medición: los puntos sin
 ## 2. ¿Empeora cuando llueve? (`p2/hallazgo.md`)
 
 **Respuesta:** un poco, pero pesa más el lugar. La lluvia fuerte (más de 10 mm en los 3 días
-previos) más que duplica el riesgo promedio de pasar la norma (2,4 % a 5,8 %); aun así, 94 % de
+previos) más que duplica el riesgo de pasar la norma (2,4 % sin lluvia fuerte a 5,8 % con ella); aun así, 94 % de
 las muestras con lluvia fuerte cumplió. En la zona central se supera la norma en 8,9 % de las
 muestras, y en sitios abiertos de esa zona en 20,8 %, contra 2,8 % en el total. Hay indicios de
 que la lluvia importa más en invierno, en la zona centro-sur y en los puertos, pero son pocos
