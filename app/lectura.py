@@ -1,7 +1,7 @@
-"""Lectura de `resultados/v3/` para la app. La app no calcula: solo lee lo que dejó
-`uv run python -m poal.analisis.v3`.
+"""Lectura de `resultados/v4/` para la app. La app no calcula: solo lee lo que dejó
+`uv run python -m poal.analisis.v4`.
 
-La carpeta es `resultados/v3/` del repo; el test la cambia con `POAL_RESULTADOS`."""
+La carpeta es `resultados/v4/` del repo; el test la cambia con `POAL_RESULTADOS`."""
 import json
 import os
 from pathlib import Path
@@ -9,8 +9,8 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-CARPETA_POR_DEFECTO = Path(__file__).resolve().parents[1] / "resultados" / "v3"
-COMANDO = "uv run python -m poal.analisis.v3"
+CARPETA_POR_DEFECTO = Path(__file__).resolve().parents[1] / "resultados" / "v4"
+COMANDO = "uv run python -m poal.analisis.v4"
 EXTENSIONES = (".parquet", ".json", ".md")
 
 
@@ -51,3 +51,26 @@ def leer_json(nombre: str) -> dict:
 
 def leer_texto(nombre: str) -> str:
     return _abrir(nombre, ".md").read_text(encoding="utf-8")
+
+
+@st.cache_data(show_spinner=False)
+def _leer_larga() -> pd.DataFrame:
+    from poal.analisis.v3.excedencias import cargar_larga_v3
+    return cargar_larga_v3()
+
+
+def larga() -> pd.DataFrame:
+    """Vista larga procesada (`data/processed/`), solo para describir (filtros del EDA)."""
+    return _leer_larga()
+
+
+@st.cache_data(show_spinner=False)
+def registro() -> pd.DataFrame:
+    """Registro del pipeline: qué corrigió cada etapa del preprocesamiento."""
+    from poal import rutas
+    return pd.read_csv(rutas.PROCESADOS / "registro_preprocesamiento.csv")
+
+
+def hay_datos_procesados() -> bool:
+    from poal import rutas
+    return rutas.LARGA.exists() and (rutas.PROCESADOS / "registro_preprocesamiento.csv").exists()

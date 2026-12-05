@@ -130,3 +130,28 @@ def criterio_de_relevancia(nombre: str) -> None:
     for titulo, cuerpo in secciones_relevancia(lectura.leer_texto(nombre)):
         with st.expander(titulo):
             st.markdown(cuerpo)
+
+
+def hallazgo(nombre: str) -> None:
+    """Abre la página con el `hallazgo.md` (lenguaje simple) antes de cualquier gráfico."""
+    texto = lectura.leer_texto(nombre)
+    lineas = [l for l in texto.splitlines() if not l.startswith("# ")]
+    cuerpo = [l for l in lineas if not l.startswith("Fuentes:")]
+    fuentes = [l for l in lineas if l.startswith("Fuentes:")]
+    with st.container(border=True):
+        st.subheader("Lo que encontramos")
+        st.markdown("\n".join(cuerpo).strip())
+    if fuentes:
+        st.caption(fuentes[0])
+
+
+def aviso(texto: str) -> None:
+    st.warning(texto, icon="⚠️")
+
+
+def detalle_tecnico(titulo: str = "Detalle técnico"):
+    return st.expander(titulo)
+
+
+def figura(fig, altura: int = 400) -> None:
+    mostrar(fig, altura)
