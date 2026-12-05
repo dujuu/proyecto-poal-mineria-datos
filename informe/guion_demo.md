@@ -2,7 +2,7 @@
 
 Aplicación: `uv run streamlit run app/Inicio.py` (abrir antes, en la página Inicio, con el navegador a pantalla completa y zoom al 110 %). Cada página muestra primero el hallazgo en lenguaje simple y después el detalle: se lee el hallazgo y solo se baja al detalle donde lo indica el guion. Todas las cifras salen de `resultados/v4/` o de `informe/articulo.md`.
 
-Idea que debe quedar al final: **la calidad del dato decide qué se puede afirmar**, y por eso dos de las tres respuestas son "con estos datos no alcanza" y eso también sirve para decidir.
+Idea que debe quedar al final: **la calidad del dato decide qué se puede afirmar**, y por eso en P1 basta el historial de cada playa para decidir dónde mirar, en P2 la lluvia fuerte sube algo el riesgo pero el lugar pesa más, y en P3 no se puede afirmar que el mar mejoró; incluso ese "con estos datos no alcanza" sirve para decidir.
 
 ## Recorrido minuto a minuto
 
