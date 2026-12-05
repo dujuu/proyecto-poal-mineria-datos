@@ -80,7 +80,7 @@ def test_metacaracteristicas(tmp_path):
     assert np.isclose(m["pct_nulos_estructurales"], 40.0)
     assert np.isclose(m["pct_nulos_faltantes"], 100 * 1 / 10)
     assert m["correlacion_maxima"] > 0.99
-    assert np.isclose(m["pct_atributos_con_outliers"], 100 * 2 / 3) or m["pct_atributos_con_outliers"] > 0
+    assert np.isclose(m["pct_atributos_con_outliers"], 100 * 2 / 3)
     escribir_metacaracteristicas(metacaracteristicas(df, vista="t"), tmp_path)
     assert (tmp_path / "metacaracteristicas.parquet").exists()
     assert (tmp_path / "metacaracteristicas.md").read_text().startswith("# ")
@@ -89,3 +89,12 @@ def test_metacaracteristicas(tmp_path):
 def test_reproducible():
     larga, pr, est = _datos()
     pd.testing.assert_frame_equal(vista_p1(larga, pr, est), vista_p1(larga, pr, est))
+
+
+def test_p2_bordes_de_lluvia():
+    p1 = pd.DataFrame({"lluvia_3d_mm": [0.9, 1.0, 10.0, 10.1], "estacion_anio": "verano",
+                       "macrozona": "norte", "tipo_sitio": "playa_caleta", "excede": 0})
+    p2 = vista_p2(p1)
+    esperado = ["seco", "leve", "leve", "fuerte"]
+    for i, e in enumerate(esperado):
+        assert p2.loc[i, f"lluvia={e}"] and p2.loc[i, [c for c in p2 if c.startswith("lluvia=")]].sum() == 1

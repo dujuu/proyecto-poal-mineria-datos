@@ -66,10 +66,9 @@ def vista_p2(p1: pd.DataFrame) -> pd.DataFrame:
     períodos (2002-09 vs 2010-17) usar `p1.loc[items.index, "anio"]`.
     """
     d = p1[p1["lluvia_3d_mm"].notna()]
-    lluvia = pd.cut(d["lluvia_3d_mm"], [-np.inf, CORTE_SECO, CORTE_FUERTE, np.inf],
-                    labels=["seco", "leve", "fuerte"], right=False)
-    # leve = [1, 10]; fuerte = > 10 mm
-    lluvia = pd.Series(np.where(d["lluvia_3d_mm"] > CORTE_FUERTE, "fuerte", lluvia.astype(object)),
+    x = d["lluvia_3d_mm"]
+    # seco < 1 mm; leve 1 a 10 mm (10 incluido); fuerte > 10 mm
+    lluvia = pd.Series(np.select([x < CORTE_SECO, x <= CORTE_FUERTE], ["seco", "leve"], "fuerte"),
                        index=d.index)
     partes = [pd.get_dummies(lluvia, prefix="lluvia", prefix_sep="=")]
     for c in ("estacion_anio", "macrozona", "tipo_sitio"):
