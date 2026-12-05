@@ -1,0 +1,23 @@
+# Árbol de decisión (entropía), entrenamiento 2002-2009 (SGS)
+# max_depth=3, min_samples_leaf=10 (elegidos con GroupKFold por grupo_validacion, ver cv_arbol.parquet)
+# weights: [no excede, excede] = n de filas de entrenamiento en la hoja
+
+|--- historial <= 0.130
+|   |--- historial <= 0.013
+|   |   |--- lluvia_3d_mm <= 0.300
+|   |   |   |--- weights: [7.000, 3.000] class: 0
+|   |   |--- lluvia_3d_mm >  0.300
+|   |   |   |--- weights: [7.000, 3.000] class: 0
+|   |--- historial >  0.013
+|   |   |--- historial <= 0.019
+|   |   |   |--- weights: [826.000, 3.000] class: 0
+|   |   |--- historial >  0.019
+|   |   |   |--- weights: [263.000, 10.000] class: 0
+|--- historial >  0.130
+|   |--- historial <= 0.240
+|   |   |--- estacion_anio_primavera <= 0.500
+|   |   |   |--- weights: [12.000, 3.000] class: 0
+|   |   |--- estacion_anio_primavera >  0.500
+|   |   |   |--- weights: [7.000, 5.000] class: 0
+|   |--- historial >  0.240
+|   |   |--- weights: [6.000, 7.000] class: 1
