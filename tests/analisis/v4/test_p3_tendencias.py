@@ -6,7 +6,7 @@ import pytest
 
 from poal.analisis.config import SEMILLA
 from poal.analisis.v4.p3_tendencias import (DEPENDE, EMPEORA, ESCENARIOS_P3, MEJORA, NO_EVAL,
-                                            SIN, clasificar, evaluar_series, mann_kendall,
+                                            SIN, baja_en_evaluables, clasificar, evaluar_series, mann_kendall,
                                             regresion_log, tendencia_ld, tendencias_series,
                                             theil_sen)
 from poal.analisis.v4.p3_textos import texto_hallazgo, texto_relevancia
@@ -137,8 +137,8 @@ def test_ld_que_baja_en_serie_censurada_es_artefacto_y_no_mejora_creible(res):
 def test_tendencia_ld_regla():
     v, _ = _vista()
     t = tendencia_ld(v).set_index("id_estacion")
-    assert t.loc["artefacto", "pendiente_ld"] < 0
-    assert not t.loc["real", "posible_artefacto_ld"]  # sin censurados: sin LD
+    assert t.loc["artefacto", "pendiente_ld"] < 0 and t.loc["artefacto", "ld_cae"]
+    assert not t.loc["real", "ld_cae"]  # sin censurados: sin LD
 
 
 def test_mejora_real_es_creible(res):
@@ -217,6 +217,59 @@ def test_hallazgo_sin_mejoras_creibles():
     r = evaluar_series(v, of.loc[v.index], atributos=ATR)
     h = texto_hallazgo(r)
     _revisar_hallazgo(h)
-    assert "no encontramos" in h
+    assert "no se puede afirmar" in h
     for sec in ("(a)", "(b)", "(c)", "(d)", "(e)"):
         assert sec in texto_relevancia(r)
+
+
+# --------------------------------------------------------------------------- reglas de la revisión
+
+
+def _vista_recensura() -> tuple[pd.DataFrame, pd.Series]:
+    """'baja': 1 de 3 muestras censurada con LD que cae de 2 a 0,5 (caída significativa), y
+    detectados muy por encima del LD que bajan de 100 a 25: baja también con el LD común."""
+    filas = []
+    lds = np.linspace(2, 0.5, len(ANIOS))
+    for i, a in enumerate(ANIOS):
+        for k in range(3):
+            fecha = pd.Timestamp(int(a), 2 + 3 * k, 15)
+            cens = k == 0
+            filas.append(("baja", "n_amonio", fecha, a, np.nan if cens else 100 - 5 * i + k,
+                          lds[i] if cens else np.nan, "izq" if cens else "ninguna"))
+    v = pd.DataFrame(filas, columns=["id_estacion", "variable", "fecha", "anio", "valor", "ld",
+                                     "censura"])
+    v["cuerpo_agua"] = "Bahía"
+    v["laboratorio_norm"] = "SGS"
+    v["id_fila"] = np.arange(len(v))
+    v["ld_no_informativo"] = False
+    return v, v["valor"].where(v["censura"] != "izq", v["ld"] / 2)
+
+
+def test_ld_que_cae_no_es_artefacto_si_baja_con_ld_comun():
+    v, of = _vista_recensura()
+    r = evaluar_series(v, of)
+    s = r["series"].set_index("id_estacion").loc["baja"]
+    assert s["ld_cae"] and s["baja_recensura"]
+    assert not s["posible_artefacto_ld"] and s["artefacto_quitado_por_recensura"]
+    assert s["mejora_creible"]  # todo detectado bajando y sigue en 2005-2017
+
+
+def test_artefacto_se_mantiene_si_no_baja_con_ld_comun(res):
+    s = res["series"].set_index("id_estacion").loc["artefacto"]
+    assert s["ld_cae"] and not s["baja_recensura"] and s["posible_artefacto_ld"]
+
+
+def test_relajado_exige_tres_evaluables():
+    n = np.nan
+    t = _tend({"A": [-1, n, n, n, n], "B": [-1, -1, -1, n, n], "C": [-1, -1, n, n, n],
+               "D": [-1, -1, 0, n, -1]})
+    c = clasificar(t).set_index("id_estacion")
+    b = baja_en_evaluables(c)
+    assert not b["A"]  # solo oficial: no cuenta
+    assert b["B"] and not b["C"] and not b["D"]
+    v, of = _vista()
+    r = evaluar_series(v, of, atributos=ATR)
+    s = r["series"]
+    sens = r["sensibilidad_sin_na"].set_index("variable")
+    assert sens.loc["total", "n_baja_en_evaluables"] == int(s["baja_en_evaluables"].sum())
+    assert (s.loc[s["baja_en_evaluables"], "n_evaluables"] >= 3).all()

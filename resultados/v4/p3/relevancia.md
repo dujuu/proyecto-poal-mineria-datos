@@ -1,12 +1,12 @@
 # P3: ¿Mejoró el mar entre 2002 y 2017? Relevancia
 
-Base: 1.463 series estación × variable de agua de mar (SGS 2002-2017, >= 8 años, al menos un valor detectado; `vista_p3`). Cada serie se evalúa en 5 tratamientos del <LD (oficial, ld, ld2, na, recensura) con la mediana anual: pendiente de Theil-Sen (IC95), regresión lineal de log(valor) contra el año (R²) y Mann-Kendall con Benjamini-Hochberg dentro de cada tratamiento (q < 0,05). Una serie es evaluable en un tratamiento si tiene >= 8 años con dato en él. `posible_artefacto_ld`: la mediana anual del LD (filas censuradas, >= 3 años) baja (pendiente de Theil-Sen < 0) y esa baja es significativa o la serie está censurada en más del 50 %. Repetición independiente en 2005-2017 (LD común de `recensura` y BH recalculados en ese período). Sin azar: no se usa semilla.
+Base: 1.463 series estación × variable de agua de mar (SGS 2002-2017, >= 8 años, al menos un valor detectado; `vista_p3`). Cada serie se evalúa en 5 tratamientos del <LD (oficial, ld, ld2, na, recensura) con la mediana anual: pendiente de Theil-Sen (IC95), regresión lineal de log(valor) contra el año (R²) y Mann-Kendall con Benjamini-Hochberg dentro de cada tratamiento (q < 0,05). Una serie es evaluable en un tratamiento si tiene >= 8 años con dato en él. `posible_artefacto_ld`: la mediana anual del LD (filas censuradas, >= 3 años) baja (pendiente de Theil-Sen < 0) y esa baja es significativa o la serie está censurada en más del 50 %, salvo que la serie igual baje significativamente en `recensura` 2002-2017 (el tratamiento con LD común, pensado justamente para quitar el efecto de un LD que cambia); esa excepción quita 65 banderas (`resumen_categorias.parquet`, columna `artefacto_quitado_por_recensura`). Repetición independiente en 2005-2017 (LD común de `recensura` y BH recalculados en ese período). Sin azar: no se usa semilla.
 
 ## Resultados
 
 - Categorías (`resumen_categorias.parquet`): mejora robusta 0, empeora robusta 0, sin tendencia 434, depende del tratamiento 182, no evaluable en todos 847.
-- Mejoras creíbles: 0; con el criterio relajado (bajan todos los tratamientos evaluables aunque no sean los 5, sin artefacto del LD y siguen bajando en 2005-2017): 0.
-- El archivo oficial muestra 373 bajas significativas; razones (no excluyentes) por las que no se sostienen (`mejoras_oficial_razones.parquet`):
+- Mejoras creíbles: 0; con el criterio relajado (ver la sección de sensibilidad): 0.
+- El archivo oficial muestra 373 bajas significativas; razones (no excluyentes) por las que no se pueden confirmar (`mejoras_oficial_razones.parquet`):
 
 | razon | n | pct |
 |---|---|---|
@@ -15,6 +15,7 @@ Base: 1.463 series estación × variable de agua de mar (SGS 2002-2017, >= 8 añ
 |   cambia de signo según el tratamiento | 146 | 39,1 |
 |   sin datos suficientes en algún tratamiento | 227 | 60,9 |
 | el límite de detección bajó en la serie | 359 | 96,2 |
+|   y no baja con el LD común (posible artefacto del LD) | 294 | 78,8 |
 | no sigue bajando en 2005-2017 | 373 | 100,0 |
 |   sin datos suficientes en 2005-2017 | 266 | 71,3 |
 |   evaluable en 2005-2017 y sin baja significativa | 107 | 28,7 |
@@ -31,6 +32,19 @@ Base: 1.463 series estación × variable de agua de mar (SGS 2002-2017, >= 8 añ
 | ld2 | 1003 | 192 | 4 |
 | na | 452 | 0 | 0 |
 | recensura | 1003 | 70 | 0 |
+
+## Sensibilidad: qué pasa sin exigir el tratamiento `na`
+
+Que no haya ninguna mejora robusta está forzado por la definición: `na` (solo detectados) no muestra ninguna baja significativa (0 de 452 series evaluables), así que ninguna serie puede bajar en los 5. Por eso se repite sin exigir los 5: una serie cuenta si tiene >= 3 tratamientos evaluables y baja significativamente en todos ellos (una serie evaluable solo en `oficial` no cuenta). Resultado (`sensibilidad_sin_na.parquet`): 69 series (cromo total 35, cadmio total 15, plomo total 11, amonio 7 y sólidos en suspensión 1); como referencia, 70 series bajan en `recensura`. De esas 69: en 64 el LD también cae, y 0 quedan con bandera de artefacto (las demás también bajan con el LD común); 61 no se pueden evaluar en 2005-2017 y las 8 que sí se pueden evaluar no se confirman (0 confirmadas). Mejoras creíbles con este criterio: 0. La restricción que manda no es `na` ni la bandera del LD, sino que no se pueden evaluar después de 2005: los metales totales se dejan de medir en 2011 (`cobertura_variable.parquet`), así que no se distingue una mejora real del cambio de método que se ve en 2004-05.
+
+| variable | n_baja_en_evaluables | con_ld_cae | con_artefacto_ld | sin_datos_post | evaluables_post | confirmadas_post | mejora_creible_relajada |
+|---|---|---|---|---|---|---|---|
+| cromo_total | 35 | 33 | 0 | 35 | 0 | 0 | 0 |
+| cadmio_total | 15 | 15 | 0 | 15 | 0 | 0 | 0 |
+| plomo_total | 11 | 9 | 0 | 11 | 0 | 0 | 0 |
+| n_amonio | 7 | 7 | 0 | 0 | 7 | 0 | 0 |
+| solidos_suspendidos | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
+| total | 69 | 64 | 0 | 61 | 8 | 0 | 0 |
 
 Por variable (`resumen_variable.parquet`; por macrozona en `resumen_macrozona.parquet`):
 
@@ -62,15 +76,15 @@ Habilita decidir si se puede declarar que la calidad del agua de mar mejoró (y,
 ## (b) Qué se haría distinto si sale A o si sale B
 
 - A (hay mejoras creíbles): se podría mostrar dónde bajó cada contaminante y buscar qué medida lo explica, y reasignar esfuerzo de monitoreo hacia donde no mejora.
-- B (no hay mejoras creíbles, que es lo que sale: 0): no se puede afirmar que el mar mejoró; el archivo oficial induce a error en 373 series, y la prioridad es exigir límites de detección útiles y estables, reportar el LD de cada medición (hoy los detectados no lo traen), avisar los cambios de método y no interrumpir variables (los metales totales terminan en 2011).
+- B (no hay mejoras creíbles, que es lo que sale: 0): no se puede afirmar que el mar mejoró; las 373 bajas del archivo oficial no se pueden confirmar ni distinguir de un cambio de medición, y la prioridad es exigir límites de detección útiles y estables, reportar el LD de cada medición (hoy los detectados no lo traen), avisar los cambios de método y no interrumpir variables (los metales totales terminan en 2011).
 
 ## (c) ¿Se podía sin algoritmo?
 
-En parte. La tabla de LD por año (`ld_variable_anio.parquet`) ya muestra a simple vista los saltos del LD de SGS en 2004-2006, y eso basta para sospechar. Lo que no se ve sin el análisis es cuántas series se afectan, que ninguna baja resista los 5 tratamientos y que en ninguna se confirme la baja en 2005-2017; un gráfico de medianas anuales del archivo oficial, sin esas pruebas, lleva justo a la conclusión equivocada.
+En parte. La tabla de LD por año (`ld_variable_anio.parquet`) ya muestra a simple vista los saltos del LD de SGS en 2004-2006, y eso basta para sospechar. Lo que no se ve sin el análisis es cuántas series se afectan, que ninguna baja resista los 5 tratamientos y que en ninguna se confirme la baja en 2005-2017; un gráfico de medianas anuales del archivo oficial, sin esas pruebas, lleva a una conclusión que los datos no sostienen.
 
 ## (d) ¿Ya se sabía?
 
-Se sabía que el tratamiento del <LD cambia las tendencias (RQ2 de v3, `resultados/v3/`) y que SGS cambió de método en 2004-05 (los metales caen en todas las comunas a la vez). Lo nuevo es el conteo serie por serie con la doble prueba (artefacto del LD y repetición en 2005-2017) y el número de mejoras creíbles que queda. Una exploración previa (no oficial) contaba bastantes más series que bajaban en los 5 tratamientos; la diferencia es que aquí se exige que cada tratamiento tenga 8 años con dato, lo que en `na` casi nunca ocurre en las variables muy censuradas, y que la baja siga en 2005-2017.
+Se sabía que el tratamiento del <LD cambia las tendencias (RQ2 de v3, `resultados/v3/`) y que en 2004-05 se ve un cambio de método de SGS (los metales caen en todas las comunas a la vez). Lo nuevo es el conteo serie por serie con la doble prueba (artefacto del LD y repetición en 2005-2017) y el número de mejoras creíbles que queda. Una exploración previa (no oficial) contaba más series que bajaban en todos los tratamientos; aquí `na` exige 8 años con detectados y no muestra ninguna baja, y sin exigir `na` quedan 69 series, de las cuales 61 no se pueden evaluar en 2005-2017 y 0 se confirman (`sensibilidad_sin_na.parquet`).
 
 ## (e) Variables que faltaron
 

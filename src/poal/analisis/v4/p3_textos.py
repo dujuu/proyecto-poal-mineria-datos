@@ -18,8 +18,10 @@ NOMBRES = {"aceites_grasas": "aceites y grasas", "cadmio_disuelto": "cadmio disu
 ZONAS = {"norte": "el norte grande", "norte_chico": "el norte chico", "centro": "la zona central",
          "centro_sur": "la zona centro-sur", "sur": "el sur", "austral": "la zona austral",
          "insular": "las islas", "antartica": "la Antártica"}
+UNIDADES = {"ug/L": "microgramos por litro", "mg/L": "miligramos por litro",
+            "NMP/100 ml": "coliformes por 100 mililitros"}
 FUENTES = ("`series.parquet`, `resumen_categorias.parquet`, `resumen_variable.parquet`, "
-           "`mejoras_oficial_razones.parquet`, `ld_variable_anio.parquet`, "
+           "`mejoras_oficial_razones.parquet`, `sensibilidad_sin_na.parquet`, `ld_variable_anio.parquet`, "
            "`cobertura_variable.parquet`")
 
 
@@ -45,7 +47,7 @@ def _razon(res: dict, razon: str) -> int:
     return int(t.loc[t["razon"].str.strip() == razon, "n"].iloc[0])
 
 
-def _ejemplo_ld(res: dict, variables: list[str]) -> tuple[str, float, float] | None:
+def _ejemplo_ld(res: dict, variables: list[str]) -> tuple[str, float, float, object] | None:
     """Variable (entre `variables`) con la mayor caída de la mediana anual del LD."""
     ld = res["ld_variable_anio"]
     ld = ld[ld["variable"].isin(variables)]
@@ -54,7 +56,8 @@ def _ejemplo_ld(res: dict, variables: list[str]) -> tuple[str, float, float] | N
     g = ld.groupby("variable")["ld_mediana"].agg(["max", "min"])
     g["razon"] = g["max"] / g["min"]
     v = g["razon"].idxmax()
-    return v, float(g.loc[v, "max"]), float(g.loc[v, "min"])
+    unidad = ld.loc[ld["variable"] == v, "unidad"].iloc[0] if "unidad" in ld else None
+    return v, float(g.loc[v, "max"]), float(g.loc[v, "min"]), unidad
 
 
 def _datos(res: dict) -> dict:
@@ -78,10 +81,10 @@ def texto_hallazgo(res: dict) -> str:
     frases = []
     if d["n_creible"] == 0:
         frases.append(
-            f"Entre 2002 y 2017 no encontramos ningún contaminante del agua de mar que haya "
-            f"bajado de forma creíble: de {_n(d['n_series'])} combinaciones de lugar y "
-            f"contaminante revisadas, ninguna baja resiste todas las pruebas"
-            + (", y tampoco hay ninguna que haya subido de forma clara." if int(cat[EMPEORA]) == 0
+            f"Con los datos de 2002 a 2017 no se puede afirmar que el agua de mar haya mejorado: "
+            f"de {_n(d['n_series'])} combinaciones de lugar y contaminante, ninguna baja resiste "
+            f"todas las pruebas"
+            + (", y ninguna subió de forma clara." if int(cat[EMPEORA]) == 0
                else f", y {_n(int(cat[EMPEORA]))} subieron de forma clara."))
     else:
         c = s[s["mejora_creible"]]
@@ -95,31 +98,33 @@ def texto_hallazgo(res: dict) -> str:
     ej = _ejemplo_ld(res, list(d["top"].index[:4]))
     txt_ej = ""
     if ej is not None:
-        v, alto, bajo = ej
-        txt_ej = (f" (en el {NOMBRES.get(v, v)}, el límite de detección pasó de {_ld(alto)} a "
-                  f"{_ld(bajo)}, {_n(alto / bajo)} veces más fino)")
+        v, alto, bajo, unidad = ej
+        u = f" {UNIDADES.get(unidad, unidad)}" if isinstance(unidad, str) else ""
+        txt_ej = (f" (en el {NOMBRES.get(v, v)} pasó de {_ld(alto)} a {_ld(bajo)}{u}, "
+                  f"{_n(alto / bajo)} veces más fino)")
     frases.append(
-        f"Quien mire el archivo oficial vería {_n(d['n_of'])} bajas, sobre todo de "
-        f"{_lista(nombres_top)}, pero en {_n(d['n_ld'])} de ellas el laboratorio empezó a "
-        f"detectar cantidades más pequeñas{txt_ej}, y "
-        + ("en ninguna se puede confirmar que siga bajando" if d["n_creible"] == 0 else
-           f"solo en {_n(d['n_creible'])} se confirma que siga bajando")
-        + " después de que el laboratorio cambió su método en 2004 y 2005.")
+        f"El archivo oficial muestra {_n(d['n_of'])} bajas, sobre todo de "
+        f"{_lista(nombres_top)}, pero en {_n(d['n_ld'])} de ellas también bajó el límite de "
+        f"detección del laboratorio{txt_ej}.")
+    confirm = ("Ninguna de esas bajas se puede confirmar" if d["n_creible"] == 0 else
+               f"Solo {_n(d['n_creible'])} de esas bajas se pueden confirmar")
     if d["dejadas"]:
         frases.append(
-            f"Además, {_lista([NOMBRES.get(v, v) for v in d['dejadas']])} se dejaron de medir "
-            f"después de {int(d['cob'].loc[d['dejadas'], 'ultimo_anio'].max())}, así que "
-            f"no se puede saber si de verdad mejoraron.")
+            f"{confirm} después del cambio de método que se ve en 2004 y 2005, y en "
+            f"{_n(d['n_sin_post'])} no hay cómo revisarlo porque "
+            f"{_lista([NOMBRES.get(v, v) for v in d['dejadas']])} se dejaron de medir después "
+            f"de {int(d['cob'].loc[d['dejadas'], 'ultimo_anio'].max())}.")
+    else:
+        frases.append(f"{confirm} después del cambio de método que se ve en 2004 y 2005.")
     sin = s[s["categoria"] == SIN]["variable"].value_counts()
     if len(sin):
         frases.append(
             f"En otros contaminantes, como {_lista([NOMBRES.get(v, v) for v in sin.index[:3]])}, "
             f"{_n(int(cat[SIN]))} combinaciones no muestran ni subida ni bajada clara.")
     frases.append(
-        "Para poder saber si el mar mejora, el Ministerio del Medio Ambiente debería exigir "
-        "límites de detección más bajos que los niveles que importan y que no cambien de un año "
-        "a otro, que cada dato venga con su límite de detección y que se avise cuando cambia "
-        "el método o el laboratorio.")
+        "Para saber si el mar mejora, el Ministerio del Medio Ambiente debería exigir límites de "
+        "detección bajos y estables, que cada dato traiga su límite de detección y que se avise "
+        "cada cambio de método.")
     return ("# P3: ¿Mejoró el mar entre 2002 y 2017? Hallazgo\n\n" + " ".join(frases)
             + f"\n\nFuentes: {FUENTES}.\n")
 
@@ -135,6 +140,11 @@ def _celda(x) -> str:
     if isinstance(x, float):
         return _n(x, 1)
     return str(x)
+
+
+def _ultimo(d: dict, variable: str) -> str:
+    cob = d["cob"]
+    return str(int(cob.loc[variable, "ultimo_anio"])) if variable in cob.index else "?"
 
 
 def texto_relevancia(res: dict) -> str:
@@ -155,6 +165,13 @@ def texto_relevancia(res: dict) -> str:
     rv = res["resumen_variable"].copy()
     rv["variable"] = rv["variable"].map(lambda v: f"{NOMBRES.get(v, v)} (`{v}`)")
     razones = res["mejoras_oficial_razones"]
+    sens = res["sensibilidad_sin_na"]
+    tot = sens.set_index("variable").loc["total"]
+    sens_v = sens[sens["variable"] != "total"]
+    na = ev.set_index("escenario").loc["na"]
+    rec = ev.set_index("escenario").loc["recensura"]
+    por_var = _lista([f"{NOMBRES.get(r['variable'], r['variable'])} {int(r['n_baja_en_evaluables'])}"
+                      for _, r in sens_v.iterrows()])
     lineas = [
         "# P3: ¿Mejoró el mar entre 2002 y 2017? Relevancia", "",
         f"Base: {_n(d['n_series'])} series estación × variable de agua de mar (SGS 2002-2017, "
@@ -165,18 +182,23 @@ def texto_relevancia(res: dict) -> str:
         f"evaluable en un tratamiento si tiene >= {MIN_ANIOS} años con dato en él. "
         f"`posible_artefacto_ld`: la mediana anual del LD (filas censuradas, >= {MIN_ANIOS_LD} "
         f"años) baja (pendiente de Theil-Sen < 0) y esa baja es significativa o la serie está "
-        f"censurada en más del {_n(100 * UMBRAL_CENSURA)} %. Repetición independiente en "
+        f"censurada en más del {_n(100 * UMBRAL_CENSURA)} %, salvo que la serie igual baje "
+        f"significativamente en `recensura` 2002-2017 (el tratamiento con LD común, pensado "
+        f"justamente para quitar el efecto de un LD que cambia); esa excepción quita "
+        f"{int(cat['artefacto_quitado_por_recensura'])} banderas "
+        f"(`resumen_categorias.parquet`, columna `artefacto_quitado_por_recensura`). "
+        f"Repetición independiente en "
         f"{PERIODO_POST[0]}-{PERIODO_POST[1]} (LD común de `recensura` y BH recalculados en ese "
         f"período). Sin azar: no se usa semilla.", "",
         "## Resultados", "",
         f"- Categorías (`resumen_categorias.parquet`): {MEJORA} {int(cat[MEJORA])}, "
         f"{EMPEORA} {int(cat[EMPEORA])}, {SIN} {int(cat[SIN])}, {DEPENDE} {int(cat[DEPENDE])}, "
         f"{NO_EVAL} {int(cat[NO_EVAL])}.",
-        f"- Mejoras creíbles: {int(cat['mejora_creible'])}; con el criterio relajado (bajan todos "
-        f"los tratamientos evaluables aunque no sean los 5, sin artefacto del LD y siguen "
-        f"bajando en 2005-2017): {int(cat['mejora_creible_relajada'])}.",
+        f"- Mejoras creíbles: {int(cat['mejora_creible'])}; con el criterio relajado (ver la "
+        f"sección de sensibilidad): {int(cat['mejora_creible_relajada'])}.",
         f"- El archivo oficial muestra {_n(d['n_of'])} bajas significativas; razones (no "
-        f"excluyentes) por las que no se sostienen (`mejoras_oficial_razones.parquet`):", "",
+        f"excluyentes) por las que no se pueden confirmar (`mejoras_oficial_razones.parquet`):",
+        "",
         _tabla_md(razones, ["razon", "n", "pct"]), "",
         f"- De las {_n(d['n_ev_post'])} mejoras del archivo oficial que sí se pueden evaluar en "
         f"2005-2017, {_n(n_misma)} siguen con pendiente negativa en el archivo oficial pero sin "
@@ -187,6 +209,25 @@ def texto_relevancia(res: dict) -> str:
         "`ld`/`ld2`/`recensura` pierden las filas con LD no informativo (quedan en NaN), por eso "
         "evalúan menos series que `oficial`:", "",
         _tabla_md(ev, ["escenario", "evaluables", "bajan", "suben"]), "",
+        "## Sensibilidad: qué pasa sin exigir el tratamiento `na`", "",
+        f"Que no haya ninguna {MEJORA} está forzado por la definición: `na` (solo detectados) no "
+        f"muestra ninguna baja significativa ({int(na['bajan'])} de {int(na['evaluables'])} "
+        f"series evaluables), así que ninguna serie puede bajar en los 5. Por eso se repite sin "
+        f"exigir los 5: una serie cuenta si tiene >= 3 tratamientos evaluables y baja "
+        f"significativamente en todos ellos (una serie evaluable solo en `oficial` no cuenta). "
+        f"Resultado (`sensibilidad_sin_na.parquet`): {int(tot['n_baja_en_evaluables'])} series "
+        f"({por_var}); como referencia, {int(rec['bajan'])} series bajan en `recensura`. De esas "
+        f"{int(tot['n_baja_en_evaluables'])}: en {int(tot['con_ld_cae'])} el LD también cae, "
+        f"y {int(tot['con_artefacto_ld'])} quedan con bandera de artefacto (las demás también "
+        f"bajan con el LD común); {int(tot['sin_datos_post'])} no se pueden evaluar en "
+        f"{PERIODO_POST[0]}-{PERIODO_POST[1]} y las {int(tot['evaluables_post'])} que sí se "
+        f"pueden evaluar no se confirman ({int(tot['confirmadas_post'])} confirmadas). Mejoras "
+        f"creíbles con este criterio: {int(tot['mejora_creible_relajada'])}. La restricción que "
+        f"manda no es `na` ni la bandera del LD, sino que no se pueden evaluar después de 2005: "
+        f"los metales totales se dejan de medir en {_ultimo(d, 'plomo_total')} "
+        f"(`cobertura_variable.parquet`), así que no se distingue una mejora real del cambio de "
+        f"método que se ve en 2004-05.", "",
+        _tabla_md(sens, list(sens.columns)), "",
         "Por variable (`resumen_variable.parquet`; por macrozona en `resumen_macrozona.parquet`):",
         "",
         _tabla_md(rv, ["variable", "n_series", MEJORA, EMPEORA, SIN, DEPENDE, NO_EVAL,
@@ -202,27 +243,29 @@ def texto_relevancia(res: dict) -> str:
         "- A (hay mejoras creíbles): se podría mostrar dónde bajó cada contaminante y buscar qué "
         "medida lo explica, y reasignar esfuerzo de monitoreo hacia donde no mejora.",
         f"- B (no hay mejoras creíbles, que es lo que sale: {int(cat['mejora_creible'])}): no se "
-        "puede afirmar que el mar mejoró; el archivo oficial induce a error en "
-        f"{_n(d['n_of'])} series, y la prioridad es exigir límites de detección útiles y "
+        f"puede afirmar que el mar mejoró; las {_n(d['n_of'])} bajas del archivo oficial no se "
+        "pueden confirmar ni distinguir de un cambio de medición, y la prioridad es exigir "
+        "límites de detección útiles y "
         "estables, reportar el LD de cada medición (hoy los detectados no lo traen), avisar los "
         f"cambios de método y no interrumpir variables (los metales totales terminan en "
-        f"{int(d['cob'].loc['plomo_total', 'ultimo_anio']) if 'plomo_total' in d['cob'].index else '?'}).",
+        f"{_ultimo(d, 'plomo_total')}).",
         "",
         "## (c) ¿Se podía sin algoritmo?", "",
         "En parte. La tabla de LD por año (`ld_variable_anio.parquet`) ya muestra a simple vista "
         "los saltos del LD de SGS en 2004-2006, y eso basta para sospechar. Lo que no se ve sin "
         "el análisis es cuántas series se afectan, que ninguna baja resista los 5 tratamientos "
         "y que en ninguna se confirme la baja en 2005-2017; un gráfico de medianas anuales del archivo "
-        "oficial, sin esas pruebas, lleva justo a la conclusión equivocada.", "",
+        "oficial, sin esas pruebas, lleva a una conclusión que los datos no sostienen.", "",
         "## (d) ¿Ya se sabía?", "",
         "Se sabía que el tratamiento del <LD cambia las tendencias (RQ2 de v3, "
-        "`resultados/v3/`) y que SGS cambió de método en 2004-05 (los metales caen en todas las "
-        "comunas a la vez). Lo nuevo es el conteo serie por serie con la doble prueba (artefacto "
+        "`resultados/v3/`) y que en 2004-05 se ve un cambio de método de SGS (los metales caen "
+        "en todas las comunas a la vez). Lo nuevo es el conteo serie por serie con la doble prueba (artefacto "
         "del LD y repetición en 2005-2017) y el número de mejoras creíbles que queda. Una "
-        "exploración previa (no oficial) contaba bastantes más series que bajaban en los 5 "
-        "tratamientos; la diferencia es que aquí se exige que cada tratamiento tenga 8 años con "
-        "dato, lo que en `na` casi nunca ocurre en las variables muy censuradas, y que la baja "
-        "siga en 2005-2017.", "",
+        "exploración previa (no oficial) contaba más series que bajaban en todos los "
+        "tratamientos; aquí `na` exige 8 años con detectados y no muestra ninguna baja, y sin "
+        f"exigir `na` quedan {int(tot['n_baja_en_evaluables'])} series, de las cuales "
+        f"{int(tot['sin_datos_post'])} no se pueden evaluar en 2005-2017 y "
+        f"{int(tot['confirmadas_post'])} se confirman (`sensibilidad_sin_na.parquet`).", "",
         "## (e) Variables que faltaron", "",
         "- El LD de los valores detectados (en la larga solo lo traen los censurados).",
         "- Método analítico y equipo por medición (el cambio de 2004-05 se infiere, no se lee).",

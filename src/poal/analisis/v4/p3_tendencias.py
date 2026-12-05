@@ -24,14 +24,20 @@ Descarte de cambios de medición:
 - `posible_artefacto_ld`: la pendiente de Theil-Sen de la mediana anual del LD (filas
   censuradas, todas, incluidas las de LD no informativo, porque las ve el usuario del
   archivo) es < 0 y, además, esa caída es significativa (Mann-Kendall, q < 0,05 con BH entre
-  series) o la serie está censurada en más del 50 %. Hace falta >= 3 años con LD.
+  series) o la serie está censurada en más del 50 %. Hace falta >= 3 años con LD. Excepción
+  (regla de la revisión): NO se marca si la serie igual baja significativamente en
+  `recensura` 2002-2017, porque ese tratamiento lleva todo a un LD común y elimina el efecto
+  de que el LD baje. `ld_cae` guarda la regla sin la excepción y `artefacto_quitado_por_recensura`
+  cuántas banderas quita la excepción.
 - `posible_cambio_metodo`: mejora robusta en 2002-2017 que en 2005-2017 (después del cambio
   de método de SGS de 2004-05) no sigue bajando significativamente en todos los escenarios
   evaluables (o no tiene ninguno evaluable). El análisis 2005-2017 es independiente: el LD
   común de `recensura` se recalcula en ese subconjunto y BH se aplica dentro de él.
 - `mejora_creible` = mejora robusta, sin `posible_artefacto_ld` ni `posible_cambio_metodo`.
-- Sensibilidad `mejora_creible_relajada`: bajan todos los escenarios evaluables (aunque no
-  sean los 5), sin `posible_artefacto_ld` y siguen bajando en 2005-2017.
+- Sensibilidad (sin exigir `na`, que en las variables muy censuradas casi nunca es
+  evaluable): `baja_en_evaluables` = >= 3 escenarios evaluables y todos bajan
+  significativamente; `mejora_creible_relajada` = `baja_en_evaluables`, sin
+  `posible_artefacto_ld` y sigue bajando en 2005-2017. Tabla `sensibilidad_sin_na`.
 
 Todo es determinista (no hay azar; `SEMILLA` no se usa).
 """
@@ -50,6 +56,7 @@ PERIODO_POST = (2005, 2017)
 ALFA = 0.05
 MIN_ANIOS = MIN_ANIOS_P3
 MIN_ANIOS_LD = 3
+MIN_EVALUABLES_RELAJADO = 3
 UMBRAL_CENSURA = 0.5
 NIVEL_IC = 0.95
 LLAVE = ["id_estacion", "variable"]
@@ -179,9 +186,17 @@ def clasificar(tend: pd.DataFrame, n_escenarios: int = len(ESCENARIOS_P3)) -> pd
     return out.reset_index()
 
 
+def baja_en_evaluables(clasif: pd.DataFrame,
+                       minimo: int = MIN_EVALUABLES_RELAJADO) -> pd.Series:
+    """Criterio relajado: >= `minimo` escenarios evaluables y todos bajan significativamente
+    (una serie evaluable solo en `oficial` no cuenta)."""
+    return clasif["sentido_evaluables"].eq("baja") & (clasif["n_evaluables"] >= minimo)
+
+
 def tendencia_ld(vista: pd.DataFrame, min_anios_ld: int = MIN_ANIOS_LD) -> pd.DataFrame:
     """Por serie: fracción censurada y tendencia de la mediana anual del LD (filas 'izq').
-    `posible_artefacto_ld` = pendiente_ld < 0 y (q_ld < 0,05 o pct_censura > 0,5)."""
+    `ld_cae` = pendiente_ld < 0 y (q_ld < 0,05 o pct_censura > 0,5). La excepción por
+    `recensura` se aplica en `evaluar_series`."""
     pct = (vista.assign(izq=vista["censura"].eq("izq")).groupby(LLAVE)["izq"].mean()
            .rename("pct_censura"))
     cens = vista[vista["censura"].eq("izq") & vista["ld"].notna()]
@@ -200,7 +215,7 @@ def tendencia_ld(vista: pd.DataFrame, min_anios_ld: int = MIN_ANIOS_LD) -> pd.Da
     t["n_anios_ld"] = t["n_anios_ld"].fillna(0).astype(int)
     t["q_ld"] = _bh(t["p_ld"])
     t["ld_baja_significativa"] = (t["pendiente_ld"] < 0) & (t["q_ld"] < ALFA)
-    t["posible_artefacto_ld"] = (t["pendiente_ld"] < 0) & (
+    t["ld_cae"] = (t["pendiente_ld"] < 0) & (
         (t["q_ld"] < ALFA) | (t["pct_censura"] > UMBRAL_CENSURA))
     return t
 
@@ -220,9 +235,11 @@ def _motivo(r) -> str:
 
 def evaluar_series(vista: pd.DataFrame, oficial: pd.Series | None = None,
                    crudo: pd.DataFrame | None = None,
-                   atributos: pd.DataFrame | None = None) -> dict[str, pd.DataFrame]:
+                   atributos: pd.DataFrame | None = None,
+                   unidades: pd.Series | None = None) -> dict[str, pd.DataFrame]:
     """Corre todo P3 sobre `vista` (salida de `vista_p3`). `atributos` (opcional) es una tabla
-    por id_estacion con `macrozona` (y otras columnas descriptivas) para los resúmenes."""
+    por id_estacion con `macrozona` (y otras columnas descriptivas) para los resúmenes;
+    `unidades` (opcional) es la unidad de cada variable (índice = variable)."""
     t_full = tendencias_escenarios(vista, oficial, VENTANA_PRINCIPAL, crudo=crudo)
     t_post = tendencias_escenarios(vista, oficial, PERIODO_POST, crudo=crudo)
     c_full = clasificar(t_full)
@@ -245,24 +262,29 @@ def evaluar_series(vista: pd.DataFrame, oficial: pd.Series | None = None,
     sigue = (s["n_evaluables_post"] > 0) & (s["n_baja_post"] == s["n_evaluables_post"])
     s["sigue_bajando_post"] = sigue
     robusta = s["categoria"].eq(MEJORA)
-    s["posible_artefacto_ld"] = (s["posible_artefacto_ld"].astype("boolean").fillna(False)
-                                 .astype(bool))
+    s["ld_cae"] = s["ld_cae"].astype("boolean").fillna(False).astype(bool)
+    rec = t_full[t_full["escenario"] == "recensura"].set_index(LLAVE)["signo"]
+    s["baja_recensura"] = s.set_index(LLAVE).index.map(rec).to_numpy() == -1
+    s["artefacto_quitado_por_recensura"] = s["ld_cae"] & s["baja_recensura"]
+    s["posible_artefacto_ld"] = s["ld_cae"] & ~s["baja_recensura"]
     s["posible_cambio_metodo"] = robusta & ~sigue
     s["mejora_creible"] = robusta & ~s["posible_artefacto_ld"] & ~s["posible_cambio_metodo"]
-    # Sensibilidad: basta que bajen todos los escenarios evaluables (aunque no sean los 5).
-    s["mejora_creible_relajada"] = (s["sentido_evaluables"].eq("baja")
-                                    & ~s["posible_artefacto_ld"] & sigue)
+    # Sensibilidad: bajan todos los escenarios evaluables (>= 3, aunque no sean los 5).
+    s["baja_en_evaluables"] = baja_en_evaluables(s)
+    s["mejora_creible_relajada"] = s["baja_en_evaluables"] & ~s["posible_artefacto_ld"] & sigue
     s["motivo"] = np.where(s["mejora_oficial"] | robusta, s.apply(_motivo, axis=1), "")
     return {"tendencias": pd.concat([t_full, t_post], ignore_index=True), "series": s,
-            **resumenes(s), "ld_variable_anio": ld_variable_anio(vista),
+            **resumenes(s), "ld_variable_anio": ld_variable_anio(vista, unidades),
             "cobertura_variable": cobertura_variable(vista)}
 
 
-def ld_variable_anio(vista: pd.DataFrame) -> pd.DataFrame:
+def ld_variable_anio(vista: pd.DataFrame, unidades: pd.Series | None = None) -> pd.DataFrame:
     """Mediana del LD de las filas censuradas por variable y año (para ver sus saltos)."""
     c = vista[vista["censura"].eq("izq") & vista["ld"].notna()]
-    return (c.groupby(["variable", "anio"])["ld"].agg(ld_mediana="median", n_censuradas="size")
-            .reset_index())
+    t = (c.groupby(["variable", "anio"])["ld"].agg(ld_mediana="median", n_censuradas="size")
+         .reset_index())
+    t["unidad"] = t["variable"].map(unidades) if unidades is not None else pd.NA
+    return t
 
 
 def cobertura_variable(vista: pd.DataFrame) -> pd.DataFrame:
@@ -284,11 +306,14 @@ def _conteo(s: pd.DataFrame, por: str | None) -> pd.DataFrame:
     t.insert(0, "n_series", g.size())
     t["mejora_oficial"] = g["mejora_oficial"].sum()
     clave = s[por] if por else pd.Series("todas", index=s.index)
+    t["oficial_ld_cae"] = (s["mejora_oficial"] & s["ld_cae"]).groupby(clave).sum()
     t["oficial_artefacto_ld"] = (s["mejora_oficial"] & s["posible_artefacto_ld"]).groupby(clave).sum()
+    t["artefacto_quitado_por_recensura"] = g["artefacto_quitado_por_recensura"].sum()
     t["robusta_artefacto_ld"] = (s["categoria"].eq(MEJORA) & s["posible_artefacto_ld"]).groupby(
         clave).sum()
     t["robusta_cambio_metodo"] = g["posible_cambio_metodo"].sum()
     t["mejora_creible"] = g["mejora_creible"].sum()
+    t["baja_en_evaluables"] = g["baja_en_evaluables"].sum()
     t["mejora_creible_relajada"] = g["mejora_creible_relajada"].sum()
     t.columns.name = None
     return t.reset_index().rename(columns={"_t": "grupo"})
@@ -312,7 +337,33 @@ def resumenes(s: pd.DataFrame) -> dict[str, pd.DataFrame]:
     mo["pct"] = 100 * mo["n"] / max(len(m), 1)
     out["mejoras_oficial"] = mo
     out["mejoras_oficial_razones"] = razones_mejoras_oficiales(s)
+    out["sensibilidad_sin_na"] = sensibilidad_sin_na(s)
     return out
+
+
+def sensibilidad_sin_na(s: pd.DataFrame) -> pd.DataFrame:
+    """Series que bajan significativamente en todos sus escenarios evaluables (>= 3), por
+    variable y total: cuántas llevan bandera del LD, cuántas no se pueden evaluar en 2005-2017,
+    cuántas se evalúan ahí y cuántas se confirman."""
+    b = s[s["baja_en_evaluables"]]
+    def fila(g):
+        return pd.Series({"n_baja_en_evaluables": len(g),
+                          "con_ld_cae": int(g["ld_cae"].sum()),
+                          "con_artefacto_ld": int(g["posible_artefacto_ld"].sum()),
+                          "sin_datos_post": int(g["n_evaluables_post"].eq(0).sum()),
+                          "evaluables_post": int(g["n_evaluables_post"].gt(0).sum()),
+                          "confirmadas_post": int(g["sigue_bajando_post"].sum()),
+                          "mejora_creible_relajada": int(g["mejora_creible_relajada"].sum())})
+    cols = ["variable", "n_baja_en_evaluables", "con_ld_cae", "con_artefacto_ld",
+            "sin_datos_post", "evaluables_post", "confirmadas_post", "mejora_creible_relajada"]
+    if b.empty:
+        t = pd.DataFrame(columns=cols)
+    else:
+        t = (b.groupby("variable").apply(fila, include_groups=False).reset_index()
+             .sort_values(["n_baja_en_evaluables", "variable"], ascending=[False, True]))
+    total = fila(b).to_frame().T.assign(variable="total")
+    return pd.concat([t, total], ignore_index=True)[cols].astype(
+        {c: int for c in cols[1:]})
 
 
 def razones_mejoras_oficiales(s: pd.DataFrame) -> pd.DataFrame:
@@ -323,7 +374,9 @@ def razones_mejoras_oficiales(s: pd.DataFrame) -> pd.DataFrame:
              ("no baja en los 5 tratamientos", int(no_robusta.sum())),
              ("  cambia de signo según el tratamiento", int(m["categoria"].eq(DEPENDE).sum())),
              ("  sin datos suficientes en algún tratamiento", int(m["categoria"].eq(NO_EVAL).sum())),
-             ("el límite de detección bajó en la serie", int(m["posible_artefacto_ld"].sum())),
+             ("el límite de detección bajó en la serie", int(m["ld_cae"].sum())),
+             ("  y no baja con el LD común (posible artefacto del LD)",
+              int(m["posible_artefacto_ld"].sum())),
              ("no sigue bajando en 2005-2017", int((~m["sigue_bajando_post"]).sum())),
              ("  sin datos suficientes en 2005-2017", int(m["n_evaluables_post"].eq(0).sum())),
              ("  evaluable en 2005-2017 y sin baja significativa",
@@ -349,7 +402,10 @@ def ejecutar_p3(directorio: Path = DIRECTORIO) -> dict:
     oficial = valor_oficial(vista, cargar_crudo())
     atr = (larga.dropna(subset=["macrozona"]).drop_duplicates("id_estacion")
            .set_index("id_estacion")[["macrozona", "tipo_sitio"]])
-    res = evaluar_series(vista, oficial, atributos=atr)
+    from poal.analisis.datos import cargar_larga
+    u = cargar_larga(columnas=["variable", "unidad_canonica"]).dropna()
+    unidades = u.groupby("variable")["unidad_canonica"].agg(lambda x: x.mode().iloc[0])
+    res = evaluar_series(vista, oficial, atributos=atr, unidades=unidades)
     res["oficial_attrs"] = dict(oficial.attrs)
     directorio.mkdir(parents=True, exist_ok=True)
     for k, v in res.items():
