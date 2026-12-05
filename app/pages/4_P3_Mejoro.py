@@ -22,17 +22,23 @@ estilo.requerir("p3/hallazgo", "p3/relevancia", "p3/resumen_categorias", "p3/res
                 "p3/series", "p3/tendencias", "p3/mejoras_oficial_razones",
                 "p3/sensibilidad_sin_na", "p3/ld_variable_anio", "p3/cobertura_variable")
 estilo.hallazgo("p3/hallazgo")
-_sens = lectura.leer("p3/sensibilidad_sin_na").set_index("variable").loc["total"]
+_sens_t = lectura.leer("p3/sensibilidad_sin_na").set_index("variable")
+if "total" not in _sens_t.index:
+    st.error("Falta la fila «total» en `p3/sensibilidad_sin_na`. Genera los resultados con "
+             f"`{lectura.COMANDO}`.")
+    st.stop()
+_sens = _sens_t.loc["total"]
 _cob = lectura.leer("p3/cobertura_variable")
 _N = len(ESCENARIOS_P3)
-_sin_post = lectura.leer("p3/sensibilidad_sin_na").query("sin_datos_post > 0 and variable != 'total'")["variable"]
-_dejan = _cob[_cob["variable"].isin(_sin_post)]["ultimo_anio"].max()
+_sin_post = _sens_t[(_sens_t["sin_datos_post"] > 0) & (_sens_t.index != "total")].index
+_ult = _cob[_cob["variable"].isin(_sin_post)]["ultimo_anio"]
+_txt_dejan = (f"varios metales se dejaron de medir después de {int(_ult.max())}" if len(_ult)
+              else "no hay variables sin datos después de 2005")
 estilo.aviso(f"**No se puede afirmar que mejoró.** Las bajas del archivo oficial no resisten los "
              f"{_N} tratamientos del límite de detección. Aun con un criterio más relajado quedan "
              f"{entero(_sens['n_baja_en_evaluables'])} series con baja, y de ellas "
              f"{entero(_sens['confirmadas_post'])} se pueden confirmar después de 2005: se ve un "
-             "cambio de método en 2004 y 2005, y varios metales se dejaron de medir después de "
-             f"{int(_dejan)}.")
+             f"cambio de método en 2004 y 2005, y {_txt_dejan}.")
 
 resumen = lectura.leer("p3/resumen_categorias").iloc[0]
 m = st.columns(4)

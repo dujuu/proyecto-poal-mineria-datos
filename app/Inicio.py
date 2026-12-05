@@ -37,9 +37,15 @@ with c3, st.container(border=True):
                 "o solo cambió la forma de medir?")
     st.page_link("pages/4_P3_Mejoro.py", label="Ver la respuesta")
 
+try:
+    _anios = lectura.larga()["anio"] if lectura.hay_datos_procesados() else None
+    PERIODO = f"{int(_anios.min())} a {int(_anios.max())}"
+except Exception:
+    PERIODO = "1993 a 2023"
+
 st.header("De dónde salen los datos")
 st.markdown(
-    "- **POAL (DIRECTEMAR / MMA):** mediciones de calidad de agua de mar, 1993 a 2019. "
+    f"- **POAL (DIRECTEMAR / MMA):** mediciones de calidad de agua, {PERIODO}. "
     "Los análisis principales usan agua de mar medida por el laboratorio SGS entre 2002 y 2017.\n"
     "- **CR2 (Centro de Ciencia del Clima y la Resiliencia):** lluvia diaria de pluviómetros, "
     "hasta 2018. Se usa solo en la pregunta 2.\n"

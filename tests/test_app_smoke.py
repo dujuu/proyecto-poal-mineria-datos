@@ -197,3 +197,9 @@ def test_p3_widgets_cambian_la_salida():
     at.radio[0].set_value("2005-2017").run()
     assert not at.exception, [e.value for e in at.exception]
     assert at.radio[0].value == "2005-2017"
+
+
+def test_inicio_no_dice_1993_a_2019_y_usa_el_periodo_de_los_datos():
+    texto = _texto(_correr("Inicio.py"))
+    assert "1993 a 2019" not in texto
+    assert "1993 a 2023" in texto and "2002 y 2017" in texto
