@@ -2,6 +2,7 @@
 `resultados/v4/p2/`; nada se escribe a mano."""
 import pandas as pd
 
+from poal.analisis.v4.vistas import RADIO_KM
 from poal.analisis.v4.p2_asociacion import (ALFA, FACTOR_CONFIANZA, LIFT_MIN, N_PERMUTACIONES,
                                             SOPORTE_MIN)
 
@@ -27,31 +28,53 @@ def _lugares_donde_sube(est: pd.DataFrame) -> pd.DataFrame:
     return e.sort_values("diferencia_pp", ascending=False)
 
 
+def _fila(df: pd.DataFrame, estrato: str) -> pd.Series:
+    return df[df["estrato"] == estrato].iloc[0]
+
+
+def _regla(sob: pd.DataFrame, ant: tuple) -> pd.Series:
+    return sob[sob["antecedente"].map(tuple) == ant].iloc[0]
+
+
 def texto_hallazgo(res: dict) -> str:
-    est = res["principal"]["estratos"]
-    tot = est[est["tipo"] == "total"].iloc[0]
-    sube = _lugares_donde_sube(est)
-    no_sube = est[(est["tipo"] != "total") & ~est["estrato"].isin(sube["estrato"])]
-    f = [f"En las mediciones de agua de mar de SGS (2002-2017), cuando llovió fuerte "
-         f"(más de 10 mm en los 3 días previos) {pct(tot['riesgo_fuerte_pct'])} de las muestras "
-         f"superó la norma de baño, contra {pct(tot['riesgo_no_fuerte_pct'])} sin lluvia fuerte; "
-         f"es más del doble, pero aun así {pct(100 - tot['riesgo_fuerte_pct'], 0)} de las "
-         f"muestras con lluvia fuerte cumplió."]
-    if len(sube):
-        trozos = [f"{NOMBRES[r.estrato]} sube de {pct(r.riesgo_no_fuerte_pct)} a "
-                  f"{pct(r.riesgo_fuerte_pct)}" for r in sube.itertuples()]
-        f.append("El aumento no es parejo: " + "; ".join(trozos) + ".")
-    if len(no_sube):
-        f.append("En el resto de las épocas y lugares con datos suficientes "
-                 f"({', '.join(NOMBRES[e].replace('en ', '', 1) for e in no_sube['estrato'])}) "
-                 "la lluvia no cambia el riesgo de forma que se distinga del azar.")
-    f.append("Por eso un aviso general de \"no bañarse después de llover\" no queda respaldado "
-             "por estos datos; lo que sí se sostiene es un aviso reforzado en esos lugares y "
-             "épocas." if len(sube) else
-             "Estos datos no respaldan un aviso de \"no bañarse después de llover\" para ningún "
-             "lugar o época en particular.")
+    p, s = res["principal"], res["sensibilidad"]
+    est, todos, sob = p["estratos"], p["estratos_todos"], p["sobrevivientes"]
+    tot = _fila(est, "todos")
+    inv, cs = _fila(est, "invierno"), _fila(est, "centro_sur")
+    ce = _fila(todos, "centro")
+    por_p, por_s = _fila(todos, "portuario"), _fila(s["estratos"], "portuario")
+    r_c = _regla(sob, ("macrozona=centro",))
+    r_ca = _regla(sob, ("macrozona=centro", "tipo_sitio=abierto"))
+    f = [
+        f"En el agua de mar medida por SGS entre 2002 y 2017, la lluvia fuerte (más de 10 mm "
+        f"en los 3 días previos) más que duplica el riesgo promedio de superar la norma de "
+        f"baño ({pct(tot['riesgo_no_fuerte_pct'])} a {pct(tot['riesgo_fuerte_pct'])}), pero "
+        f"el riesgo sigue siendo bajo: {pct(100 - tot['riesgo_fuerte_pct'], 0)} de las "
+        f"muestras con lluvia fuerte cumplió.",
+        f"El lugar pesa más que la lluvia: en la zona central se supera la norma en "
+        f"{pct(100 * r_c.confianza)} de las muestras, y en sitios abiertos de esa zona en "
+        f"{pct(100 * r_ca.confianza)}, contra {pct(100 * r_c.tasa_base)} en el total, incluso "
+        f"con tiempo seco.",
+        f"Hay indicios de que la lluvia importa más en invierno ({pct(inv['riesgo_no_fuerte_pct'])} "
+        f"a {pct(inv['riesgo_fuerte_pct'])}), en la zona centro-sur "
+        f"({pct(cs['riesgo_no_fuerte_pct'])} a {pct(cs['riesgo_fuerte_pct'])}) y en los puertos "
+        f"({pct(por_p['riesgo_no_fuerte_pct'])} a {pct(por_p['riesgo_fuerte_pct'])}; "
+        f"{pct(por_s['riesgo_no_fuerte_pct'])} a {pct(por_s['riesgo_fuerte_pct'])} con todos los "
+        f"años desde 1993), pero son pocos casos ({int(inv['k_fuerte'])} "
+        f"episodios en invierno, {int(cs['k_fuerte'])} en centro-sur) y habría que "
+        f"confirmarlo con más mediciones.",
+        f"En los demás lugares y épocas no hay datos suficientes para afirmar un aumento, y "
+        f"la zona insular y la austral casi no tienen episodios; en la zona central hubo solo "
+        f"{int(ce['n_fuerte'])} muestras con lluvia fuerte, así que no se puede decir si "
+        f"después de llover está más o menos segura.",
+        "Con esto un aviso general de \"no bañarse después de llover\" no queda respaldado "
+        "por estos datos; lo que más pesa en los datos es el lugar, "
+        "llueva o no.",
+    ]
     return ("# P2: ¿Empeora cuando llueve? Hallazgo\n\n" + " ".join(f) +
-            "\n\nFuentes: `lluvia_por_estrato_principal.parquet`, `reglas_principal.parquet`.\n")
+            "\n\nFuentes: `lluvia_por_estrato_principal.parquet`, "
+            "`lluvia_por_estrato_todos_principal.parquet`, "
+            "`lluvia_por_estrato_sensibilidad.parquet`, `reglas_principal.parquet`.\n")
 
 
 def texto_relevancia(res: dict) -> str:
@@ -94,6 +117,37 @@ def texto_relevancia(res: dict) -> str:
         L.append(f"- `{' & '.join(r.antecedente)}`: de {pct(100 * r.p_excede_no_ant)} sin el "
                  f"antecedente a {pct(100 * r.p_excede_ant)} con él (tasa base "
                  f"{pct(100 * r.tasa_base)}), lift {_num(r.lift)}, q {_num(r.q_bh, 3)}{st}.")
+    solo = sob[~sob["antecedente"].map(lambda a: any(i.startswith("lluvia=") for i in a))]
+    L.append("\nReglas de lugar/época sin lluvia (riesgos absolutos, `reglas_principal.parquet`):")
+    for r in solo.itertuples():
+        L.append(f"- `{' & '.join(r.antecedente)}` (n={r.n_antecedente}, {r.n_regla} excedencias): "
+                 f"de {pct(100 * r.p_excede_no_ant)} sin el antecedente a "
+                 f"{pct(100 * r.p_excede_ant)} con él (base {pct(100 * r.tasa_base)}), "
+                 f"lift {_num(r.lift)}, q {_num(r.q_bh, 3)}.")
+    est2 = p["estratos"]
+    L.append("\n## Riesgo con lluvia fuerte por estrato (EXPLORATORIO, no planificado)\n")
+    L.append("Tabla post hoc, estratos superpuestos (un mismo episodio cuenta en estación, "
+             "macrozona y tipo de sitio), con corrección BH solo entre estratos mostrados. "
+             "Solo estratos con >= 30 muestras con y sin lluvia fuerte; el resto está en "
+             "`lluvia_por_estrato_todos_principal.parquet`.\n")
+    L.append("| estrato | n lluvia fuerte | episodios | riesgo con lluvia fuerte | n sin | episodios | riesgo sin | q |")
+    L.append("|---|---|---|---|---|---|---|---|")
+    for r in est2.itertuples():
+        L.append(f"| {r.tipo}={r.estrato} | {r.n_fuerte} | {r.k_fuerte} | "
+                 f"{pct(r.riesgo_fuerte_pct)} | {r.n_no_fuerte} | {r.k_no_fuerte} | "
+                 f"{pct(r.riesgo_no_fuerte_pct)} | {_num(r.q_bh, 3)} |")
+    h = p["heterogeneidad"]
+    L.append("\nPrueba de heterogeneidad (razón de verosimilitud de la interacción lluvia "
+             "fuerte x factor, regresión logística; niveles con episodios en ambas celdas; "
+             "`heterogeneidad_principal.parquet`): " + "; ".join(
+                 f"{r.factor} p = {_num(r.p_interaccion, 3)}" for r in h.itertuples()) +
+             ". Ninguna es < 0,05: no hay evidencia formal de que el efecto de la lluvia "
+             "difiera entre estratos, lo que obliga a leer la tabla como indicios.")
+    ce = _fila(p["estratos_todos"], "centro")
+    L.append(f"\nPunto ciego: en la macrozona centro solo hay {int(ce['n_fuerte'])} muestras "
+             f"con lluvia fuerte ({int(ce['k_fuerte'])} episodios; {pct(ce['riesgo_fuerte_pct'])} "
+             f"vs {pct(ce['riesgo_no_fuerte_pct'])} sin lluvia fuerte); quedó fuera de la tabla "
+             "por el mínimo de 30, así que no se evaluó la lluvia donde el riesgo base es mayor.")
     g = p["grilla"]
     L.append("\n## Grilla de umbrales (análisis principal)\n")
     L.append("| soporte min | lift min | reglas sin condición de confianza | reglas con confianza >= 2 x base |")
@@ -103,6 +157,7 @@ def texto_relevancia(res: dict) -> str:
                  f"{r.n_reglas_sin_condicion_confianza} | {r.n_reglas_con_confianza_2x_base} |")
     L.append("\nFuente: `grilla_umbrales_principal.parquet`.\n")
     L.append("## Confirmación con v3 (`confirmacion_v3.parquet`, no recalculado)\n")
+    L.append("Nota: la descomposición de v3 usa la muestra 1993-2017 (3565 filas), no la ventana SGS 2002-2017 de las reglas.\n")
     L.append(f"OR de lluvia (fuerte vs. no) crudo {orf('crudo')}; ajustado por laboratorio "
              f"{orf('+laboratorio')}; en la misma muestra con estación: crudo "
              f"{orf('crudo_misma_muestra')}, ajustado por estación {orf('+estacion')}; "
@@ -125,13 +180,15 @@ def texto_relevancia(res: dict) -> str:
     L.append("**(d) ¿Ya se sabía?** Que la lluvia arrastra contaminación a la costa es "
              "conocimiento común; lo nuevo es la magnitud en % absolutos y dónde NO se "
              "distingue del azar.\n")
-    L.append("**(e) Variables que faltaron.** Descargas de aguas servidas y su caudal, estado "
+    L.append(f"**(e) Variables que faltaron.** Descargas de aguas servidas y su caudal, estado "
              "de las plantas de tratamiento, mareas y oleaje, lluvia en horas (no a 3 días), "
-             "pluviómetro cercano (se descartan filas a más de 30 km), temperatura y "
+             "pluviómetro cercano (se descartan filas sin pluviómetro a {RADIO_KM:.0f} km o menos), temperatura y "
              "salinidad en el momento de la muestra.\n")
     L.append("## Cautelas\n")
-    L.append("- Pocos eventos: pocas reglas tienen decenas de excedencias; las tasas de "
-             "estratos chicos son inestables.\n"
+    L.append(f"- Pocos eventos: {int(round(p['tasa_base'] * p['n_filas']))} excedencias en el "
+             "análisis principal; las tasas de estratos chicos son inestables.\n"
+             "- La permutación de `excede=si` entre filas ignora el agrupamiento por "
+             "estación y año: los p son anticonservadores.\n"
              "- Los estratos se exploraron varios a la vez (se corrige con BH) y son "
              "asociaciones, no causas.\n"
              "- El p de permutación mínimo posible es "

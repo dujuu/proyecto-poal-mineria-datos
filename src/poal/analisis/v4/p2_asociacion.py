@@ -193,6 +193,38 @@ def lluvia_por_estrato(items: pd.DataFrame, min_n: int = 30) -> pd.DataFrame:
     return t
 
 
+def heterogeneidad(items: pd.DataFrame) -> pd.DataFrame:
+    """Prueba de razón de verosimilitud de la interacción lluvia fuerte x factor (regresión
+    logística): ¿el efecto de la lluvia difiere entre niveles de macrozona, tipo de sitio o
+    estación? Se excluyen los niveles sin excedencias con lluvia fuerte o sin ellas (separación perfecta)."""
+    import warnings
+
+    import statsmodels.api as sm
+    from scipy.stats import chi2
+    y = items[CONSECUENTE].astype(float)
+    f = items["lluvia=fuerte"].astype(float)
+    filas = []
+    for fac in ("estacion_anio", "macrozona", "tipo_sitio"):
+        cols = [c for c in items.columns if c.startswith(fac + "=")]
+        cols = [c for c in cols if (items[c] & items[CONSECUENTE] & items["lluvia=fuerte"]).any()
+                and (items[c] & items[CONSECUENTE] & ~items["lluvia=fuerte"]).any()]
+        D = items[cols].astype(float)
+        mask = items[cols].any(axis=1)
+        X0 = sm.add_constant(pd.concat([f, D.iloc[:, 1:]], axis=1))[mask]
+        X1 = pd.concat([X0, D.iloc[:, 1:].mul(f, axis=0).add_suffix(":lluvia")[mask]], axis=1)
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                l0 = sm.Logit(y[mask], X0).fit(disp=0, maxiter=200).llf
+                l1 = sm.Logit(y[mask], X1).fit(disp=0, maxiter=200).llf
+            gl = X1.shape[1] - X0.shape[1]
+            est, pv = 2 * (l1 - l0), chi2.sf(2 * (l1 - l0), gl)
+        except Exception:  # separación u otra falla numérica
+            gl, est, pv = np.nan, np.nan, np.nan
+        filas.append(dict(factor=fac, gl=gl, chi2=est, p_interaccion=pv))
+    return pd.DataFrame(filas)
+
+
 def analizar(items: pd.DataFrame, anio: pd.Series, n_perm: int = N_PERMUTACIONES,
              semilla: int = SEMILLA) -> dict:
     """Pipeline completo sobre un conjunto de transacciones: candidatas, permutación, BH,
@@ -203,7 +235,9 @@ def analizar(items: pd.DataFrame, anio: pd.Series, n_perm: int = N_PERMUTACIONES
     sob = cand[cand["sobrevive"]].reset_index(drop=True) if len(cand) else cand
     est = estabilidad(items, anio, sob) if len(sob) else estabilidad(items, anio, cand.iloc[0:0])
     return dict(candidatas=cand, sobrevivientes=sob, estabilidad=est,
-                grilla=grilla_umbrales(items), estratos=lluvia_por_estrato(items), n_filas=len(items), tasa_base=tasa_base(items))
+                grilla=grilla_umbrales(items), estratos=lluvia_por_estrato(items),
+                estratos_todos=lluvia_por_estrato(items, min_n=1),
+                heterogeneidad=heterogeneidad(items), n_filas=len(items), tasa_base=tasa_base(items))
 
 
 def _txt(a) -> str:
@@ -237,6 +271,9 @@ def ejecutar_p2(directorio: Path = DIRECTORIO, n_perm: int = N_PERMUTACIONES) ->
         _aplanar(r["estabilidad"]).to_parquet(directorio / f"estabilidad_{k}.parquet",
                                               index=False)
         r["grilla"].to_parquet(directorio / f"grilla_umbrales_{k}.parquet", index=False)
+        r["estratos_todos"].to_parquet(directorio / f"lluvia_por_estrato_todos_{k}.parquet",
+                                       index=False)
+        r["heterogeneidad"].to_parquet(directorio / f"heterogeneidad_{k}.parquet", index=False)
         r["estratos"].to_parquet(directorio / f"lluvia_por_estrato_{k}.parquet", index=False)
     descomp.to_parquet(directorio / "confirmacion_v3.parquet", index=False)
     res["descomposicion"] = descomp

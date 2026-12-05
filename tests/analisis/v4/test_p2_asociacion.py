@@ -70,3 +70,28 @@ def test_estabilidad_y_estratos():
     t = lluvia_por_estrato(df)
     assert t.iloc[0]["estrato"] == "todos"
     assert t["riesgo_fuerte_pct"].iloc[0] > t["riesgo_no_fuerte_pct"].iloc[0]
+
+
+def test_hallazgo_sin_jerga_y_3_a_5_frases():
+    import re
+
+    import pytest
+
+    from poal.analisis.v4.p2_asociacion import DIRECTORIO
+    ruta = DIRECTORIO / "hallazgo.md"
+    if not ruta.exists():
+        pytest.skip("hallazgo.md aún no generado")
+    cuerpo = [x for x in ruta.read_text(encoding="utf-8").split("\n\n")[1:2]][0]
+    frases = [x for x in re.split(r"(?<=[.])\s+", cuerpo.strip()) if x]
+    assert 3 <= len(frases) <= 5
+    for palabra in ("lift", "AUC", "macrozona"):
+        assert palabra.lower() not in cuerpo.lower()
+
+
+def test_heterogeneidad_columnas():
+    from poal.analisis.v4.p2_asociacion import heterogeneidad
+    df, _ = _items(3000)
+    df["estacion_anio=a"] = np.arange(len(df)) % 2 == 0
+    df["estacion_anio=b"] = ~df["estacion_anio=a"]
+    h = heterogeneidad(df)
+    assert list(h.columns) == ["factor", "gl", "chi2", "p_interaccion"]
