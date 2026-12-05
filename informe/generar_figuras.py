@@ -107,7 +107,10 @@ def fig_p1_captura() -> None:
                 transform=ax.transAxes, va="top", fontsize=9, color=GRIS)
     ejes[0].set_ylabel("% de episodios sobre la norma cubiertos")
     ejes[0].set_ylim(0, 70)
-    ejes[1].legend(loc="lower right", fontsize=9)
+    # leyenda bajo ambos paneles, para no tapar la línea del azar
+    manejadores, etiquetas = ejes[1].get_legend_handles_labels()
+    fig.legend(manejadores, etiquetas, loc="lower center", ncol=3, fontsize=9,
+               bbox_to_anchor=(0.5, -0.15))
     _guardar(fig, "fig1_p1_captura.png")
 
 
@@ -233,7 +236,7 @@ def fig_p2_lugar() -> None:
     Fuente: p2/reglas_principal.parquet."""
     r = _leer("p2/reglas_principal.parquet").set_index("antecedente")
     filas = [("lluvia=fuerte", "Con lluvia fuerte (cualquier lugar)", AZUL_CLARO),
-             ("macrozona=centro", "Zona central (llueva o no)", AZUL),
+             ("macrozona=centro", "Zona central (todas las muestras)", AZUL),
              ("macrozona=centro & tipo_sitio=abierto", "Zona central, sitio abierto", AZUL),
              ("estacion_anio=primavera & macrozona=centro & tipo_sitio=abierto",
               "Zona central, sitio abierto, primavera", AZUL)]
@@ -330,7 +333,7 @@ def fig_p3_ld() -> None:
     ax.text(2004.1, 0.08, "cambio de\nmétodo", color=NARANJO, fontsize=8.5)
     ax.set_xlabel("Año (SGS; sin datos de estos metales después de 2011)")
     ax.set_ylabel("Límite de detección (µg/L)")
-    ax.set_title("El \"piso\" que el laboratorio puede medir bajó 1.000 veces", fontsize=10.5)
+    ax.set_title("El \"piso\" que el laboratorio puede medir bajó hasta 1.000 veces", fontsize=10.5)
     ax.legend(fontsize=8.5)
     _guardar(fig, "fig8_p3_limite_deteccion.png")
 
