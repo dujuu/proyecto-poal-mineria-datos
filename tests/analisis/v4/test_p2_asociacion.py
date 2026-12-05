@@ -84,6 +84,9 @@ def test_hallazgo_sin_jerga_y_3_a_5_frases():
     cuerpo = [x for x in ruta.read_text(encoding="utf-8").split("\n\n")[1:2]][0]
     frases = [x for x in re.split(r"(?<=[.])\s+", cuerpo.strip()) if x]
     assert 3 <= len(frases) <= 5
+    for nombre in ("hallazgo.md", "relevancia.md"):
+        txt = (DIRECTORIO / nombre).read_text(encoding="utf-8")
+        assert "{" not in txt and "}" not in txt
     for palabra in ("lift", "AUC", "macrozona"):
         assert palabra.lower() not in cuerpo.lower()
 

@@ -72,7 +72,7 @@ OR de lluvia (fuerte vs. no) crudo 1,29 (IC95 0,92-1,82); ajustado por laborator
 
 **(d) ¿Ya se sabía?** Que la lluvia arrastra contaminación a la costa es conocimiento común; lo nuevo es la magnitud en % absolutos y dónde NO se distingue del azar.
 
-**(e) Variables que faltaron.** Descargas de aguas servidas y su caudal, estado de las plantas de tratamiento, mareas y oleaje, lluvia en horas (no a 3 días), pluviómetro cercano (se descartan filas sin pluviómetro a {RADIO_KM:.0f} km o menos), temperatura y salinidad en el momento de la muestra.
+**(e) Variables que faltaron.** Descargas de aguas servidas y su caudal, estado de las plantas de tratamiento, mareas y oleaje, lluvia en horas (no a 3 días), pluviómetro cercano (se descartan filas sin pluviómetro a menos de 30 km), temperatura y salinidad en el momento de la muestra.
 
 ## Cautelas
 

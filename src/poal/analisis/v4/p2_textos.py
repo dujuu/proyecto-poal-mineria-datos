@@ -53,8 +53,7 @@ def texto_hallazgo(res: dict) -> str:
         f"muestras con lluvia fuerte cumplió.",
         f"El lugar pesa más que la lluvia: en la zona central se supera la norma en "
         f"{pct(100 * r_c.confianza)} de las muestras, y en sitios abiertos de esa zona en "
-        f"{pct(100 * r_ca.confianza)}, contra {pct(100 * r_c.tasa_base)} en el total, incluso "
-        f"con tiempo seco.",
+        f"{pct(100 * r_ca.confianza)}, contra {pct(100 * r_c.tasa_base)} en el total.",
         f"Hay indicios de que la lluvia importa más en invierno ({pct(inv['riesgo_no_fuerte_pct'])} "
         f"a {pct(inv['riesgo_fuerte_pct'])}), en la zona centro-sur "
         f"({pct(cs['riesgo_no_fuerte_pct'])} a {pct(cs['riesgo_fuerte_pct'])}) y en los puertos "
@@ -182,7 +181,7 @@ def texto_relevancia(res: dict) -> str:
              "distingue del azar.\n")
     L.append(f"**(e) Variables que faltaron.** Descargas de aguas servidas y su caudal, estado "
              "de las plantas de tratamiento, mareas y oleaje, lluvia en horas (no a 3 días), "
-             "pluviómetro cercano (se descartan filas sin pluviómetro a {RADIO_KM:.0f} km o menos), temperatura y "
+             f"pluviómetro cercano (se descartan filas sin pluviómetro a menos de {RADIO_KM:.0f} km), temperatura y "
              "salinidad en el momento de la muestra.\n")
     L.append("## Cautelas\n")
     L.append(f"- Pocos eventos: {int(round(p['tasa_base'] * p['n_filas']))} excedencias en el "
