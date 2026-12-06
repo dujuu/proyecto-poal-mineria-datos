@@ -338,6 +338,39 @@ def fig_p3_ld() -> None:
     _guardar(fig, "fig8_p3_limite_deteccion.png")
 
 
+def fig_p3_vigilancia() -> None:
+    """P3 nueva: lo que se sigue midiendo no detecta la contaminación fecal, y el recorte de
+    2019 dejó sin medir los puntos que más pasaban la norma."""
+    met = _leer("vigilancia/metricas.parquet").set_index("modelo")
+    res = _leer("vigilancia/recorte_resumen.parquet").set_index("grupo")
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(10, 3.9), gridspec_kw=dict(width_ratios=[1.5, 1]))
+    orden = [("regla_simple", "Historial del punto"),
+             ("arbol_vigentes_historial", "Árbol: nutrientes + historial"),
+             ("arbol_vigentes", "Árbol: solo nutrientes")]
+    y = np.arange(len(orden))
+    vals = [met.loc[m, "roc_auc"] for m, _ in orden]
+    a1.barh(y, vals, color=[NEGRO, GRIS_CLARO, AZUL], height=0.55)
+    for yi, v in zip(y, vals):
+        a1.text(v + 0.01, yi, f"{v:.2f}".replace(".", ","), va="center", fontsize=9)
+    a1.axvline(0.5, color=NARANJO, ls="--", lw=1.2)
+    a1.text(0.51, 2.42, "azar", color=NARANJO, ha="left", va="center", fontsize=8.5)
+    a1.set_yticks(y, [e for _, e in orden])
+    a1.invert_yaxis()
+    a1.set_xlim(0, 1)
+    a1.set_xlabel("ROC-AUC en 2010-2017 (0,5 = azar)")
+    a1.set_title("¿Lo que se sigue midiendo detecta coliformes?", fontsize=10)
+    grupos = [("sigue", "Siguen\nmidiéndose"), ("eliminada", "Dejaron de\nmedirse en 2019")]
+    pct = [res.loc[g, "pct_excedencia"] for g, _ in grupos]
+    a2.bar([e for _, e in grupos], pct, color=[GRIS_CLARO, AZUL], width=0.55)
+    for i, (g, _) in enumerate(grupos):
+        a2.text(i, pct[i] + 0.08, f"{_pct(pct[i])}\n({int(res.loc[g, 'estaciones'])} puntos)",
+                ha="center", fontsize=9)
+    a2.set_ylim(0, max(pct) * 1.45)
+    a2.set_ylabel("% de muestras sobre la norma\n(2002-2017)")
+    a2.set_title("¿Qué se dejó de medir?", fontsize=10)
+    _guardar(fig, "fig6_p3_vigilancia.png")
+
+
 def main() -> None:
     _estilo()
     fig_p1_captura()
@@ -345,6 +378,7 @@ def main() -> None:
     fig_p1_roc_pr()
     fig_p2_lluvia()
     fig_p2_lugar()
+    fig_p3_vigilancia()
     fig_p3_categorias()
     fig_p3_razones()
     fig_p3_ld()

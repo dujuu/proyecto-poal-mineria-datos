@@ -1,4 +1,4 @@
-"""Prueba de humo de la app v4: cada una de las 6 páginas corre sin excepciones y abre con su
+"""Prueba de humo de la app v4: cada una de las 7 páginas corre sin excepciones y abre con su
 hallazgo. La app solo lee `resultados/v4/` (resultados reales commiteados)."""
 import json
 from pathlib import Path
@@ -15,8 +15,9 @@ PAGINAS = {
     "pages/1_Datos_y_calidad.py": None,
     "pages/2_P1_Donde_cuidarse.py": "p1",
     "pages/3_P2_Lluvia.py": "p2",
-    "pages/4_P3_Mejoro.py": "p3",
-    "pages/5_Conclusiones.py": None,
+    "pages/4_P3_Vigilancia.py": "vigilancia",
+    "pages/5_Calidad_Mejoro_el_mar.py": "p3",
+    "pages/6_Conclusiones.py": None,
 }
 
 
@@ -57,7 +58,7 @@ def test_pagina_abre_con_su_hallazgo(pagina, carpeta):
 
 
 def test_conclusiones_muestra_el_archivo():
-    at = _correr("pages/5_Conclusiones.py")
+    at = _correr("pages/6_Conclusiones.py")
     assert "Conclusiones del análisis v4" in _texto(at)
 
 
@@ -87,7 +88,7 @@ def test_datos_sin_data_processed_no_falla_y_avisa(monkeypatch):
 @pytest.mark.parametrize("pagina,frase", [
     ("pages/2_P1_Donde_cuidarse.py", "el historial basta"),
     ("pages/3_P2_Lluvia.py", "exploratorias"),
-    ("pages/4_P3_Mejoro.py", "No se puede afirmar que mejoró")])
+    ("pages/5_Calidad_Mejoro_el_mar.py", "No se puede afirmar que mejoró")])
 def test_cautelas_visibles(pagina, frase):
     assert frase in _texto(_correr(pagina))
 
@@ -97,7 +98,7 @@ def test_cifras_de_los_avisos_salen_de_las_tablas():
     tabla = pd.read_parquet(REALES / "p2" / "lluvia_por_estrato_todos_principal.parquet")
     centro = tabla[(tabla["tipo"] == "macrozona") & (tabla["estrato"] == "centro")].iloc[0]
     assert f"solo {centro['n_fuerte']} muestras" in p2
-    p3 = _texto(_correr("pages/4_P3_Mejoro.py"))
+    p3 = _texto(_correr("pages/5_Calidad_Mejoro_el_mar.py"))
     total = pd.read_parquet(REALES / "p3" / "sensibilidad_sin_na.parquet").set_index("variable").loc["total"]
     assert f"{total['n_baja_en_evaluables']} series con baja" in p3
 
@@ -187,7 +188,7 @@ def test_p2_widgets_cambian_la_salida():
 
 
 def test_p3_widgets_cambian_la_salida():
-    at = _correr("pages/4_P3_Mejoro.py")
+    at = _correr("pages/5_Calidad_Mejoro_el_mar.py")
     opciones = list(at.selectbox[1].options)
     at.selectbox[0].set_value("cromo_total").run()
     assert not at.exception, [e.value for e in at.exception]

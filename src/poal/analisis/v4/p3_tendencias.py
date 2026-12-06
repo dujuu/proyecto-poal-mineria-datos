@@ -1,4 +1,4 @@
-"""P3: ¿mejoró el mar entre 2002 y 2017? (regresión de tendencia por serie).
+"""Calidad de datos (era la P3 de v4; carpeta `p3/` por historia): ¿mejoró el mar entre 2002 y 2017? (regresión de tendencia por serie).
 
 Unidad: serie estación × variable de `vista_p3` (agua de mar, SGS 2002-2017, >= 8 años).
 Cada serie se evalúa en 5 tratamientos del <LD (`multiverso.aplicar_escenario_larga`):

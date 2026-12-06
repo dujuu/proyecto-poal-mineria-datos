@@ -1,4 +1,4 @@
-"""P1: ¿dónde hay que tener más cuidado con el agua de mar y se puede anticipar? (clasificación).
+"""P1: ¿dónde conviene volver a medir la contaminación fecal? (clasificación).
 
 Unidad: estación-fecha de agua de mar (`vista_p1`). Clase: `excede` (coliformes fecales
 > 1000 NMP/100 mL). Partición temporal: entrenamiento 2002-2009 y prueba 2010-2017 (SGS);
@@ -477,7 +477,8 @@ def texto_relevancia(res: dict, transf: dict) -> str:
              "lista fija ordenada por historial (`prioridad.parquet`).")
     return f"""# P1. Por qué importa
 
-Pregunta: ¿dónde hay que tener más cuidado con el agua de mar y se puede anticipar?
+Pregunta: ¿dónde conviene volver a medir la contaminación fecal? ¿Basta con mirar dónde ya pasó,
+o un modelo lo hace mejor?
 
 **Prueba principal** (`metricas.parquet`; entrenamiento 2002-2009, prueba 2010-2017, SGS;
 {int(ref['excedencias_prueba'])} excedencias en {int(ref['n_prueba'])} mediciones;

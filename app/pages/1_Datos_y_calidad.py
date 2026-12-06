@@ -7,7 +7,7 @@ import estilo
 import lectura
 from estilo import entero, porcentaje
 
-NOMBRES_VISTA = {"p1": "P1: dónde cuidarse", "p2": "P2: lluvia", "p3": "P3: ¿mejoró?"}
+NOMBRES_VISTA = {"p1": "P1: dónde volver a medir", "p2": "P2: lluvia", "p3": "Tendencias (calidad de datos)"}
 REGLAS = {
     "censura_izq": "Valores «menos que» el límite de detección (<LD), anotados como censurados",
     "censura_der": "Valores «más que» (>1600 coliformes), anotados como censurados",

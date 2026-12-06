@@ -1,10 +1,12 @@
 # Conclusiones del análisis v4 (POAL, agua de mar, Chile)
 
-Tres preguntas, tres respuestas. Todas las cifras salen de los `hallazgo.md` de cada pregunta
-(`resultados/v4/p1/hallazgo.md`, `resultados/v4/p2/hallazgo.md`, `resultados/v4/p3/hallazgo.md`)
-y de las tablas que ellos citan; aquí no hay cifras nuevas.
+Tres preguntas que cuentan una sola historia: dónde está el problema, qué lo empeora y por qué
+hoy nadie lo está viendo. Todas las cifras salen de los `hallazgo.md` de cada pregunta
+(`resultados/v4/p1/hallazgo.md`, `resultados/v4/p2/hallazgo.md`,
+`resultados/v4/vigilancia/hallazgo.md`) y del análisis de calidad de datos
+(`resultados/v4/p3/hallazgo.md`), y de las tablas que ellos citan; aquí no hay cifras nuevas.
 
-## 1. ¿Dónde hay que tener más cuidado y se puede anticipar? (`p1/hallazgo.md`)
+## 1. ¿Dónde conviene volver a medir la contaminación fecal? (`p1/hallazgo.md`)
 
 **Respuesta:** sí, y basta con mirar el historial de cada punto. Aprendiendo con 2002-2009 y
 comprobando en 2010-2017, ningún modelo que suma la zona, el tipo de sitio, la época y la lluvia
@@ -39,7 +41,25 @@ en estos, 18,9 % de las muestras pasa la norma incluso en días secos, `p2/regla
 así que cualquier aviso conviene focalizarlo. Para **DIRECTEMAR/MMA** y los
 municipios, eso apunta a señalizar y medir más en esos lugares.
 
-## 3. ¿Mejoró el mar entre 2002 y 2017? (`p3/hallazgo.md`)
+## 3. Desde 2019 no se miden coliformes: ¿lo que se sigue midiendo sirve para detectar la contaminación fecal? (`vigilancia/hallazgo.md`)
+
+**Respuesta:** no. Desde 2019 el programa no tiene ni una medición de coliformes fecales, y lo
+que sigue midiendo (fosfato, amonio y nitrato) no sirve para reemplazarlos: un árbol de decisión
+que aprendió con 2002-2009 solo con esas variables distinguió los episodios sobre la norma de
+2010-2017 con un ROC-AUC de 0,50, igual que el azar, contra 0,66 del historial de cada punto.
+Además, con el recorte de 2019, 87 de 183 estaciones con coliformes en 2002-2017 dejaron de
+medirse, y no eran las más limpias: pasaban la norma en 3,6 % de las muestras, contra 1,6 % en
+las que siguen. De las 8 estaciones con 3 o más episodios, 6 ya no se miden; las tres peores
+están en Valparaíso (42 %, 28 % y 20 % de las muestras sobre la norma) y la estación vigente
+más cercana queda a unos 30 km.
+
+**Qué significa:** para **DIRECTEMAR y el MMA**, que deciden qué mide el POAL, hoy el programa
+no ve la contaminación fecal y no hay un sustituto barato: hay que volver a medir coliformes,
+empezando por las estaciones eliminadas con más episodios (`vigilancia/recorte_estaciones.parquet`)
+y la lista de P1. Para la **Seremi de Salud**, es un aviso de que el POAL ya no le entrega esa
+información.
+
+## Advertencia de calidad de datos: ¿mejoró el mar entre 2002 y 2017? (`p3/hallazgo.md`)
 
 **Respuesta:** con estos datos no se puede afirmar. De 1.463 combinaciones de lugar y
 contaminante, ninguna baja resiste todas las pruebas y ninguna subió de forma clara. El archivo
@@ -64,7 +84,11 @@ nutrientes no son concluyentes.
   exploratorios.
 - **Lluvia solo hasta 2018** (CR2) y solo donde hay pluviómetro a 30 km o menos.
 - **Sin coliformes desde 2019:** el POAL dejó de medirlos; no se puede comprobar el presente.
-- **Más de la mitad de los datos de P3 está bajo el límite de detección (<LD):** 50,4 % de las
+  El modelo de P3 se aprendió con el laboratorio SGS (2002-2017); desde 2019 mide ANAM, con
+  otros límites, así que no se puede aplicar tal cual a los datos nuevos.
+- **Invierno:** con un umbral bajo (100 NMP/100 mL) el invierno parece más sucio en la zona
+  central, pero con la norma de baño (1.000) la diferencia desaparece; no se usó como hallazgo.
+- **Más de la mitad de los datos del análisis de tendencias está bajo el límite de detección (<LD):** 50,4 % de las
   mediciones de la vista de P3 (`eda/metacaracteristicas.md`); el tratamiento del <LD cambia
   conclusiones, por eso se evalúan 5 tratamientos.
 - **Normas de metales sin verificar:** no se verificaron los valores de las normas aplicables a
@@ -76,11 +100,12 @@ nutrientes no son concluyentes.
 
 ## Trabajo futuro
 
-- Retomar mediciones de coliformes en los puntos de `p1/prioridad.parquet`, empezando por los
-  marcados `volver_a_medir_primero`, y re-evaluar con datos nuevos.
+- Retomar mediciones de coliformes en los puntos de `p1/prioridad.parquet` y en las estaciones
+  eliminadas con más episodios (`vigilancia/recorte_estaciones.parquet`), empezando por
+  Valparaíso, y re-evaluar con datos nuevos.
 - Sumar variables que faltaron: caudal y estado de emisarios, rebalses de alcantarillado,
   población flotante en verano, marea y oleaje, hora del muestreo.
 - Extender la lluvia más allá de 2018 y a más puntos.
-- Para P3: exigir límites de detección estables y verificar las normas de metales antes de
+- Para las tendencias: exigir límites de detección estables y verificar las normas de metales antes de
   reevaluar.
 - Confirmar con más mediciones los indicios de invierno, centro-sur y puertos de P2.

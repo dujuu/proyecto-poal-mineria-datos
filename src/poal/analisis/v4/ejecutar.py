@@ -1,4 +1,5 @@
-"""Orquestador del análisis v4: EDA, P1, P2 y P3; escribe resultados/v4/ y meta.json.
+"""Orquestador del análisis v4: EDA, P1, P2, P3 (vigilancia) y el análisis de tendencias
+(calidad de datos, carpeta `p3/` por historia); escribe resultados/v4/ y meta.json.
 
 Cada módulo de pregunta carga sus propias entradas (la carga es barata frente al cálculo);
 todo es determinista con `SEMILLA`. `rapido` reduce solo el bootstrap de P1 y las
@@ -12,7 +13,7 @@ from pathlib import Path
 from poal.analisis.config import SEMILLA
 from poal.analisis.resultados import _sha256, _version, guardar_json
 from poal.analisis.v3.lluvia import ARCHIVO_CR2
-from poal.analisis.v4 import p1_clasificacion, p2_asociacion, p3_tendencias
+from poal.analisis.v4 import p1_clasificacion, p2_asociacion, p3_tendencias, p3_vigilancia
 from poal.analisis.v4.metacaracteristicas import generar_eda
 from poal.rutas import CR2, CRUDO, LARGA, RESULTADOS
 
@@ -39,7 +40,8 @@ def _meta(rapido: bool, inicio: float, b: int, n_perm: int) -> dict:
 
 
 def ejecutar(rapido: bool = False, salida: Path = RESULTADOS / "v4") -> None:
-    """Corre EDA, P1, P2 y P3 y escribe `salida/{eda,p1,p2,p3}/` y `salida/meta.json`.
+    """Corre EDA, P1, P2, P3 y tendencias; escribe `salida/{eda,p1,p2,vigilancia,p3}/` y
+    `salida/meta.json`.
 
     `conclusiones.md` lo escribe el equipo a mano y no se toca aquí.
     """
@@ -50,5 +52,6 @@ def ejecutar(rapido: bool = False, salida: Path = RESULTADOS / "v4") -> None:
     generar_eda(salida / "eda")
     p1_clasificacion.ejecutar_p1(salida / "p1", b=b)
     p2_asociacion.ejecutar_p2(salida / "p2", n_perm=n_perm)
+    p3_vigilancia.ejecutar_p3(salida / "vigilancia", b=b)
     p3_tendencias.ejecutar_p3(salida / "p3")
     guardar_json(_meta(rapido, inicio, b, n_perm), salida / "meta.json")

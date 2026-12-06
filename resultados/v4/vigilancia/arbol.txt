@@ -1,0 +1,45 @@
+# Árbol de decisión (entropía) solo con variables vigentes, entrenamiento 2002-2009 (SGS)
+# max_depth=5, min_samples_leaf=20
+# -1 = no medido ese día; valores <LD como LD/2
+# weights: [no excede, excede] = n de filas de entrenamiento en la hoja
+
+|--- n_amonio <= 0.167
+|   |--- n_nitrato <= 0.435
+|   |   |--- fosfato_p <= 0.029
+|   |   |   |--- fosfato_p <= 0.016
+|   |   |   |   |--- weights: [22.000, 1.000] class: 0
+|   |   |   |--- fosfato_p >  0.016
+|   |   |   |   |--- weights: [20.000, 2.000] class: 0
+|   |   |--- fosfato_p >  0.029
+|   |   |   |--- n_nitrato <= 0.365
+|   |   |   |   |--- n_amonio <= 0.105
+|   |   |   |   |   |--- weights: [511.000, 6.000] class: 0
+|   |   |   |   |--- n_amonio >  0.105
+|   |   |   |   |   |--- weights: [48.000, 0.000] class: 0
+|   |   |   |--- n_nitrato >  0.365
+|   |   |   |   |--- weights: [86.000, 0.000] class: 0
+|   |--- n_nitrato >  0.435
+|   |   |--- n_nitrato <= 1.275
+|   |   |   |--- n_nitrato <= 0.800
+|   |   |   |   |--- n_amonio <= 0.067
+|   |   |   |   |   |--- weights: [173.000, 4.000] class: 0
+|   |   |   |   |--- n_amonio >  0.067
+|   |   |   |   |   |--- weights: [39.000, 5.000] class: 0
+|   |   |   |--- n_nitrato >  0.800
+|   |   |   |   |--- weights: [16.000, 5.000] class: 0
+|   |   |--- n_nitrato >  1.275
+|   |   |   |--- n_nitrato <= 121.000
+|   |   |   |   |--- weights: [100.000, 0.000] class: 0
+|   |   |   |--- n_nitrato >  121.000
+|   |   |   |   |--- n_nitrato <= 136.500
+|   |   |   |   |   |--- weights: [19.000, 2.000] class: 0
+|   |   |   |   |--- n_nitrato >  136.500
+|   |   |   |   |   |--- weights: [32.000, 0.000] class: 0
+|--- n_amonio >  0.167
+|   |--- n_nitrato <= 0.415
+|   |   |--- n_nitrato <= 0.295
+|   |   |   |--- weights: [20.000, 2.000] class: 0
+|   |   |--- n_nitrato >  0.295
+|   |   |   |--- weights: [26.000, 0.000] class: 0
+|   |--- n_nitrato >  0.415
+|   |   |--- weights: [16.000, 7.000] class: 0

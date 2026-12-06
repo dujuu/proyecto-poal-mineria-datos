@@ -1,6 +1,7 @@
 # P1. Por qué importa
 
-Pregunta: ¿dónde hay que tener más cuidado con el agua de mar y se puede anticipar?
+Pregunta: ¿dónde conviene volver a medir la contaminación fecal? ¿Basta con mirar dónde ya pasó,
+o un modelo lo hace mejor?
 
 **Prueba principal** (`metricas.parquet`; entrenamiento 2002-2009, prueba 2010-2017, SGS;
 38 excedencias en 1785 mediciones;

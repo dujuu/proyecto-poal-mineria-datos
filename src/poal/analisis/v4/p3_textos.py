@@ -125,7 +125,7 @@ def texto_hallazgo(res: dict) -> str:
         "Para saber si el mar mejora, el Ministerio del Medio Ambiente debería exigir límites de "
         "detección bajos y estables, que cada dato traiga su límite de detección y que se avise "
         "cada cambio de método.")
-    return ("# P3: ¿Mejoró el mar entre 2002 y 2017? Hallazgo\n\n" + " ".join(frases)
+    return ("# Calidad de datos: ¿mejoró el mar entre 2002 y 2017, o cambió la forma de medir? Hallazgo\n\n" + " ".join(frases)
             + f"\n\nFuentes: {FUENTES}.\n")
 
 
@@ -173,7 +173,7 @@ def texto_relevancia(res: dict) -> str:
     por_var = _lista([f"{NOMBRES.get(r['variable'], r['variable'])} {int(r['n_baja_en_evaluables'])}"
                       for _, r in sens_v.iterrows()])
     lineas = [
-        "# P3: ¿Mejoró el mar entre 2002 y 2017? Relevancia", "",
+        "# Calidad de datos: ¿mejoró el mar entre 2002 y 2017, o cambió la forma de medir? Relevancia", "",
         f"Base: {_n(d['n_series'])} series estación × variable de agua de mar (SGS 2002-2017, "
         f">= {MIN_ANIOS} años, al menos un valor detectado; `vista_p3`). Cada serie se evalúa en "
         f"5 tratamientos del <LD ({', '.join(ESCENARIOS_P3)}) con la mediana anual: pendiente "

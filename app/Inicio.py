@@ -10,21 +10,22 @@ st.title("¿Está limpio el mar de Chile? Tres preguntas con datos del POAL")
 st.caption("Proyecto de Minería de datos (UTA). Datos del Programa de Observación del Ambiente "
            "Litoral (POAL) de DIRECTEMAR, publicados como dato abierto por el Ministerio del "
            "Medio Ambiente (MMA).")
-estilo.requerir("meta", "p1/hallazgo", "p2/hallazgo", "p3/hallazgo")
+estilo.requerir("meta", "p1/hallazgo", "p2/hallazgo", "vigilancia/hallazgo", "p3/hallazgo")
 
 st.header("El problema")
 st.markdown(
     "Durante años el POAL tomó muestras de agua en las bahías y puertos del país: coliformes "
-    "fecales (la señal de contaminación por aguas servidas), metales y nutrientes. **Dejó de "
-    "medir coliformes en 2019.** Con lo que quedó nos preguntamos tres cosas útiles para quien "
-    "decide dónde medir, qué avisar y si el mar mejora.")
+    "fecales (la señal de contaminación por aguas servidas), metales y nutrientes. **En 2019 "
+    "dejó de medir coliformes y casi la mitad de sus puntos.** Con lo que quedó nos preguntamos "
+    "tres cosas que cuentan una sola historia: **dónde está el problema, qué lo empeora y por "
+    "qué hoy nadie lo está viendo.**")
 
 st.header("Las tres preguntas")
 c1, c2, c3 = st.columns(3)
 with c1, st.container(border=True):
-    st.subheader("1. ¿Dónde cuidarse?")
-    st.markdown("¿Se puede saber de antemano en qué puntos de la costa conviene volver a medir "
-                "porque ahí el mar suele pasar la norma de baño?")
+    st.subheader("1. ¿Dónde volver a medir?")
+    st.markdown("¿En qué puntos de la costa conviene volver a medir la contaminación fecal? "
+                "¿Basta con mirar dónde ya pasó, o un modelo lo hace mejor?")
     st.page_link("pages/2_P1_Donde_cuidarse.py", label="Ver la respuesta")
 with c2, st.container(border=True):
     st.subheader("2. ¿Empeora cuando llueve?")
@@ -32,10 +33,14 @@ with c2, st.container(border=True):
                 "aviso de «no bañarse después de llover»?")
     st.page_link("pages/3_P2_Lluvia.py", label="Ver la respuesta")
 with c3, st.container(border=True):
-    st.subheader("3. ¿Mejoró el mar?")
-    st.markdown("Entre 2002 y 2017, ¿bajó de verdad la contaminación por metales y nutrientes, "
-                "o solo cambió la forma de medir?")
-    st.page_link("pages/4_P3_Mejoro.py", label="Ver la respuesta")
+    st.subheader("3. ¿Lo que se mide hoy la detecta?")
+    st.markdown("Desde 2019 no se miden coliformes. ¿Lo que se sigue midiendo sirve para "
+                "detectar la contaminación fecal? ¿Qué puntos quedaron sin vigilar?")
+    st.page_link("pages/4_P3_Vigilancia.py", label="Ver la respuesta")
+st.markdown("Además, una advertencia sobre los datos: el archivo oficial muestra cientos de "
+            "«mejoras» entre 2002 y 2017 que en realidad se explican por cambios en la forma de "
+            "medir.")
+st.page_link("pages/5_Calidad_Mejoro_el_mar.py", label="Ver la advertencia de calidad de datos")
 
 try:
     _anios = lectura.larga()["anio"] if lectura.hay_datos_procesados() else None
@@ -57,8 +62,9 @@ st.markdown(
     "baño, DS 144) y a los municipios: una lista de puntos donde retomar mediciones.\n"
     "- **Pregunta 2:** a la **Seremi de Salud**, para decidir si un aviso general después de "
     "llover tiene respaldo en los datos.\n"
-    "- **Pregunta 3:** a **MMA y DIRECTEMAR**, que operan el POAL: antes de declarar que el mar "
-    "mejora hay que arreglar cómo se mide.")
+    "- **Pregunta 3:** a **MMA y DIRECTEMAR**, que operan el POAL y deciden qué se mide: "
+    "si lo que se mide hoy no detecta la contaminación fecal, hay que volver a medir "
+    "coliformes, empezando por los puntos que se eliminaron.")
 st.info("Los datos no permiten saber quién es el responsable de una descarga: muestran "
         "dónde y cuándo se pasa la norma, no por qué.")
 st.markdown("Navega con el menú de la izquierda. Cada página parte con lo que encontramos, "

@@ -1,4 +1,4 @@
-"""P1: ¿dónde hay que tener más cuidado y se puede anticipar?"""
+"""P1: ¿dónde conviene volver a medir la contaminación fecal?"""
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -14,8 +14,8 @@ COLORES = {"regla_simple": estilo.PRIMARIO, "arbol": estilo.NEUTRO,
 EXPERIMENTOS = {"2002-09_a_2010-17": "Prueba principal: aprender con 2002–2009, comprobar en 2010–2017",
                 "1993-01_a_2002-17": "Segunda prueba: aprender con 1993–2001, comprobar en 2002–2017"}
 
-estilo.configurar("P1 Dónde cuidarse")
-st.title("P1. ¿Dónde hay que tener más cuidado?")
+estilo.configurar("P1 Dónde volver a medir")
+st.title("P1. ¿Dónde conviene volver a medir la contaminación fecal?")
 estilo.requerir("p1/hallazgo", "p1/relevancia", "p1/metricas", "p1/captura", "p1/confusion",
                 "p1/prioridad", "p1/transferencia", "p1/transferencia_captura", "p1/errores",
                 "p1/cv_arbol")

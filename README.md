@@ -59,7 +59,7 @@ El análisis necesita estos archivos (no los modifica):
 ```bash
 uv run python -m poal.analisis.v3     # unos 2 a 3 minutos; escribe resultados/v3/ (versionado)
 uv run python -m poal.analisis.v4     # análisis v4 (3 preguntas), ~1 min; escribe resultados/v4/ (eda, p1, p2, p3, meta.json)
-uv run streamlit run app/Inicio.py    # app de 6 páginas; solo lee resultados/v4/
+uv run streamlit run app/Inicio.py    # app de 7 páginas; solo lee resultados/v4/
 ```
 
 La app muestra resultados ya calculados y no recalcula nada. Para leer otra carpeta de resultados, `POAL_RESULTADOS=/ruta/a/resultados uv run streamlit run app/Inicio.py`. Las conclusiones de la página 4 salen de `resultados/v3/conclusiones.md`, que escribe el equipo.
@@ -70,4 +70,4 @@ Reproducibilidad: la semilla es `20261123` y `resultados/v3/meta.json` guarda ve
 
 ## Análisis v4 (tres preguntas)
 
-`uv run python -m poal.analisis.v4` escribe `resultados/v4/{eda,p1,p2,p3}/` y `meta.json` (fecha, versiones, sha256 de las entradas, semilla). P1: dónde medir (clasificación), P2: ¿empeora con lluvia? (reglas de asociación), P3: ¿mejoró el mar? (tendencias). `resultados/v4/conclusiones.md` resume las tres respuestas, limitaciones y trabajo futuro. Con `--rapido` se reducen bootstrap y permutaciones (solo para pruebas). Las dos corridas dan tablas idénticas (semilla `20261123`).
+`uv run python -m poal.analisis.v4` escribe `resultados/v4/{eda,p1,p2,vigilancia,p3}/` y `meta.json` (fecha, versiones, sha256 de las entradas, semilla). P1: ¿dónde volver a medir la contaminación fecal? (clasificación, `p1/`), P2: ¿empeora con lluvia? (reglas de asociación, `p2/`), P3: ¿lo que se sigue midiendo desde 2019 detecta la contaminación fecal? y qué dejó de vigilarse (clasificación, `vigilancia/`). La carpeta `p3/` guarda, por historia, el análisis de tendencias que era la P3 anterior; ahora es la advertencia de calidad de datos (¿mejoró el mar o cambió la forma de medir?). `resultados/v4/conclusiones.md` resume las tres respuestas, limitaciones y trabajo futuro. Con `--rapido` se reducen bootstrap y permutaciones (solo para pruebas). Las dos corridas dan tablas idénticas (semilla `20261123`).

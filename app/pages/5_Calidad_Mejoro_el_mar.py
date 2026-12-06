@@ -1,4 +1,6 @@
-"""P3: ¿mejoró el mar entre 2002 y 2017?"""
+"""Calidad de datos: ¿mejoró el mar entre 2002 y 2017, o cambió la forma de medir?
+
+Era la P3 de la versión anterior; ahora es el análisis de calidad de datos (carpeta `p3/`)."""
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -16,8 +18,11 @@ COLORES = {"mejora robusta": "#009E73", "empeora robusta": estilo.ACENTO,
            "sin tendencia": estilo.CELESTE, "depende del tratamiento": "#E69F00",
            "no evaluable en todos": estilo.NEUTRO}
 
-estilo.configurar("P3 ¿Mejoró?")
-st.title("P3. ¿Mejoró el mar entre 2002 y 2017?")
+estilo.configurar("Calidad: ¿mejoró el mar?")
+st.title("Calidad de datos: ¿mejoró el mar o cambió la forma de medir?")
+st.caption("No es una de las tres preguntas: es una advertencia sobre los datos. El archivo "
+           "oficial muestra muchas «mejoras» entre 2002 y 2017; aquí revisamos si son reales o si "
+           "solo cambió el laboratorio y su forma de medir.")
 estilo.requerir("p3/hallazgo", "p3/relevancia", "p3/resumen_categorias", "p3/resumen_variable",
                 "p3/series", "p3/tendencias", "p3/mejoras_oficial_razones",
                 "p3/sensibilidad_sin_na", "p3/ld_variable_anio", "p3/cobertura_variable")
