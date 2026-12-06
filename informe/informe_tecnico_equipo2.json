@@ -1,0 +1,637 @@
+{
+ "docTitle": "Informe técnico - Minería de datos del monitoreo costero POAL",
+ "author": "Equipo 2",
+ "cover": {
+  "title": [
+   "Informe técnico del proyecto",
+   "Minería de datos del monitoreo costero de Chile (POAL)"
+  ],
+  "subtitle": [
+   "Tratamiento de los datos, modelos, resultados y su interpretación"
+  ],
+  "info": [
+   {
+    "label": "Equipo:",
+    "lines": [
+     "Andrea Navia",
+     "Ignacio Garrido",
+     "Juan Meneses"
+    ]
+   },
+   {
+    "label": "Curso:",
+    "text": "Minería de Datos (CC234)"
+   },
+   {
+    "label": "Profesor:",
+    "text": "Roberto Espinosa",
+    "tight": true
+   }
+  ],
+  "place": "Arica, Chile — diciembre de 2026"
+ },
+ "blocks": [
+  {
+   "type": "title",
+   "text": "Resumen"
+  },
+  {
+   "type": "p",
+   "text": "Este informe describe cómo trabajamos los datos del Programa de Observación del Ambiente Litoral (POAL), qué quisimos predecir o explicar en cada pregunta, qué variables y herramientas usamos, qué resultados obtuvimos y qué significan para quienes toman decisiones sobre la calidad del agua de mar en Chile. El POAL, operado por DIRECTEMAR y publicado como dato abierto por el Ministerio del Medio Ambiente (MMA, 2026), mide desde 1993 contaminantes en bahías y puertos del país. En 2019 dejó de medir coliformes fecales y casi la mitad de sus puntos."
+  },
+  {
+   "type": "p",
+   "text": "Planteamos tres preguntas que cuentan una sola historia: dónde está el problema, qué lo empeora y por qué hoy nadie lo está viendo. Los resultados indican que el historial de cada punto basta para decidir dónde volver a medir, que la lluvia fuerte sube el riesgo de 2,4 % a 5,8 % pero el lugar pesa más, y que lo que el programa sigue midiendo desde 2019 no sirve para detectar la contaminación fecal. Además, revisamos las 373 bajas de contaminantes que muestra el archivo oficial y ninguna resiste el cambio de límite de detección y de método del laboratorio."
+  },
+  {
+   "type": "h1",
+   "text": "1. Introducción y objetivo"
+  },
+  {
+   "type": "p",
+   "text": "La Autoridad Sanitaria (Seremi de Salud) fiscaliza la norma de baño, que fija un máximo de 1.000 NMP/100 mL de coliformes fecales en aguas de contacto directo (D.S. 144/2008). Los municipios piden o financian mediciones en sus playas, y el MMA y DIRECTEMAR deciden qué mide el POAL. Estas tres decisiones dependen de los datos del programa, pero esos datos casi no se usan para decidir."
+  },
+  {
+   "type": "p",
+   "text": "El objetivo del proyecto fue responder tres preguntas con técnicas del curso, siguiendo la metodología CRISP-DM y el criterio de que cada resultado debe habilitar una decisión concreta, indicando quién la toma y qué cambiaría si el resultado fuera otro."
+  },
+  {
+   "type": "table",
+   "widths": [
+    8,
+    50,
+    22,
+    20
+   ],
+   "header": [
+    "N.°",
+    "Pregunta",
+    "Técnica",
+    "Quién decide"
+   ],
+   "rows": [
+    [
+     "P1",
+     "¿Dónde conviene volver a medir la contaminación fecal? ¿Basta con mirar dónde ya se pasó la norma, o un modelo lo hace mejor?",
+     "Clasificación (árbol de decisión, regresión logística, bosque aleatorio)",
+     "Seremi de Salud, municipios"
+    ],
+    [
+     "P2",
+     "¿El agua empeora cuando llueve? ¿Cuánto sube el riesgo y dónde?",
+     "Reglas de asociación (Apriori)",
+     "Seremi de Salud"
+    ],
+    [
+     "P3",
+     "Desde 2019 no se miden coliformes. ¿Lo que se sigue midiendo sirve para detectar la contaminación fecal? ¿Qué puntos quedaron sin vigilar?",
+     "Clasificación (árbol de decisión)",
+     "DIRECTEMAR y MMA"
+    ]
+   ],
+   "align": [
+    "center",
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "type": "p",
+   "text": "Como advertencia de calidad de datos, revisamos también si las bajas de metales y nutrientes que muestra el archivo oficial entre 2002 y 2017 son reales o se explican por cambios en la forma de medir. Para eso usamos regresión de tendencia (Theil-Sen y Mann-Kendall)."
+  },
+  {
+   "type": "h1",
+   "text": "2. Datos utilizados"
+  },
+  {
+   "type": "table",
+   "widths": [
+    24,
+    30,
+    18,
+    28
+   ],
+   "header": [
+    "Fuente",
+    "Procedencia",
+    "Período",
+    "Tamaño"
+   ],
+   "rows": [
+    [
+     "Mediciones de calidad de aguas, sedimentos y biota (POAL)",
+     "Portal Líneas de Base Públicas del MMA, licencia CC0",
+     "1993-2023 (sin 2018)",
+     "163.066 filas y 19 columnas originales"
+    ],
+    [
+     "Precipitación diaria",
+     "Centro de Ciencia del Clima y la Resiliencia (CR2), licencia CC0",
+     "Hasta marzo de 2018",
+     "1.249 pluviómetros, mm por día"
+    ]
+   ]
+  },
+  {
+   "type": "p",
+   "text": "Cada fila del archivo del POAL es una medición: un punto de muestreo, una fecha, una matriz (agua de mar, agua continental, sedimento u organismos), un parámetro y un valor informado por el laboratorio. El análisis se concentró en el agua de mar. Entre 2002 y 2017 todas las muestras las analizó el mismo laboratorio (SGS), por lo que ese período es la ventana principal de análisis; antes y después hubo otros laboratorios con otros métodos y límites de detección."
+  },
+  {
+   "type": "h1",
+   "text": "3. Tratamiento de los datos"
+  },
+  {
+   "type": "p",
+   "text": "El preprocesamiento se hizo en siete etapas automáticas y reproducibles. Ninguna etapa borra un valor sin dejar una marca, y cada regla registra cuántas filas afectó."
+  },
+  {
+   "type": "table",
+   "widths": [
+    21,
+    37,
+    42
+   ],
+   "header": [
+    "Etapa",
+    "Qué hace",
+    "Reglas principales (filas afectadas)"
+   ],
+   "rows": [
+    [
+     "E1 Lectura",
+     "Separa el texto del laboratorio en operador, valor, límite de detección (LD) y censura",
+     "Valores bajo el límite «<LD» (82.433); valores sobre el límite «>1600» (52); coma decimal corregida (349)"
+    ],
+    [
+     "E2 Enriquecimiento",
+     "Une catálogos de laboratorio, estación y parámetro; agrega año, mes y estación del año",
+     "Fechas aproximadas (21.026), de ellas fechas de campaña y no de muestreo (20.231)"
+    ],
+    [
+     "E3 Armonización",
+     "Unifica matriz, unidades y forma química",
+     "Unidades convertidas (9.345); factor de forma química (16.804)"
+    ],
+    [
+     "E4 Duplicados",
+     "Elimina duplicados y resuelve conflictos",
+     "Duplicados exactos (1.950); formas equivalentes fusionadas (2.133); réplicas a la mediana (153)"
+    ],
+    [
+     "E5 Valores",
+     "Corrige escala, censura mal marcada, imposibles y ceros",
+     "Valor igual a un LD frecuente reclasificado como censurado (6.726); ceros de relleno (214); imposibles (33)"
+    ],
+    [
+     "E6 Censura",
+     "Marca el LD no informativo",
+     "LD mayor que el percentil 75 de los valores medidos del mismo grupo (8.061)"
+    ],
+    [
+     "E7 Vistas",
+     "Construye las tablas de análisis",
+     "Vista larga de 158.692 filas y 57 columnas; vista de 5.521 muestras de agua de mar"
+    ]
+   ],
+   "fontSize": 19
+  },
+  {
+   "type": "p",
+   "text": "Dos decisiones condicionan todo el análisis. La primera es que cinco fechas del archivo (por ejemplo 2008-01-02) corresponden a una campaña y no a un día de muestreo; se marcaron como aproximadas y se excluyeron de todo análisis que use la fecha exacta o la lluvia. La segunda es que el 57,1 % de las mediciones de agua de mar está bajo el límite de detección, es decir, el laboratorio solo informa que el valor es menor que cierto umbral. Esos datos no se reemplazaron por un número inventado: se trataron explícitamente en cada pregunta."
+  },
+  {
+   "type": "p",
+   "text": "Antes de modelar medimos las metacaracterísticas de cada vista, siguiendo la idea de adecuación al uso de la calidad de datos (Espinosa et al., 2011; 2019). La clase de interés es rara (3,7 % de las muestras pasa la norma), por lo que no se usó la exactitud como métrica; el 13,3 % de las filas no tiene pluviómetro a 30 km o menos, y en la vista de tendencias el 50,4 % de las mediciones está bajo el límite de detección."
+  },
+  {
+   "type": "h1",
+   "text": "4. Qué se quiso predecir: variable objetivo y variables usadas"
+  },
+  {
+   "type": "p",
+   "text": "La variable objetivo de P1 y P3 es la misma: excede, que vale 1 si en un punto y una fecha los coliformes fecales superan 1.000 NMP/100 mL (la norma de baño) y 0 si no. Un valor informado como «>1600» cuenta como excedencia y uno bajo el límite de detección como no excedencia. En P2 la misma condición aparece como el ítem consecuente excede=si de las reglas."
+  },
+  {
+   "type": "table",
+   "widths": [
+    10,
+    22,
+    48,
+    20
+   ],
+   "header": [
+    "Pregunta",
+    "Unidad de análisis",
+    "Variables de entrada",
+    "Variable objetivo"
+   ],
+   "rows": [
+    [
+     "P1",
+     "Punto de muestreo y fecha (agua de mar, máximo entre profundidades)",
+     "Historial del punto (tasa de excedencia suavizada, calculada solo con datos de entrenamiento); macrozona; tipo de sitio; estación del año; lluvia acumulada en los 3 días previos; indicador de lluvia faltante",
+     "excede (0/1)"
+    ],
+    [
+     "P2",
+     "Muestra con lluvia conocida, como transacción de ítems",
+     "Lluvia (seco menos de 1 mm, leve de 1 a 10 mm, fuerte más de 10 mm en 3 días); estación del año; macrozona; tipo de sitio",
+     "excede=si (consecuente de la regla)"
+    ],
+    [
+     "P3",
+     "Punto de muestreo y fecha (agua de mar)",
+     "Variables que se siguen midiendo desde 2019: fosfato, amonio y nitrato (bajo el LD como LD/2; no medido como -1). En un segundo árbol se agrega el historial del punto",
+     "excede (0/1)"
+    ],
+    [
+     "Calidad de datos",
+     "Serie punto por contaminante (1.463 series)",
+     "Año; valor anual mediano bajo cinco tratamientos de los valores bajo el límite de detección",
+     "Pendiente de la tendencia"
+    ]
+   ],
+   "fontSize": 19
+  },
+  {
+   "type": "p",
+   "text": "El laboratorio no se usó como variable de entrada, porque coincide con el período y el modelo aprendería diferencias de método y no de contaminación. En P3 se descartaron los metales disueltos y los hidrocarburos aromáticos, que se detectan en menos del 10 % de las mediciones desde 2019, y la DBO5, que casi no se midió entre 2002 y 2017. El oxígeno disuelto y los sólidos no se miden desde 2019."
+  },
+  {
+   "type": "h1",
+   "text": "5. Metodología y herramientas"
+  },
+  {
+   "type": "h2",
+   "text": "Proceso"
+  },
+  {
+   "type": "p",
+   "text": "Seguimos las seis fases de CRISP-DM. En la comprensión del negocio definimos, antes de modelar, la decisión que habilita cada pregunta. En la comprensión de los datos medimos la censura por laboratorio y año y la cobertura de cada variable. La preparación corresponde a las etapas E1 a E7. El modelado aplica una técnica por pregunta. La evaluación usa pruebas pensadas para la decisión, y el despliegue es una aplicación web con una lista de puntos priorizados."
+  },
+  {
+   "type": "h2",
+   "text": "Diseño experimental"
+  },
+  {
+   "type": "bullets",
+   "items": [
+    "P1 y P3: partición temporal. Los modelos aprenden con SGS 2002-2009 (1.162 muestras, 34 excedencias) y se prueban con SGS 2010-2017 (1.785 muestras, 38 excedencias). Cada modelo se compara con una regla simple sin algoritmo: ordenar los puntos por su historial.",
+    "Hiperparámetros del árbol (profundidad de 2 a 6 y mínimo de filas por hoja de 5 a 80) elegidos por validación cruzada agrupada por bahía, con 5 pliegues, para que una bahía nunca esté a la vez en entrenamiento y validación.",
+    "Métricas: PR-AUC (principal, porque la clase es rara) y ROC-AUC. La diferencia con la regla simple lleva un intervalo de 95 % obtenido con 1.000 réplicas bootstrap que remuestrean puntos de muestreo completos.",
+    "P2: Apriori con soporte de al menos 0,5 % y confianza de al menos el doble de la tasa base. Cada regla se contrasta con 1.000 permutaciones de la etiqueta y se corrige por comparaciones múltiples (Benjamini-Hochberg).",
+    "Calidad de datos: pendiente de Theil-Sen y prueba de Mann-Kendall en cada serie, repetidas con cinco tratamientos de los valores bajo el límite de detección y en el período posterior al cambio de método (2005-2017).",
+    "Control de fuga de datos: el historial se calcula solo con datos de entrenamiento, dejando fuera la propia fila; la codificación y el escalado se ajustan dentro de cada modelo solo con el entrenamiento."
+   ]
+  },
+  {
+   "type": "h2",
+   "text": "Herramientas"
+  },
+  {
+   "type": "table",
+   "widths": [
+    30,
+    70
+   ],
+   "labelColumn": true,
+   "rows": [
+    [
+     "Lenguaje",
+     "Python 3.14, con el gestor de entornos uv"
+    ],
+    [
+     "Datos y estadística",
+     "pandas 2.3, NumPy 2.4, SciPy 1.17, statsmodels 0.15, pyarrow 22"
+    ],
+    [
+     "Minería de datos",
+     "scikit-learn 1.8 (árbol de decisión con entropía, regresión logística, bosque aleatorio, validación cruzada agrupada); mlxtend 0.23 (Apriori)"
+    ],
+    [
+     "Aplicación web",
+     "Streamlit 1.52, con gráficos Plotly; 7 páginas que solo leen los resultados"
+    ],
+    [
+     "Figuras e informe",
+     "matplotlib 3.11; python-docx para el artículo"
+    ],
+    [
+     "Pruebas y reproducibilidad",
+     "pytest (363 pruebas automáticas); semilla fija 20261123; dos corridas completas dan tablas idénticas; el análisis completo tarda cerca de 78 segundos"
+    ]
+   ]
+  },
+  {
+   "type": "h1",
+   "text": "6. Resultados"
+  },
+  {
+   "type": "h2",
+   "text": "P1. ¿Dónde conviene volver a medir la contaminación fecal?"
+  },
+  {
+   "type": "table",
+   "widths": [
+    34,
+    16,
+    16,
+    34
+   ],
+   "header": [
+    "Modelo",
+    "PR-AUC",
+    "ROC-AUC",
+    "Diferencia con la regla [IC 95 %]"
+   ],
+   "rows": [
+    [
+     "Regla simple (historial)",
+     "0,076",
+     "0,665",
+     "referencia"
+    ],
+    [
+     "Árbol de decisión",
+     "0,049",
+     "0,581",
+     "−0,028 [−0,093; 0,006]"
+    ],
+    [
+     "Regresión logística",
+     "0,125",
+     "0,768",
+     "0,049 [−0,010; 0,117]"
+    ],
+    [
+     "Bosque aleatorio",
+     "0,094",
+     "0,736",
+     "0,018 [−0,013; 0,063]"
+    ]
+   ],
+   "align": [
+    null,
+    "center",
+    "center",
+    "center"
+   ]
+  },
+  {
+   "type": "p",
+   "text": "Ningún modelo superó con seguridad a la regla simple: los tres intervalos cruzan el cero. Volver a medir en los 20 puntos con peor historial, de 182, habría cubierto cerca de 17 de los 38 episodios sobre la norma de 2010-2017, contra unos 4 si los puntos se eligieran al azar. Los primeros de la lista están en Valparaíso, Talcahuano, Castro y Puerto Montt. En una segunda prueba, con muchos puntos nuevos sin historial, la regresión logística sí ayudó gracias a la zona y al tipo de sitio, aunque ese resultado se lee con cautela porque entre los dos períodos cambió el laboratorio."
+  },
+  {
+   "type": "h2",
+   "text": "P2. ¿El agua empeora cuando llueve?"
+  },
+  {
+   "type": "table",
+   "widths": [
+    46,
+    18,
+    18,
+    18
+   ],
+   "header": [
+    "Condición (antecedente de la regla)",
+    "Riesgo sin ella",
+    "Riesgo con ella",
+    "Lift"
+   ],
+   "rows": [
+    [
+     "Lluvia fuerte",
+     "2,4 %",
+     "5,8 %",
+     "2,08"
+    ],
+    [
+     "Zona central",
+     "1,8 %",
+     "8,9 %",
+     "3,17"
+    ],
+    [
+     "Zona central y sitio abierto",
+     "1,9 %",
+     "20,8 %",
+     "7,41"
+    ],
+    [
+     "Día seco, zona central y sitio abierto",
+     "2,1 %",
+     "18,9 %",
+     "6,73"
+    ]
+   ],
+   "align": [
+    null,
+    "center",
+    "center",
+    "center"
+   ]
+  },
+  {
+   "type": "p",
+   "text": "Las 8 reglas candidatas sobrevivieron al filtro contra el azar. La lluvia fuerte más que duplica el riesgo de pasar la norma, pero el 94 % de las muestras con lluvia fuerte cumplió. El lugar pesa más: en los sitios abiertos de la zona central una de cada cinco muestras pasa la norma, y casi lo mismo ocurre en días secos. Hay indicios de que la lluvia importa más en invierno y en la zona centro-sur, pero descansan en pocos episodios y la prueba formal de diferencias entre estratos no los respalda."
+  },
+  {
+   "type": "h2",
+   "text": "P3. ¿Lo que se sigue midiendo detecta la contaminación fecal?"
+  },
+  {
+   "type": "table",
+   "widths": [
+    44,
+    16,
+    16,
+    24
+   ],
+   "header": [
+    "Modelo",
+    "PR-AUC",
+    "ROC-AUC",
+    "Diferencia con la regla [IC 95 %]"
+   ],
+   "rows": [
+    [
+     "Regla simple (historial)",
+     "0,076",
+     "0,665",
+     "referencia"
+    ],
+    [
+     "Árbol solo con fosfato, amonio y nitrato",
+     "0,031",
+     "0,504",
+     "−0,046 [−0,113; 0,006]"
+    ],
+    [
+     "Árbol con esas variables más el historial",
+     "0,037",
+     "0,585",
+     "−0,039 [−0,099; 0,003]"
+    ]
+   ],
+   "align": [
+    null,
+    "center",
+    "center",
+    "center"
+   ]
+  },
+  {
+   "type": "p",
+   "text": "El árbol que usa solo lo que se sigue midiendo distinguió los episodios con un ROC-AUC de 0,50, que es el valor del azar. Agregar esas variables al historial tampoco mejoró la regla simple."
+  },
+  {
+   "type": "table",
+   "widths": [
+    40,
+    20,
+    20,
+    20
+   ],
+   "header": [
+    "Puntos con coliformes en 2002-2017",
+    "Puntos",
+    "% de muestras sobre la norma",
+    "Puntos crónicos (3 o más episodios)"
+   ],
+   "rows": [
+    [
+     "Siguen midiéndose desde 2019",
+     "96",
+     "1,6 %",
+     "2"
+    ],
+    [
+     "Dejaron de medirse en 2019",
+     "87",
+     "3,6 %",
+     "6"
+    ],
+    [
+     "Total",
+     "183",
+     "2,4 %",
+     "8"
+    ]
+   ],
+   "align": [
+    null,
+    "center",
+    "center",
+    "center"
+   ]
+  },
+  {
+   "type": "p",
+   "text": "Desde 2019 el archivo no tiene ninguna medición de coliformes. Los puntos eliminados en el recorte de ese año pasaban la norma más del doble de veces que los que siguen, y 6 de los 8 puntos crónicos ya no se miden. Las tres estaciones eliminadas con más episodios están en Valparaíso, con 42 %, 28 % y 20 % de sus muestras sobre la norma, y la estación vigente más cercana a cada una queda a unos 30 km. De los 20 puntos prioritarios de P1, 12 quedaron sin medir."
+  },
+  {
+   "type": "h2",
+   "text": "Advertencia de calidad de datos: ¿mejoró el mar?"
+  },
+  {
+   "type": "p",
+   "text": "El archivo oficial muestra 373 bajas significativas de contaminantes entre 2002 y 2017, sobre todo de amonio, plomo, cadmio y cromo totales. Ninguna resiste las pruebas: en 359 de ellas también bajó el límite de detección del laboratorio (en el cromo y el plomo totales, de 50 a 0,05 µg/L, mil veces más fino), y ninguna se confirma después del cambio de método de 2004-2005. De las 1.463 series analizadas, ninguna mejora ni empeora de forma robusta."
+  },
+  {
+   "type": "h1",
+   "text": "7. Qué significan los resultados"
+  },
+  {
+   "type": "table",
+   "widths": [
+    12,
+    34,
+    30,
+    24
+   ],
+   "header": [
+    "Pregunta",
+    "Qué significa",
+    "Decisión que habilita",
+    "Quién la toma"
+   ],
+   "rows": [
+    [
+     "P1",
+     "No hace falta un modelo complejo: el historial de cada punto basta donde hay historia",
+     "Retomar mediciones con una lista fija de 20 puntos, fácil de explicar a un concejal",
+     "Seremi de Salud, municipios, DIRECTEMAR y MMA"
+    ],
+    [
+     "P2",
+     "La lluvia agrega riesgo, pero el problema está sobre todo en ciertos lugares",
+     "Avisar y vigilar de forma focalizada por lugar, no con un aviso general después de llover",
+     "Seremi de Salud, con municipios"
+    ],
+    [
+     "P3",
+     "Hoy el programa no ve la contaminación fecal y no tiene un sustituto barato",
+     "Volver a medir coliformes, empezando por los puntos eliminados con más episodios",
+     "DIRECTEMAR y MMA"
+    ],
+    [
+     "Calidad de datos",
+     "Las «mejoras» del archivo oficial son el instrumento que se volvió más fino, no el mar",
+     "No declarar mejoras; exigir límites de detección bajos, estables y registrados en cada dato",
+     "MMA y DIRECTEMAR"
+    ]
+   ],
+   "fontSize": 19
+  },
+  {
+   "type": "p",
+   "text": "El hilo común es que la calidad del dato, más que el algoritmo, decidió qué se podía afirmar. La clase rara limita cuánto se pueden distinguir los modelos en P1 y P3; la falta de pluviómetros cerca de algunos puntos deja fuera muestras en P2; y la censura con límites de detección cambiantes impide afirmar tendencias. La minería aportó sobre todo una evaluación honesta: comparar contra la regla que se aplicaría sin algoritmo, probar en años que el modelo no vio y repetir el análisis con distintos tratamientos."
+  },
+  {
+   "type": "h1",
+   "text": "8. Limitaciones"
+  },
+  {
+   "type": "bullets",
+   "items": [
+    "Hay solo 38 episodios en la prueba de P1 y P3, por lo que los intervalos son anchos y una diferencia pequeña entre modelos puede ser azar.",
+    "El laboratorio coincide con el período; un cambio entre períodos puede ser un cambio de método y no del mar.",
+    "La lluvia del CR2 llega solo hasta marzo de 2018 y solo se asigna donde hay un pluviómetro a 30 km o menos.",
+    "El modelo de P3 se aprendió con el laboratorio SGS; desde 2019 mide otro laboratorio (ANAM) con otros límites, por lo que no se puede aplicar tal cual a los datos nuevos.",
+    "Exploramos si el invierno es más sucio: con un umbral bajo (100 NMP/100 mL) aparece en la zona central, pero con la norma de baño (1.000) desaparece, así que no lo informamos como hallazgo.",
+    "Los datos no identifican al responsable de una descarga y la asociación con la lluvia o el lugar no prueba causa. Faltaron variables como el caudal de emisarios, los rebalses de alcantarillado, la población flotante en verano, la marea y la hora del muestreo."
+   ]
+  },
+  {
+   "type": "h1",
+   "text": "9. Conclusiones"
+  },
+  {
+   "type": "p",
+   "text": "Con 25 años de monitoreo del POAL respondimos tres preguntas útiles para decidir. Se puede saber dónde conviene volver a medir la contaminación fecal, y para eso basta el historial de cada punto. La lluvia fuerte empeora el agua, pero el lugar pesa más, por lo que los avisos deben ser focalizados. Y desde 2019 el programa no ve la contaminación fecal: lo que sigue midiendo no la detecta y el recorte de ese año dejó sin medir justo los puntos que más pasaban la norma, entre ellos los de Valparaíso y Viña del Mar."
+  },
+  {
+   "type": "p",
+   "text": "La recomendación principal para DIRECTEMAR y el MMA es volver a medir coliformes fecales, empezando por los puntos eliminados con más episodios y por la lista de prioridad de P1, y publicar junto a los datos abiertos el límite de detección de cada medición y los cambios de método. Todo el análisis, la aplicación y las pruebas quedan en el repositorio del proyecto para que cualquiera pueda reproducirlo."
+  },
+  {
+   "type": "h1",
+   "text": "Referencias"
+  },
+  {
+   "type": "bullets",
+   "items": [
+    "D.S. 144/2008, MINSEGPRES. Norma de calidad para aguas de recreación con contacto directo (coliformes fecales ≤ 1.000 NMP/100 mL). https://faolex.fao.org/docs/pdf/chi86366.pdf",
+    "DIRECTEMAR (2026). Estandarización datos POAL 1993-2023. https://www.directemar.cl/directemar/site/docs/20260114/20260114164231/estandarizacion_datos_poal_1993_2023.pdf",
+    "Espinosa, R., Zubcoff, J. y Mazón, J.-N. (2011). A set of experiments to consider data quality criteria in classification techniques for data mining. En ICCSA 2011, LNCS 6783, 680-694. Springer. https://doi.org/10.1007/978-3-642-21887-3_51",
+    "Espinosa, R., García-Saiz, D., Zorrilla, M., Zubcoff, J. J. y Mazón, J.-N. (2019). S3Mining: A model-driven engineering approach for supporting novice data miners in selecting suitable classifiers. Computer Standards & Interfaces, 65, 143-158. https://doi.org/10.1016/j.csi.2019.03.004",
+    "Helsel, D. R. (2006). Fabricating data: How substituting values for nondetects can ruin results, and what can be done about it. Chemosphere, 65(11), 2434-2439. https://doi.org/10.1016/j.chemosphere.2006.04.051",
+    "MMA, Ministerio del Medio Ambiente (2026). Mediciones de calidad de aguas y sedimentos. Portal Líneas de Base Públicas, licencia CC0. https://lineasdebasepublicas.mma.gob.cl/datos_abiertos/dataset/mediciones-de-calidad-de-aguas-y-sedimentos",
+    "Saito, T. y Rehmsmeier, M. (2015). The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets. PLoS ONE, 10(3), e0118432. https://doi.org/10.1371/journal.pone.0118432",
+    "Searcy, R. T. y Boehm, A. B. (2023). Know before you go: data-driven beach water quality forecasting. Environmental Science & Technology, 57(46), 17930-17939. https://doi.org/10.1021/acs.est.2c05972"
+   ]
+  }
+ ]
+}
