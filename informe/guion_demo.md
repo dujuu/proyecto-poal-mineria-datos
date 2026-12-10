@@ -26,6 +26,8 @@ Idea que debe quedar al final: las tres preguntas cuentan **una sola historia: d
 - **Mostrar:** página "Datos y calidad", sección "1. Explorar el agua de mar". Mover el deslizador **Período (años)** y el filtro **Macrozona**; luego bajar a "2. Cómo son los datos de cada pregunta".
 - **Señalar:** en la tabla de metacaracterísticas, la clase rara de P1 (3,7 %), los nulos estructurales de P1 (13,3 %) y la censura de la vista de tendencias (50,4 %). Fuente: `resultados/v4/eda/metacaracteristicas.parquet`.
 - **Decir:** "Antes de modelar medimos cómo son los datos. Estas tres cifras anticipan lo que vamos a poder afirmar: clase rara en P1, faltantes donde no hay pluviómetro, y la mitad de las mediciones de metales y nutrientes bajo el límite de detección."
+- **Bajar a las secciones 4 a 6 (lo que pide el módulo 2 de la pauta):** en "4. ¿Qué valores son comunes?" dejar **Coliformes fecales**: el valor típico (mediana) es 4 NMP/100 mL y la línea naranja marca la norma de 1.000. En "5. ¿Qué variables suben juntas?" señalar que fosfato, amonio y nitrato casi no se mueven con los coliformes (relación débil o casi ninguna), lo que anticipa P3. En "6. ¿Cuántas veces se pasó la norma?" señalar: 4.112 muestras, 153 sobre la norma (3,7 %); por eso la clase es rara y no se usa la exactitud.
+- **Decir:** "Antes de los modelos miramos qué valores son comunes, qué variables se mueven juntas y cuántas veces se pasó la norma."
 
 ### 2:00-4:00 P1. ¿Dónde conviene volver a medir la contaminación fecal? (Integrante 2)
 - **Mostrar:** página "P1. ¿Dónde conviene volver a medir la contaminación fecal?". Leer el hallazgo de arriba.

@@ -47,6 +47,22 @@ reglas = lectura.leer("p2/reglas_principal")
 estab = lectura.leer("p2/estabilidad_principal")
 
 st.header("1. Reglas que sobreviven y su riesgo")
+_r = reglas.set_index("antecedente")
+_barras = [("Todas las muestras", 100 * _r["tasa_base"].iloc[0], estilo.NEUTRO),
+           ("Sin lluvia fuerte", _est.loc[("total", "todos"), "riesgo_no_fuerte_pct"], estilo.PRIMARIO),
+           ("Con lluvia fuerte (más de 10 mm en 3 días)", 100 * _r.loc["lluvia=fuerte", "confianza"], estilo.PRIMARIO),
+           ("Zona central", 100 * _r.loc["macrozona=centro", "confianza"], estilo.ACENTO),
+           ("Zona central, sitios abiertos", 100 * _r.loc["macrozona=centro & tipo_sitio=abierto", "confianza"], estilo.ACENTO)]
+_f = go.Figure()
+_f.add_bar(y=[b[0] for b in _barras][::-1], x=[b[1] for b in _barras][::-1], orientation="h",
+           marker_color=[b[2] for b in _barras][::-1], text=[porcentaje(b[1]) for b in _barras][::-1],
+           textposition="outside", hovertemplate="%{y}: %{x:.1f} %<extra></extra>")
+_f.update_xaxes(title="% de muestras que superan la norma de baño (1.000 NMP/100 mL)", range=[0, 26])
+st.markdown("**El lugar pesa más que la lluvia**")
+estilo.figura(_f, 330)
+estilo.significado("Azul: lo que pasa sin y con lluvia fuerte. Naranja: lo que pasa según el lugar. La lluvia "
+                   "fuerte sube el riesgo, pero estar en la zona central, en un sitio abierto, lo sube mucho más.")
+st.markdown("**Todas las reglas que sobreviven a las pruebas contra el azar**")
 sob = reglas[reglas["sobrevive"]].copy()
 sob["texto"] = sob["antecedente"].map(_antecedente)
 sob = sob.sort_values("confianza")
@@ -101,15 +117,25 @@ t = tabla[tabla["tipo"] == tipo]
 if t.empty:
     st.info("No hay grupos de ese tipo con suficientes datos.")
 else:
+    t = t.sort_values("diferencia_pp")
     fig = go.Figure()
-    fig.add_bar(x=t["estrato"], y=t["riesgo_no_fuerte_pct"], name="Sin lluvia fuerte",
-                marker_color=estilo.NEUTRO)
-    fig.add_bar(x=t["estrato"], y=t["riesgo_fuerte_pct"], name="Con lluvia fuerte",
-                marker_color=estilo.PRIMARIO, customdata=t[["k_fuerte", "n_fuerte"]],
-                hovertemplate="%{y:.1f} % (%{customdata[0]} episodios en "
-                              "%{customdata[1]} muestras)<extra></extra>")
-    fig.update_layout(barmode="group")
-    fig.update_yaxes(title="% de muestras que superó la norma")
+    for _, r in t.iterrows():
+        fig.add_scatter(x=[r["riesgo_no_fuerte_pct"], r["riesgo_fuerte_pct"]], y=[r["estrato"]] * 2,
+                        mode="lines", line=dict(color="#CBD5E1", width=4), showlegend=False,
+                        hoverinfo="skip")
+    fig.add_scatter(x=t["riesgo_no_fuerte_pct"], y=t["estrato"], mode="markers", name="Sin lluvia fuerte",
+                    marker=dict(color=estilo.PRIMARIO, size=11))
+    _claro = t["q_bh"] < 0.05
+    for _sel, _nom, _col in [(_claro, "Con lluvia fuerte: diferencia clara (q < 0,05)", estilo.ACENTO),
+                             (~_claro, "Con lluvia fuerte: indicio, no concluyente", "white")]:
+        _g = t[_sel]
+        fig.add_scatter(x=_g["riesgo_fuerte_pct"], y=_g["estrato"], mode="markers", name=_nom,
+                        marker=dict(color=_col, size=14, line=dict(color=estilo.ACENTO, width=2)),
+                        customdata=_g[["k_fuerte", "n_fuerte"]],
+                        hovertemplate="%{x:.1f} % (%{customdata[0]} episodios en "
+                                      "%{customdata[1]} muestras)<extra></extra>")
+    fig.update_xaxes(title="% de muestras que superaron la norma de baño", rangemode="tozero")
+    st.markdown("**Con lluvia fuerte el riesgo sube; pocos grupos se distinguen del azar**")
     estilo.figura(fig, 360)
     st.dataframe(t.rename(columns={
         "tipo": "Tipo", "estrato": "Grupo", "n_fuerte": "Muestras con lluvia fuerte",

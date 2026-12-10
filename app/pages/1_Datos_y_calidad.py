@@ -131,3 +131,152 @@ if hay:
         st.dataframe(completo, hide_index=True, width="stretch")
 else:
     st.caption("Falta `data/processed/registro_preprocesamiento.csv`.")
+
+# ---------------------------------------------------------------------------------------------
+# Secciones 4 a 6: estadísticas descriptivas, distribución, relaciones y clase (pauta, módulo 2).
+# Mismos colores que la presentación: azul = cumple / se mide; naranja = problema.
+# ---------------------------------------------------------------------------------------------
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+
+from estilo import num  # noqa: E402
+
+CENSURADAS = ["izq", "der"]
+NOMBRE_VAR = {"coliformes_fecales": "Coliformes fecales", "coliformes_totales": "Coliformes totales",
+              "fosfato_p": "Fosfato", "n_amonio": "Amonio", "n_nitrato": "Nitrato",
+              "n_nitrito": "Nitrito", "fosforo_total": "Fósforo total", "aceites_grasas": "Aceites y grasas",
+              "nitrogeno_kjeldahl": "Nitrógeno Kjeldahl"}
+
+
+def nombre_var(v: str) -> str:
+    return NOMBRE_VAR.get(v, v.replace("_", " ").capitalize())
+
+
+st.header("4. ¿Qué valores son comunes? Estadísticas y distribución de una variable")
+if hay:
+    unidades = lectura.unidades()
+    det_mar = mar[~mar["censura"].isin(CENSURADAS)]
+    opciones = det_mar["variable"].value_counts().index.tolist()
+    inicial = opciones.index("coliformes_fecales") if "coliformes_fecales" in opciones else 0
+    v = st.selectbox("Variable a describir", opciones, index=inicial, format_func=nombre_var,
+                     key="eda_variable")
+    d = mar[(mar["variable"] == v) & mar["macrozona"].isin(elegidas) & mar["anio"].between(*periodo)]
+    detectados = d.loc[~d["censura"].isin(CENSURADAS), "valor"].dropna()
+    unidad = unidades.get(v, "")
+    st.caption(f"Usa los mismos filtros de macrozona y período de la sección 1. Unidad: {unidad or 'sin unidad en el catálogo'}.")
+    if detectados.empty:
+        st.warning("Con estos filtros no hay valores detectados de esta variable.")
+    else:
+        k = st.columns(4)
+        k[0].metric("Mediciones", entero(len(d)))
+        k[1].metric("Bajo el límite de detección", porcentaje(100 * (d["censura"] == "izq").mean()))
+        k[2].metric("Valor típico (mediana)", f"{num(detectados.median())} {unidad}")
+        k[3].metric("La mitad central está entre",
+                    f"{num(detectados.quantile(0.25))} y {num(detectados.quantile(0.75))}")
+        positivos = detectados[detectados > 0]
+        if len(positivos) >= 5:
+            lg = np.log10(positivos)
+            fig = px.histogram(x=lg, nbins=40, color_discrete_sequence=[estilo.PRIMARIO],
+                               labels={"x": f"Valor medido ({unidad}, escala que multiplica por 10)",
+                                       "count": "Mediciones"})
+            exps = list(range(int(np.floor(lg.min())), int(np.ceil(lg.max())) + 1))
+            fig.update_xaxes(tickvals=exps, ticktext=[entero(10 ** e) if e >= 0 else num(10 ** e, 3)
+                                                      for e in exps])
+            fig.update_yaxes(title_text="Cantidad de mediciones")
+            if v == "coliformes_fecales":
+                fig.add_vline(x=3, line_dash="dash", line_color=estilo.ACENTO,
+                              annotation_text="Norma de baño: 1.000 NMP/100 mL",
+                              annotation_position="top right")
+            fig.update_layout(bargap=0.05, showlegend=False)
+            st.markdown(f"**Cuántas mediciones de {nombre_var(v).lower()} hubo en cada rango de valores**")
+            estilo.figura(fig, 380)
+        estilo.significado(
+            "Cada barra cuenta cuántas mediciones cayeron en ese rango de valores. El eje avanza "
+            "multiplicando por 10 (1, 10, 100, 1.000) porque los valores van de muy bajos a muy "
+            "altos. Solo se grafican los valores que el laboratorio alcanzó a medir; los «menos que» "
+            "el límite de detección se cuentan arriba, en «Bajo el límite de detección».")
+        with estilo.detalle_tecnico("Detalle técnico: estadísticas descriptivas (valores detectados)"):
+            desc = detectados.describe(percentiles=[0.25, 0.5, 0.75])
+            st.dataframe(pd.DataFrame({
+                "Estadístico": ["Valores detectados", "Media", "Desviación estándar", "Mínimo",
+                                "Percentil 25", "Mediana", "Percentil 75", "Máximo"],
+                f"Valor ({unidad})": [entero(desc["count"]), num(desc["mean"]), num(desc["std"]),
+                                      num(desc["min"]), num(desc["25%"]), num(desc["50%"]),
+                                      num(desc["75%"]), num(desc["max"])]}),
+                hide_index=True, width="stretch")
+
+st.header("5. ¿Qué variables suben juntas? Relaciones con los coliformes fecales")
+if hay:
+    mu = lectura.muestras()
+    mu = mu[mu["macrozona"].isin(elegidas) & mu["anio"].between(*periodo)]
+    cols = [c[:-len("__valor")] for c in mu.columns if c.endswith("__valor")]
+    medidos = {}
+    for c in cols:
+        ok = mu[f"{c}__valor"].notna() & ~mu[f"{c}__cens"].isin(CENSURADAS)
+        medidos[c] = mu[f"{c}__valor"].where(ok)
+    X = pd.DataFrame(medidos)
+    if "coliformes_fecales" not in X or X["coliformes_fecales"].notna().sum() < 30:
+        st.warning("Con estos filtros hay muy pocos valores detectados de coliformes fecales.")
+    else:
+        top = X.notna().sum().sort_values(ascending=False)
+        vigentes = [c for c in ["coliformes_fecales", "fosfato_p", "n_amonio", "n_nitrato"] if c in top and top[c] >= 30]
+        top = vigentes + [c for c in top.index if top[c] >= 30 and c not in vigentes][:8 - len(vigentes)]
+        corr = X[top].corr(method="spearman", min_periods=30)
+        rel = (corr["coliformes_fecales"].drop("coliformes_fecales").dropna()
+               .sort_values(key=lambda s: s.abs(), ascending=True))
+        if rel.empty:
+            st.warning("No hay suficientes mediciones el mismo día para comparar.")
+        else:
+            etiqueta = pd.cut(rel.abs(), [-0.01, 0.1, 0.3, 0.5, 1.0],
+                              labels=["casi ninguna", "débil", "moderada", "fuerte"]).astype(str)
+            fig = px.bar(x=rel.values, y=[nombre_var(i) for i in rel.index], orientation="h",
+                         color=etiqueta, text=[f"{num(x)} ({e})" for x, e in zip(rel.values, etiqueta)],
+                         color_discrete_map={"casi ninguna": estilo.NEUTRO, "débil": "#A9BFDD",
+                                             "moderada": estilo.PRIMARIO, "fuerte": estilo.ACENTO},
+                         labels={"x": "Relación con los coliformes fecales (-1 a 1; 0 = ninguna)",
+                                 "y": "", "color": "Relación"})
+            fig.update_xaxes(range=[-1, 1])
+            fig.add_vline(x=0, line_color=estilo.TEXTO, line_width=1)
+            st.markdown("**¿Cuánto se mueve cada variable junto con los coliformes fecales?**")
+            estilo.figura(fig, 380)
+            estilo.significado(
+                "Cada barra dice si una variable tiende a estar alta cuando los coliformes fecales "
+                "están altos (en el mismo punto y el mismo día). Una barra cerca de 0 significa que "
+                "casi no hay relación. Esto anticipa la pregunta 3: si lo que se sigue midiendo casi "
+                "no se mueve con los coliformes, no sirve para reemplazarlos. Una relación no "
+                "prueba causa.")
+            with estilo.detalle_tecnico("Detalle técnico: matriz de correlación de Spearman"):
+                m = corr.rename(index=nombre_var, columns=nombre_var)
+                fig2 = px.imshow(m, zmin=-1, zmax=1, color_continuous_scale="RdBu", text_auto=".2f",
+                                 labels={"color": "Spearman"})
+                estilo.figura(fig2, 520)
+                st.caption("Correlación de Spearman entre variables medidas el mismo día en el mismo "
+                           "punto (capa más somera), solo con valores detectados y al menos 30 pares; "
+                           "las casillas vacías no tienen pares suficientes.")
+
+st.header("6. ¿Cuántas veces se pasó la norma de baño? (la clase que predice la pregunta 1)")
+if hay:
+    ex = lectura.excedencias()
+    ex = ex[ex["macrozona"].isin(elegidas) & ex["anio"].between(*periodo)]
+    if ex.empty:
+        st.warning("No hay muestras con coliformes fecales con estos filtros.")
+    else:
+        k = st.columns(3)
+        k[0].metric("Muestras con coliformes fecales", entero(len(ex)))
+        k[1].metric("Sobre la norma de baño", entero(ex["exc"].sum()))
+        k[2].metric("Porcentaje sobre la norma", porcentaje(100 * ex["exc"].mean()))
+        por = (ex.assign(clase=np.where(ex["exc"], "Sobre la norma", "Cumple la norma"))
+               .groupby(["anio", "clase"]).size().reset_index(name="muestras"))
+        fig = px.bar(por, x="anio", y="muestras", color="clase",
+                     color_discrete_map={"Cumple la norma": estilo.PRIMARIO,
+                                         "Sobre la norma": estilo.ACENTO},
+                     category_orders={"clase": ["Cumple la norma", "Sobre la norma"]},
+                     labels={"anio": "Año", "muestras": "Muestras", "clase": ""})
+        fig.update_xaxes(tickformat="d")
+        st.markdown("**Muestras que cumplen y que superan la norma de baño (1.000 NMP/100 mL), por año**")
+        estilo.figura(fig, 380)
+        estilo.significado(
+            "Casi todas las muestras cumplen la norma: con todos los datos (1993-2017), solo 3,7 % "
+            "la supera. Por eso los episodios son «raros» y un modelo que siempre dijera «cumple» "
+            "acertaría más de 96 % de las veces sin servir para nada. Esa es la razón por la que en "
+            "la pregunta 1 no medimos la exactitud, sino cuántos episodios se encuentran.")

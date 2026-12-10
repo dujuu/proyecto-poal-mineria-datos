@@ -1,0 +1,12 @@
+App POAL v4 - Proyecto de Mineria de datos (UTA)
+
+1. Descomprime POAL_app_v4.zip.
+2. Entra a la carpeta POAL y haz doble clic en POAL.exe.
+3. Se abre una ventana negra y, a los pocos segundos, la app en tu navegador.
+   Si no se abre sola, entra a la direccion que muestra la ventana negra
+   (por ejemplo http://localhost:8501).
+4. Para salir, cierra la ventana negra.
+
+No necesita internet ni instalar nada. La app solo muestra resultados ya calculados.
+La primera vez Windows puede mostrar "Windows protegio su PC": haz clic en
+"Mas informacion" y luego en "Ejecutar de todas formas" (el exe no esta firmado).

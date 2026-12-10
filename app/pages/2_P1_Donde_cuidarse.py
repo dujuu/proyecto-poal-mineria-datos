@@ -1,4 +1,6 @@
 """P1: ¿dónde conviene volver a medir la contaminación fecal?"""
+from pathlib import Path
+
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -9,8 +11,9 @@ from estilo import entero, porcentaje
 
 MODELOS = {"regla_simple": "Historial (regla simple)", "arbol": "Árbol de decisión",
            "logistica": "Regresión logística", "bosque": "Bosque aleatorio"}
-COLORES = {"regla_simple": estilo.PRIMARIO, "arbol": estilo.NEUTRO,
-           "logistica": estilo.ACENTO, "bosque": "#009E73"}
+COLORES = {"regla_simple": estilo.PRIMARIO, "arbol": "#C7CCD4",
+           "logistica": estilo.NEUTRO, "bosque": "#6B7280"}
+ASSETS = Path(__file__).resolve().parents[1] / "assets"
 EXPERIMENTOS = {"2002-09_a_2010-17": "Prueba principal: aprender con 2002–2009, comprobar en 2010–2017",
                 "1993-01_a_2002-17": "Segunda prueba: aprender con 1993–2001, comprobar en 2002–2017"}
 
@@ -34,22 +37,38 @@ exp = st.radio("Prueba", list(EXPERIMENTOS), format_func=EXPERIMENTOS.get)
 
 st.header("1. ¿Cuántos episodios se cubren si se vuelve a medir en k puntos?")
 cap = captura[captura["experimento"] == exp]
+total = int(cap["excedencias_totales"].iloc[0])
 fig = go.Figure()
-for modelo, g in cap.groupby("modelo"):
+for modelo, nombre, trazo in [("regla_simple", "Elegir por historial (regla simple)", dict(color=estilo.PRIMARIO, width=4)),
+                              ("logistica", "Elegir con un modelo (regresión logística)", dict(color=estilo.NEUTRO, width=2.5, dash="dash"))]:
+    g = cap[cap["modelo"] == modelo].sort_values("k")
+    fig.add_scatter(x=g["k"], y=g["excedencias_capturadas"], mode="lines+markers", name=nombre, line=trazo,
+                    hovertemplate="%{y:.0f} de " + str(total) + " episodios con %{x} puntos<extra></extra>")
+az = cap.drop_duplicates("k").sort_values("k")
+fig.add_scatter(x=az["k"], y=az["pct_azar"] / 100 * total, mode="lines+markers", name="Elegir al azar",
+                line=dict(color=estilo.ACENTO, width=3),
+                hovertemplate="%{y:.0f} de " + str(total) + " episodios con %{x} puntos<extra></extra>")
+fig.update_xaxes(title="Puntos que se vuelven a medir", tickvals=sorted(az["k"].unique()))
+fig.update_yaxes(title=f"Episodios sobre la norma que se habrían cubierto (de {total})", rangemode="tozero")
+st.markdown("**Con pocos puntos elegidos por historial se cubren muchos más episodios que al azar**")
+estilo.figura(fig, 400)
+with estilo.detalle_tecnico("Detalle técnico: los cuatro modelos, en % de episodios cubiertos"):
+  fig = go.Figure()
+  for modelo, g in cap.groupby("modelo"):
     g = g.sort_values("k")
     fig.add_scatter(x=g["k"], y=g["pct_capturado"], mode="lines+markers", name=MODELOS[modelo],
                     line=dict(color=COLORES[modelo]),
                     hovertemplate="%{y:.1f} % de los episodios con %{x} puntos<extra></extra>")
-azar = cap.drop_duplicates("k").sort_values("k")
-fig.add_scatter(x=azar["k"], y=azar["pct_azar"], mode="lines", name="Al azar",
-                line=dict(color="#999", dash="dot"))
-fig.update_xaxes(title="Puntos donde se vuelve a medir (k)", dtick=5)
-fig.update_yaxes(title="% de episodios cubiertos", rangemode="tozero")
-estilo.figura(fig, 380)
+  azar = cap.drop_duplicates("k").sort_values("k")
+  fig.add_scatter(x=azar["k"], y=azar["pct_azar"], mode="lines", name="Al azar",
+                line=dict(color=estilo.ACENTO, dash="dot"))
+  fig.update_xaxes(title="Puntos donde se vuelve a medir (k)", dtick=5)
+  fig.update_yaxes(title="% de episodios cubiertos", rangemode="tozero")
+  estilo.figura(fig, 380)
 estilo.significado(
     "Ordenamos los puntos de la costa del que parece más problemático al que menos y miramos "
     "cuántos de los episodios reales de contaminación habríamos cubierto midiendo solo en los "
-    "primeros k. Cuanto más arriba de la línea de puntos (el azar), mejor. Sirve para decidir "
+    "primeros k. Cuanto más arriba de la línea naranja (elegir al azar), mejor. Sirve para decidir "
     "con cuántos puntos conviene empezar.")
 
 st.header("2. Comparación de modelos")
@@ -115,6 +134,9 @@ with estilo.detalle_tecnico("Detalle técnico: árbol y su validación"):
         hide_index=True, width="stretch")
 
 st.header("5. Puntos prioritarios para volver a medir")
+st.image(str(ASSETS / "f2_mapa_prioridad.png"), width=300,
+         caption="Mapa de 18 de los 20 puntos prioritarios (2 sin coordenadas confiables). "
+                 "Azul: aún se mide. Naranja: dejó de medirse en 2019. Gris: otros puntos.")
 prio = lectura.leer("p1/prioridad")
 zonas = estilo.ordenar_macrozonas(prio["macrozona"].dropna().unique())
 elegidas = st.multiselect("Macrozona", zonas, default=zonas, format_func=estilo.macrozona)

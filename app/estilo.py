@@ -7,7 +7,7 @@ import streamlit as st
 import lectura
 
 PRIMARIO = "#1F3F73"
-ACENTO = "#D55E00"
+ACENTO = "#CF5F0B"
 NEUTRO = "#8A8F98"
 TEXTO = "#1a1a1a"
 CELESTE = "#DCE6F4"

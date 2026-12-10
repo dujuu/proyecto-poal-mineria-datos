@@ -71,6 +71,33 @@ def registro() -> pd.DataFrame:
     return pd.read_csv(rutas.PROCESADOS / "registro_preprocesamiento.csv")
 
 
+@st.cache_data(show_spinner=False)
+def excedencias() -> pd.DataFrame:
+    """Muestras de agua de mar (estación-fecha) con su clase `exc` (sobre la norma de baño),
+    1993-2017: la misma tabla que da la vista P1 (4.112 filas, 3,7 % sobre la norma)."""
+    from poal.analisis.v3.excedencias import tabla_excedencias
+    t = tabla_excedencias(_leer_larga())
+    return t[t["anio"].between(1993, 2017)].reset_index(drop=True)
+
+
+@st.cache_data(show_spinner=False)
+def muestras() -> pd.DataFrame:
+    """Vista ancha de agua de mar (una fila por estación y fecha, una columna por variable)."""
+    from poal import rutas
+    m = pd.read_csv(rutas.MUESTRAS, low_memory=False)
+    m["anio"] = pd.to_datetime(m["fecha"]).dt.year
+    return m
+
+
+@st.cache_data(show_spinner=False)
+def unidades() -> dict:
+    """Unidad de cada variable en agua (catálogo de parámetros)."""
+    from poal import rutas
+    p = pd.read_csv(rutas.CATALOGOS / "parametros.csv")
+    p = p.dropna(subset=["variable", "unidad_canonica"]).drop_duplicates("variable")
+    return dict(zip(p["variable"], p["unidad_canonica"]))
+
+
 def hay_datos_procesados() -> bool:
     from poal import rutas
     return rutas.LARGA.exists() and (rutas.PROCESADOS / "registro_preprocesamiento.csv").exists()

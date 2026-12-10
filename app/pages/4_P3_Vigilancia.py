@@ -1,5 +1,7 @@
 """P3: desde 2019 no se miden coliformes; ¿lo que se sigue midiendo sirve para detectar la
 contaminación fecal? Y qué dejó de vigilarse con el recorte de 2019."""
+from pathlib import Path
+
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -11,6 +13,7 @@ from estilo import entero, porcentaje
 MODELOS = {"regla_simple": "Historial del punto (regla simple)",
            "arbol_vigentes": "Árbol solo con lo que se sigue midiendo",
            "arbol_vigentes_historial": "Árbol con lo que se sigue midiendo + historial"}
+ASSETS = Path(__file__).resolve().parents[1] / "assets"
 NOMBRES_VAR = {"n_amonio": "Amonio", "n_nitrato": "Nitrato", "fosfato_p": "Fosfato",
                "dbo5": "DBO5 (materia orgánica)"}
 
@@ -34,16 +37,18 @@ st.markdown(f"Desde 2019 el programa sigue midiendo **{', '.join(usadas)}** (ade
             "decisión con 2002–2009 para ver si esas variables anticipan cuándo el mar pasa la "
             "norma de baño, y lo comprobamos en 2010–2017.")
 fig = go.Figure()
-m = met.set_index("modelo").loc[list(MODELOS)]
-fig.add_bar(y=[MODELOS[i] for i in m.index], x=m["roc_auc"], orientation="h",
-            marker_color=[estilo.PRIMARIO, estilo.ACENTO, estilo.NEUTRO],
+_orden = ["arbol_vigentes", "arbol_vigentes_historial", "regla_simple"]
+m = met.set_index("modelo").loc[_orden]
+fig.add_bar(x=["Lo que se mide desde 2019 (fosfato, amonio, nitrato)", "Esas variables + historial del punto",
+               "Solo el historial de cada punto"], y=m["roc_auc"],
+            marker_color=[estilo.ACENTO, estilo.NEUTRO, estilo.PRIMARIO],
             text=[f"{v:.2f}".replace(".", ",") for v in m["roc_auc"]], textposition="outside",
-            hovertemplate="%{y}: %{x:.3f}<extra></extra>")
-fig.add_vline(x=0.5, line_dash="dot", line_color="#999",
-              annotation_text="0,5 = azar", annotation_position="top")
-fig.update_xaxes(title="ROC-AUC en 2010–2017 (1 = perfecto, 0,5 = azar)", range=[0, 1])
-fig.update_yaxes(autorange="reversed")
-estilo.figura(fig, 260)
+            hovertemplate="%{x}: %{y:.3f}<extra></extra>")
+fig.add_hline(y=0.5, line_dash="dash", line_color="#1F2937",
+              annotation_text="Nivel del azar (0,50)", annotation_position="top left")
+fig.update_yaxes(title="ROC-AUC en 2010–2017 (1 = perfecto, 0,5 = azar)", range=[0.4, 0.75])
+st.markdown("**Fosfato, amonio y nitrato distinguen los episodios igual que el azar**")
+estilo.figura(fig, 380)
 estilo.significado(
     "El ROC-AUC mide qué tan bien separa el modelo los días con contaminación de los días "
     "sin ella. Un 0,5 es lo mismo que tirar una moneda. Si lo que se sigue midiendo no supera "
@@ -77,13 +82,19 @@ c2.metric("Dejaron de medirse", entero(resumen.loc["eliminada", "estaciones"]))
 c3.metric("Mediciones de coliformes desde 2019",
           entero(resumen.loc["total", "filas_coliformes_desde_2019"]))
 fig = go.Figure()
-grupos = {"sigue": "Siguen midiéndose", "eliminada": "Dejaron de medirse"}
-fig.add_bar(x=[grupos[g] for g in grupos], y=[resumen.loc[g, "pct_excedencia"] for g in grupos],
-            marker_color=[estilo.PRIMARIO, estilo.ACENTO],
-            text=[porcentaje(resumen.loc[g, "pct_excedencia"]) for g in grupos],
+grupos = {"eliminada": "Dejaron de medirse", "sigue": "Siguen midiéndose"}
+fig.add_bar(x=[f"{grupos[g]} ({entero(resumen.loc[g, 'estaciones'])} puntos)" for g in grupos],
+            y=[resumen.loc[g, "pct_excedencia"] for g in grupos],
+            marker_color=[estilo.ACENTO, estilo.PRIMARIO],
+            text=[f"{porcentaje(resumen.loc[g, 'pct_excedencia'])}<br>{entero(resumen.loc[g, 'excedencias'])} de "
+                  f"{entero(resumen.loc[g, 'mediciones'])} muestras" for g in grupos],
             textposition="outside", hovertemplate="%{x}: %{y:.2f} %<extra></extra>")
-fig.update_yaxes(title="% de muestras sobre la norma de baño (2002–2017)", rangemode="tozero")
-estilo.figura(fig, 320)
+fig.update_yaxes(title="% de muestras sobre la norma de baño (2002–2017)", rangemode="tozero", range=[0, 4.6])
+st.markdown("**Los puntos que dejaron de medirse pasaban más la norma que los que siguen**")
+estilo.figura(fig, 360)
+st.image(str(ASSETS / "f1_mapa_recorte.png"), width=300,
+         caption="Mapa de 155 de los 183 puntos (sin coordenadas dudosas, islas ni Antártica). "
+                 "Azul: siguen midiéndose. Naranja: dejaron de medirse. Anillo: puntos crónicos eliminados.")
 estilo.significado(
     f"Si el recorte hubiera seguido el riesgo, se habrían eliminado los puntos más limpios. Fue al "
     f"revés: los puntos que se dejaron de medir pasaban la norma más seguido. De las "
@@ -92,6 +103,9 @@ estilo.significado(
     "retomar primero.")
 
 st.header("3. Los puntos con más episodios que ya no se miden")
+st.image(str(ASSETS / "f3_mapa_valparaiso.png"), width=480,
+         caption="Valparaíso: las tres estaciones con más episodios (42 %, 28 % y 20 % de sus muestras sobre la norma) "
+                 "dejaron de medirse; la estación vigente más cercana queda a unos 30 km.")
 zonas = estilo.ordenar_macrozonas(est["macrozona"].dropna().unique())
 elegidas = st.multiselect("Macrozona", zonas, default=zonas, format_func=estilo.macrozona)
 e = est[~est["sigue"] & est["macrozona"].isin(elegidas) & (est["excedencias"] > 0)]

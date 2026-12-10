@@ -42,6 +42,23 @@ st.markdown("Además, una advertencia sobre los datos: el archivo oficial muestr
             "medir.")
 st.page_link("pages/5_Calidad_Mejoro_el_mar.py", label="Ver la advertencia de calidad de datos")
 
+st.header("Objetivos del análisis")
+st.markdown(
+    "**Objetivo general.** Usar los datos del POAL para responder tres preguntas que apoyan "
+    "decisiones sobre la vigilancia del agua de mar, con técnicas del curso (árbol de decisión, "
+    "regresión logística, reglas de asociación y regresión de tendencia) y con una evaluación que "
+    "diga, para cada resultado, qué decisión habilita, quién la toma y qué se haría distinto si el "
+    "resultado fuera otro.\n\n"
+    "**Objetivos específicos.**\n"
+    "- Evaluar si un modelo de clasificación prioriza mejor que el historial de cada punto dónde "
+    "volver a medir la contaminación fecal (pregunta 1).\n"
+    "- Medir cuánto sube el riesgo de pasar la norma de baño después de una lluvia fuerte y dónde, "
+    "con reglas de asociación filtradas contra el azar (pregunta 2).\n"
+    "- Evaluar si lo que se mide desde 2019 sirve para detectar la contaminación fecal e identificar "
+    "los puntos que quedaron sin vigilar (pregunta 3).\n"
+    "- Revisar si las «mejoras» del archivo oficial entre 2002 y 2017 resisten el tratamiento del "
+    "límite de detección (advertencia de calidad de datos).")
+
 try:
     _anios = lectura.larga()["anio"] if lectura.hay_datos_procesados() else None
     PERIODO = f"{int(_anios.min())} a {int(_anios.max())}"
