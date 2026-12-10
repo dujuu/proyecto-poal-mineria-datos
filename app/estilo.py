@@ -125,8 +125,7 @@ def criterio_de_relevancia(nombre: str) -> None:
     if not lectura.hay(nombre):
         return
     st.subheader("Criterio de relevancia")
-    st.caption(f"Texto de `{nombre}.md`: qué decisión habilita el resultado, quién la toma y "
-               "qué falta para afirmarlo.")
+    st.caption("Qué decisión habilita el resultado, quién la toma y qué falta para afirmarlo.")
     for titulo, cuerpo in secciones_relevancia(lectura.leer_texto(nombre)):
         with st.expander(titulo):
             st.markdown(cuerpo)
@@ -141,8 +140,6 @@ def hallazgo(nombre: str) -> None:
     with st.container(border=True):
         st.subheader("Lo que encontramos")
         st.markdown("\n".join(cuerpo).strip())
-    if fuentes:
-        st.caption(fuentes[0])
 
 
 def aviso(texto: str) -> None:

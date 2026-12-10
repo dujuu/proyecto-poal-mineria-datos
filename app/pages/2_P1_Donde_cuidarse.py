@@ -97,7 +97,7 @@ tabla = met[["modelo", "pr_auc", "roc_auc", "dif_pr_auc", "ic95_inf", "ic95_sup"
 tabla["modelo"] = tabla["modelo"].map(MODELOS)
 with estilo.detalle_tecnico():
     st.markdown("PR-AUC y ROC-AUC miden qué tan bien ordena el modelo los puntos "
-                "(`metricas.parquet` y `transferencia.parquet`).")
+                "(pruebas principal y de transferencia).")
     st.dataframe(tabla.rename(columns={
         "modelo": "Modelo", "pr_auc": "PR-AUC", "roc_auc": "ROC-AUC",
         "dif_pr_auc": "Diferencia de PR-AUC", "ic95_inf": "IC 95 % inf.",

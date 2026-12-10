@@ -433,7 +433,7 @@ def texto_hallazgo(res: dict, prior: pd.DataFrame, transf: dict | None = None) -
     n_viejos = int(top["volver_a_medir_primero"].sum())
     frases.append(
         f"La lista de los {len(top)} puntos donde conviene volver a medir coliformes está en "
-        f"`prioridad.parquet` (los primeros están en {comunas}); "
+        f"la página de P1 de la app (los primeros están en {comunas}); "
         + (f"{n_viejos} de ellos no tienen mediciones desde {ANIO_RECIENTE} y conviene volver a "
            f"medirlos primero." if n_viejos != 1 else
            f"1 de ellos no tiene mediciones desde {ANIO_RECIENTE} y conviene volver a medirlo "

@@ -1,10 +1,8 @@
 # Conclusiones del análisis v4 (POAL, agua de mar, Chile)
 
 Tres preguntas que cuentan una sola historia: dónde está el problema, qué lo empeora y por qué
-hoy nadie lo está viendo. Todas las cifras salen de los `hallazgo.md` de cada pregunta
-(`resultados/v4/p1/hallazgo.md`, `resultados/v4/p2/hallazgo.md`,
-`resultados/v4/vigilancia/hallazgo.md`) y del análisis de calidad de datos
-(`resultados/v4/p3/hallazgo.md`), y de las tablas que ellos citan; aquí no hay cifras nuevas.
+hoy nadie lo está viendo. Todas las cifras salen de los análisis de cada pregunta y del análisis
+de calidad de datos; aquí no hay cifras nuevas.
 
 ## 1. ¿Dónde conviene volver a medir la contaminación fecal? (`p1/hallazgo.md`)
 
@@ -16,7 +14,7 @@ episodios en que el mar pasó la norma de baño, y con 20 puntos cerca de 17; 20
 cubrirían cerca de 4. 7 de esos 38 episodios ocurrieron en puntos no medidos en 2002-2009. En una
 segunda prueba (aprender con 1993-2001 y comprobar en 2002-2017), con muchos puntos nuevos,
 sumar zona, tipo de lugar y lluvia sí ayudó: unos 6 de cada 10 episodios con 20 puntos, contra 4
-de cada 10 con solo el historial. La lista de 20 puntos está en `p1/prioridad.parquet`.
+de cada 10 con solo el historial. La lista de los 20 puntos está en la página de P1.
 
 **Qué significa:** para la **Seremi de Salud** (que fiscaliza la norma de baño, DS 144) y los
 municipios, es una lista fija de dónde retomar mediciones con pocos puntos; no hace falta un
@@ -100,7 +98,7 @@ nutrientes no son concluyentes.
 
 ## Trabajo futuro
 
-- Retomar mediciones de coliformes en los puntos de `p1/prioridad.parquet` y en las estaciones
+- Retomar mediciones de coliformes en los 20 puntos prioritarios de P1 y en las estaciones
   eliminadas con más episodios (`vigilancia/recorte_estaciones.parquet`), empezando por
   Valparaíso, y re-evaluar con datos nuevos.
 - Sumar variables que faltaron: caudal y estado de emisarios, rebalses de alcantarillado,

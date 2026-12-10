@@ -57,7 +57,7 @@ estilo.significado(
 with estilo.detalle_tecnico():
     st.markdown("PR-AUC es la métrica principal porque los episodios son raros; la diferencia "
                 "con el historial lleva un intervalo de 95 % por bootstrap de estaciones "
-                "(`vigilancia/metricas.parquet`). Los valores bajo el límite de detección entran "
+                "en 2010–2017. Los valores bajo el límite de detección entran "
                 "como la mitad del límite y lo no medido como -1.")
     st.dataframe(met[["modelo", "pr_auc", "roc_auc", "dif_pr_auc", "ic95_inf", "ic95_sup",
                       "excedencias_prueba", "n_prueba"]].assign(

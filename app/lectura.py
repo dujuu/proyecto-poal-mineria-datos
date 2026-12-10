@@ -12,6 +12,21 @@ import streamlit as st
 CARPETA_POR_DEFECTO = Path(__file__).resolve().parents[1] / "resultados" / "v4"
 COMANDO = "uv run python -m poal.analisis.v4"
 EXTENSIONES = (".parquet", ".json", ".md")
+_ARCH = r"`[\w./*-]+\.(?:parquet|md|csv|json)`"
+
+
+def _sin_nombres_de_archivo(texto: str) -> str:
+    """El usuario no necesita ver nombres de archivos internos: se quitan de los textos."""
+    import re
+    texto = re.sub(rf"(?m)^Fuentes?:[^\n]*{_ARCH}[^\n]*$|^Fuente: \(mismo directorio\)\.?$", "", texto)
+    texto = re.sub(rf"\s*\({_ARCH}\)", "", texto)                      # (`x.md`)
+    texto = re.sub(rf"\((?:{_ARCH}(?:, | y )?)+;\s*", "(", texto)       # (`x.parquet`; ...
+    texto = re.sub(rf"\((?:{_ARCH}(?:, | y )?)+ ?\(", "(", texto)
+    texto = re.sub(rf",\s*{_ARCH}\)", ")", texto)                      # , `x.parquet`)
+    texto = re.sub(rf"\s+(?:en|de|y)\s+{_ARCH}", "", texto)
+    texto = re.sub(rf"{_ARCH}\s*", "", texto)
+    texto = re.sub(r"Todas las cifras salen de los hallazgos[^\n]*\n?", "", texto)
+    return re.sub(r"[ \t]+([.,;)])", r"\1", re.sub(r"\(\s*\)", "", texto))
 
 
 def carpeta() -> Path:
@@ -50,7 +65,7 @@ def leer_json(nombre: str) -> dict:
 
 
 def leer_texto(nombre: str) -> str:
-    return _abrir(nombre, ".md").read_text(encoding="utf-8")
+    return _sin_nombres_de_archivo(_abrir(nombre, ".md").read_text(encoding="utf-8"))
 
 
 @st.cache_data(show_spinner=False)
